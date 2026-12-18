@@ -1,0 +1,211 @@
+{
+  "name": "cisma",
+  "description": "Tema de revista para o cisma.blog: leitura longa, editorias e tipografia de Caslon, Source Serif e Franklin.",
+  "demo": "https://cisma.blog",
+  "version": "1.0.0",
+  "engines": {
+    "ghost": ">=6.0.0"
+  },
+  "license": "MIT",
+  "author": {
+    "name": "Cisma",
+    "email": "noreply@cisma.blog"
+  },
+  "keywords": [
+    "ghost",
+    "theme",
+    "ghost-theme",
+    "cisma",
+    "minimalist",
+    "typography"
+  ],
+  "config": {
+    "card_assets": true,
+    "posts_per_page": 12,
+    "image_sizes": {
+      "xxs": {
+        "width": 30
+      },
+      "icone": {
+        "width": 180,
+        "height": 180
+      },
+      "xs": {
+        "width": 100
+      },
+      "s": {
+        "width": 300
+      },
+      "m": {
+        "width": 600
+      },
+      "l": {
+        "width": 1000
+      },
+      "xl": {
+        "width": 2000
+      }
+    },
+    "custom": {
+      "tema_inicial": {
+        "type": "select",
+        "options": [
+          "Seguir o sistema",
+          "Claro",
+          "Escuro"
+        ],
+        "default": "Claro",
+        "description": "Tema de quem ainda não escolheu no menu; a escolha do leitor prevalece"
+      },
+      "listas": {
+        "type": "select",
+        "options": [
+          "Duas colunas",
+          "Três colunas",
+          "Quatro colunas",
+          "Lista",
+          "Lista alternada"
+        ],
+        "default": "Três colunas",
+        "description": "Como os textos aparecem nas páginas de editoria, de autor e em Todos os textos"
+      },
+      "fotos_dos_autores": {
+        "type": "boolean",
+        "default": true,
+        "description": "Fotos dos autores na página de autor e no fim dos posts; desligado, as iniciais"
+      },
+      "titulo_da_inscricao": {
+        "type": "text",
+        "default": "Receba o Cisma no seu e-mail",
+        "description": "Título das caixas de inscrição, no fim dos posts e no rodapé"
+      },
+      "abertura": {
+        "type": "select",
+        "options": [
+          "Tela cheia",
+          "Clássica"
+        ],
+        "default": "Tela cheia",
+        "group": "homepage",
+        "description": "Tela cheia: manchete e imagem enchem a primeira tela. Clássica: Mais recentes numa coluna ao lado"
+      },
+      "imagem_da_abertura": {
+        "type": "select",
+        "options": [
+          "Preencher",
+          "Inteira"
+        ],
+        "default": "Preencher",
+        "group": "homepage",
+        "description": "Preencher: recorta para encher o quadro. Inteira: mostra a imagem toda, sem recorte"
+      },
+      "destaque": {
+        "type": "select",
+        "options": [
+          "Mais recente",
+          "Marcado como destaque"
+        ],
+        "default": "Mais recente",
+        "group": "homepage",
+        "description": "Post da abertura: o mais recente ou o mais novo marcado como destaque no editor"
+      },
+      "faixa_1": {
+        "type": "text",
+        "default": "brasil",
+        "group": "homepage",
+        "description": "Editoria da faixa 1 (slug da tag, ex.: brasil)"
+      },
+      "faixa_1_formato": {
+        "type": "select",
+        "options": [
+          "Destaque com lista",
+          "Três com imagem",
+          "Só títulos"
+        ],
+        "default": "Destaque com lista",
+        "group": "homepage",
+        "description": "Formato da faixa 1"
+      },
+      "faixa_2": {
+        "type": "text",
+        "default": "mundo",
+        "group": "homepage",
+        "description": "Editoria da faixa 2 (slug da tag, ex.: brasil)"
+      },
+      "faixa_2_formato": {
+        "type": "select",
+        "options": [
+          "Destaque com lista",
+          "Três com imagem",
+          "Só títulos"
+        ],
+        "default": "Três com imagem",
+        "group": "homepage",
+        "description": "Formato da faixa 2"
+      },
+      "faixa_3": {
+        "type": "text",
+        "default": "esquerda",
+        "group": "homepage",
+        "description": "Editoria da faixa 3 (slug da tag, ex.: brasil)"
+      },
+      "faixa_3_formato": {
+        "type": "select",
+        "options": [
+          "Destaque com lista",
+          "Três com imagem",
+          "Só títulos"
+        ],
+        "default": "Só títulos",
+        "group": "homepage",
+        "description": "Formato da faixa 3"
+      },
+      "faixa_4": {
+        "type": "text",
+        "default": "teoria-e-historia",
+        "group": "homepage",
+        "description": "Editoria da faixa 4 (slug da tag, ex.: brasil)"
+      },
+      "faixa_4_formato": {
+        "type": "select",
+        "options": [
+          "Destaque com lista",
+          "Três com imagem",
+          "Só títulos"
+        ],
+        "default": "Três com imagem",
+        "group": "homepage",
+        "description": "Formato da faixa 4"
+      },
+      "faixa_5": {
+        "type": "text",
+        "default": "cultura",
+        "group": "homepage",
+        "description": "Editoria da faixa 5 (slug da tag, ex.: brasil)"
+      },
+      "faixa_5_formato": {
+        "type": "select",
+        "options": [
+          "Destaque com lista",
+          "Três com imagem",
+          "Só títulos"
+        ],
+        "default": "Destaque com lista",
+        "group": "homepage",
+        "description": "Formato da faixa 5"
+      },
+      "barra_de_progresso": {
+        "type": "boolean",
+        "default": true,
+        "group": "post",
+        "description": "Barra fina no topo que mostra quanto do texto já foi lido"
+      },
+      "capitular": {
+        "type": "boolean",
+        "default": true,
+        "group": "post",
+        "description": "Letra capitular no primeiro parágrafo"
+      }
+    }
+  }
+}

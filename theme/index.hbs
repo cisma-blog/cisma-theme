@@ -1,0 +1,32 @@
+{{!< default}}
+
+{{#is "home"}}
+    {{!-- Destaque do Admin: o post mais recente (padrão) ou o mais novo marcado como destaque. Com o marcado,
+          "Mais recentes" são os 4 mais novos que não sejam ele, e as faixas excluem esses 5: nenhum post se repete.
+          Sem nenhum post marcado, vale o mais recente. O {{#get}} dos 4 fica dentro do destaque porque o filtro
+          precisa do id dele, que só existe ali. --}}
+    {{#match @custom.destaque "Marcado como destaque"}}
+        {{#get "posts" filter="featured:true" limit="1" include="tags,authors" as |featured|}}
+            {{#if featured}}
+                {{#foreach featured}}
+                    {{#get "posts" filter="id:-{{id}}" limit="4" include="tags,authors" as |recent|}}
+                        {{> "home-edicao" lead=featured recent=recent from="1" to="4" has_recent=recent.[0] full=recent.[3]
+                            exclude=(concat featured.[0].id recent.[0].id recent.[1].id recent.[2].id recent.[3].id separator=",")}}
+                    {{/get}}
+                {{/foreach}}
+            {{else}}
+                {{> "home-edicao" lead=@root.posts recent=@root.posts from="2" to="5" has_recent=@root.posts.[1] full=@root.posts.[4]
+                    exclude=(concat @root.posts.[0].id @root.posts.[1].id @root.posts.[2].id @root.posts.[3].id @root.posts.[4].id separator=",")}}
+            {{/if}}
+        {{/get}}
+    {{else}}
+        {{> "home-edicao" lead=posts recent=posts from="2" to="5" has_recent=posts.[1] full=posts.[4]
+            exclude=(concat posts.[0].id posts.[1].id posts.[2].id posts.[3].id posts.[4].id separator=",")}}
+    {{/match}}
+
+    {{!-- O arquivo completo fica em /textos/ (rota do routes.yaml): a página 2 do índice pularia os posts 6 a 12 --}}
+    <p class="home-archive"><a class="home-archive__link" href="{{@site.url}}/textos/">Todos os textos →</a></p>
+{{else}}
+    {{!-- Páginas seguintes do índice: o mesmo arquivo de /textos/ --}}
+    {{> "archive"}}
+{{/is}}

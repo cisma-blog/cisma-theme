@@ -1,0 +1,66 @@
+{{!< default}}
+
+{{!-- Post: cabeçalho editorial, texto, tags, autor, "Mais em <editoria>" e inscrição.
+      data-editoria só leva a tag principal quando ela é uma editoria (partials/if-editoria.hbs);
+      o header.js lê o atributo para marcar a editoria no cabeçalho. data-translation (tag interna #original-*,
+      mesmo critério do byline.hbs): o post-parser.js sobe o crédito da fonte para o cabeçalho. --}}
+{{#post}}
+<article class="article {{post_class}}" data-editoria="{{#> "if-editoria"}}{{primary_tag.slug}}{{/if-editoria}}"{{#match (tags visibility="internal" autolink="false") "~" "#original-"}} data-translation{{/match}}>
+    {{> "article-header"}}
+
+    <div class="article-content gh-content{{#if @custom.capitular}} has-dropcap{{/if}}">
+        {{content}}
+    </div>
+
+    <footer class="article-footer">
+        {{#match (tags from="2" autolink="false") "!=" ""}}
+        <nav class="article-tags" aria-label="Assuntos do texto">
+            <ul>
+                {{#foreach tags from="2"}}<li><a href="{{url}}">{{name}}</a></li>{{/foreach}}
+            </ul>
+        </nav>
+        {{/match}}
+
+        {{#foreach authors}}
+        <section class="author-box" aria-label="Sobre {{name}}">
+            <a class="author-box__avatar" href="{{url}}" tabindex="-1" aria-hidden="true">
+                {{#if profile_image}}{{#if @custom.fotos_dos_autores}}
+                    <img src="{{img_url profile_image size="s"}}" width="72" height="72" alt="" loading="lazy" />
+                {{else}}
+                    {{> "author-initials" class="author-box__initials"}}
+                {{/if}}{{else}}
+                    {{> "author-initials" class="author-box__initials"}}
+                {{/if}}
+            </a>
+            <div class="author-box__body">
+                <h2 class="author-box__name"><a href="{{url}}">{{name}}</a></h2>
+                {{#if bio}}<p class="author-box__bio">{{bio}}</p>{{/if}}
+                <a class="author-box__all" href="{{url}}">Todos os textos →</a>
+            </div>
+        </section>
+        {{/foreach}}
+    </footer>
+</article>
+
+{{#> "if-editoria"}}
+{{#get "posts" filter="primary_tag:{{primary_tag.slug}}+id:-{{id}}" include="tags,authors" limit="3" as |more|}}
+    {{#if more}}
+    <section class="more" aria-labelledby="more-title">
+        <header class="more__head">
+            <h2 class="more__title" id="more-title">Mais em {{../primary_tag.name}}</h2>
+            <a class="more__all" href="{{../primary_tag.url}}">Ver todos →</a>
+        </header>
+        <div class="more__grid">
+            {{#foreach more}}
+                {{> "card" variant="image" sizes="(max-width: 768px) 100vw, 24rem"}}
+            {{/foreach}}
+        </div>
+    </section>
+    {{/if}}
+{{/get}}
+{{/if-editoria}}
+
+<section class="article-signup">
+    {{> "newsletter-box"}}
+</section>
+{{/post}}

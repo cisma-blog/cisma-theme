@@ -1,0 +1,42 @@
+{{!-- Primeira página da home: abertura (destaque e "Mais recentes") e as cinco faixas de editoria.
+      Parâmetros: lead (lista cujo primeiro post é o destaque; o título dele é o h1), recent e from/to (os
+      "Mais recentes" dentro de recent), has_recent (verdadeiro se há ao menos um), exclude (ids do destaque e dos 4 "Mais recentes", separados por
+      vírgula, já resolvidos pelo concat: o {{#get}} das faixas não resolve {{…}} dentro de um valor recebido)
+      e full (verdadeiro com os 5 posts do topo; sem ele as faixas não aparecem, porque o filtro teria ids vazios).
+      O modo da abertura e o da imagem vêm do Admin e viram só classes (layouts/home.css): a marcação é a mesma.
+      Só no modo Tela cheia, o comprimento do título (até 60, 90, 120 ou mais caracteres) vira um modificador
+      do card: o CSS dá à manchete o maior corpo em que esse comprimento cabe na coluna. O sizes acompanha a
+      imagem de cada modo (~7/12 da tela na Tela cheia, a coluna do destaque na Clássica). --}}
+<div class="home-top {{#match @custom.abertura "Clássica"}}home-top--classica{{else}}home-top--tela-cheia{{/match}}{{#match @custom.imagem_da_abertura "Inteira"}} home-top--inteira{{/match}}">
+    {{#foreach lead limit="1"}}
+        {{#match @custom.abertura "Clássica"}}
+            {{> "card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 45rem"}}
+        {{else match title.length "<=" 60}}
+            {{> "card" variant="lead" modifier="title-60" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{else match title.length "<=" 90}}
+            {{> "card" variant="lead" modifier="title-90" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{else match title.length "<=" 120}}
+            {{> "card" variant="lead" modifier="title-120" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{else}}
+            {{> "card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{/match}}
+    {{/foreach}}
+
+    {{#if has_recent}}
+    <section class="home-recent" aria-labelledby="home-recent-title">
+        <h2 class="home-recent__title" id="home-recent-title">Mais recentes</h2>
+        {{#foreach recent from=from to=to}}
+            {{> "card" variant="title"}}
+        {{/foreach}}
+    </section>
+    {{/if}}
+</div>
+
+{{!-- Uma faixa por editoria, na ordem e no formato do Admin, sem os posts do topo --}}
+{{#if full}}
+{{> "home-band" slug=@custom.faixa_1 formato=@custom.faixa_1_formato exclude=exclude}}
+{{> "home-band" slug=@custom.faixa_2 formato=@custom.faixa_2_formato exclude=exclude}}
+{{> "home-band" slug=@custom.faixa_3 formato=@custom.faixa_3_formato exclude=exclude}}
+{{> "home-band" slug=@custom.faixa_4 formato=@custom.faixa_4_formato exclude=exclude}}
+{{> "home-band" slug=@custom.faixa_5 formato=@custom.faixa_5_formato exclude=exclude}}
+{{/if}}

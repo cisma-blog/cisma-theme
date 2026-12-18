@@ -1,0 +1,257 @@
+/* Home: topo (destaque + "Mais recentes") e link para o arquivo; no arquivo (/textos/ e páginas seguintes), o cabeçalho.
+   As faixas de editoria estão em components/band.css. */
+/* --- Abertura: comum aos dois modos ---
+   Contêiner (as letras em cqi medem a abertura), respiro inferior, o h1 do destaque em Caslon grande e
+   "Mais recentes". Cada modo, escolhido no Admin, é um modificador: .home-top--tela-cheia e .home-top--classica. */
+.home-top {
+  container-type: inline-size;
+  padding-bottom: var(--space-12); /* o mesmo respiro das faixas (--band-pad, components/band.css) */
+}
+
+/* O título do destaque é o h1 da home; o corpo padrão (--fs-home-lead) está em base/variables.css */
+.home-top .card--lead .card__title {
+  font-size: var(--fs-home-lead);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+/* Destaques da abertura e das faixas: margens justas, as mesmas que --lead-c soma.
+   O rótulo vira bloco para a linha medir o rótulo, não a entrelinha do corpo. */
+.home-top--classica .card--lead .card__media,
+.band--lead-list .card--lead .card__media { margin-bottom: var(--space-3); }
+
+.home-top .card--lead .card__label,
+.band--lead-list .card--lead .card__label {
+  display: block;
+  width: fit-content;
+  line-height: var(--line-height-snug);
+}
+
+/* Resumo: duas linhas, as que a conta da altura reserva */
+.home-top .card--lead .card__dek,
+.band--lead-list .card--lead .card__dek {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-home-dek);
+  margin-bottom: var(--space-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.home-recent {
+  display: grid;
+  align-content: start;
+  column-gap: var(--gap-home);
+}
+
+.home-recent__title {
+  grid-column: 1 / -1;
+  color: var(--color-text-main);
+}
+
+/* --- Tela cheia: o destaque ocupa a primeira tela inteira ---
+   Na largura das seções da home (base/layout.css). O destaque tem a altura da tela sob a capa: texto à
+   esquerda (5/12), a partir do alto; imagem à direita, da altura toda. Só aqui a imagem preenche a
+   caixa por recorte (object-fit: cover e --image-focus, de components/card.css): a caixa tem a altura
+   da tela, e a imagem nunca fica menor que ela. "Mais recentes" vem logo abaixo, fora da primeira tela.
+   Manchete: o maior corpo em que um título de --lead-chars caracteres (o teto da faixa de comprimento
+   que o index.hbs marca no card) cabe na coluna de texto, menos rótulo, autoria e resumo (--lead-c).
+   A coluna é um contêiner de tamanho: com n linhas, a altura limita o corpo a
+   (100cqb − --lead-c)/(1,05·n) e a largura, a n·100cqi/(0,45·--lead-chars), com ~0,45em por caractere
+   e folga para a quebra. O corpo é o maior desses mínimos, n de 2 a 9. */
+.home-top--tela-cheia .card--lead {
+  --lead-chars: 150;
+  --lead-c: 4rem;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--gap-home);
+  height: calc(100svh - var(--mast-h) - var(--sections-h) - var(--space-8)); /* tela sob a capa e o respiro de .main-content */
+  padding-bottom: var(--space-8);
+}
+
+.home-top--tela-cheia .card--title-60 { --lead-chars: 60; }
+.home-top--tela-cheia .card--title-90 { --lead-chars: 90; }
+.home-top--tela-cheia .card--title-120 { --lead-chars: 120; }
+
+/* Resumo: 2 linhas de até 1,3rem (entrelinha 1,5) e a margem */
+.home-top--tela-cheia .card--lead:has(.card__dek) { --lead-c: 8.5rem; }
+
+.home-top--tela-cheia .card--lead:not(:has(.card__media)) { grid-template-columns: minmax(0, 1fr); }
+
+.home-top--tela-cheia .card--lead .card__media {
+  grid-column: 2;
+  grid-row: 1;
+  height: 100%;
+  margin: 0;
+  aspect-ratio: auto;
+}
+
+.home-top--tela-cheia .card--lead .card__body {
+  grid-row: 1;
+  container-type: size;
+  --fs-home-lead: clamp(1.35rem, max(
+    min((100cqb - var(--lead-c)) / (2 * var(--line-height-display)), 2 * 100cqi / (0.45 * var(--lead-chars))),
+    min((100cqb - var(--lead-c)) / (3 * var(--line-height-display)), 3 * 100cqi / (0.45 * var(--lead-chars))),
+    min((100cqb - var(--lead-c)) / (4 * var(--line-height-display)), 4 * 100cqi / (0.45 * var(--lead-chars))),
+    min((100cqb - var(--lead-c)) / (5 * var(--line-height-display)), 5 * 100cqi / (0.45 * var(--lead-chars))),
+    min((100cqb - var(--lead-c)) / (6 * var(--line-height-display)), 6 * 100cqi / (0.45 * var(--lead-chars))),
+    min((100cqb - var(--lead-c)) / (7 * var(--line-height-display)), 7 * 100cqi / (0.45 * var(--lead-chars))),
+    min((100cqb - var(--lead-c)) / (8 * var(--line-height-display)), 8 * 100cqi / (0.45 * var(--lead-chars))),
+    min((100cqb - var(--lead-c)) / (9 * var(--line-height-display)), 9 * 100cqi / (0.45 * var(--lead-chars)))
+  ), 4.5rem);
+}
+
+/* "Mais recentes": quatro colunas sem imagem, separadas por fios. São sempre os posts 2 a 5, então
+   a grade tem 4 colunas fixas (com o rótulo na largura toda, auto-fit não recolheria as sobras). */
+/* Na coluna do site, como as faixas: a abertura é mais larga só no destaque */
+.home-top--tela-cheia .home-recent {
+  width: min(100%, var(--page-max)); /* dentro da abertura: 100% já desconta as margens */
+  margin-inline: auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: var(--rule);
+}
+
+.home-top--tela-cheia .home-recent__title {
+  margin: 0;
+  padding-top: var(--space-3);
+}
+
+.home-top--tela-cheia .home-recent .card {
+  position: relative;
+  padding-top: var(--space-3);
+}
+
+/* Fio no meio do espaço entre as colunas, sem tirar largura do texto */
+.home-top--tela-cheia .home-recent .card + .card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 calc(var(--gap-home) / -2);
+  border-left: var(--rule);
+}
+
+.home-top--tela-cheia .home-recent .card__title { font-size: var(--fs-home-recent); }
+
+/* --- Clássica: imagem e manchete à esquerda, "Mais recentes" numa coluna à direita, tudo na primeira tela ---
+   A coluna do destaque tem a largura que faz a abertura caber na altura que sobra sob a capa.
+   Com L a largura: a imagem 3:2 mede 2/3·L; a manchete, 4 linhas de no máximo --fs-home-lead-max
+   (entrelinha 1,05); rótulo, autoria e margens somam --lead-c (mais 2 linhas de resumo, se houver).
+   Daí L = (altura − c − manchete) · 3/2, com teto de 62% da seção. "Mais recentes" ocupa o resto
+   da largura e se arranja em colunas (grade fluida). */
+.home-top--classica {
+  --room: calc(100svh - var(--mast-h) - var(--sections-h) - var(--space-8)); /* tela sob a capa e o respiro de .main-content */
+  --lead-c: 4.5rem;
+  display: grid;
+  grid-template-columns:
+    min(62%, (var(--room) - var(--space-8) - var(--lead-c) - 4 * 1.05 * var(--fs-home-lead-max)) * 1.5)
+    1fr;
+  align-content: center;
+  align-items: start;
+  gap: var(--gap-home);
+  min-height: var(--room);
+  /* A primeira tela guarda só --space-8 do respiro (a conta acima); o resto fica abaixo da dobra,
+     e a distância até a primeira faixa é a mesma da Tela cheia */
+  margin-bottom: var(--space-4);
+  padding-bottom: var(--space-8);
+}
+
+/* Resumo: 2 linhas de até 1,3rem (entrelinha 1,5) e a margem */
+.home-top--classica:has(.card__dek) { --lead-c: 9rem; }
+
+.home-top--classica .card--lead { container-type: inline-size; }
+
+.home-top--classica .home-recent {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col-min-narrow)), 1fr));
+  padding-left: var(--gap-home);
+  border-left: var(--rule);
+}
+
+.home-top--classica .home-recent .card {
+  padding: var(--space-4) 0;
+  border-top: var(--rule);
+}
+
+.home-top--classica .home-recent .card__title { font-size: var(--fs-home-list); }
+
+/* --- Imagem da abertura "Inteira" (Admin), nos dois modos: a imagem toda, centrada no quadro, sem recorte;
+   o que sobra do quadro fica no fundo secundário --- */
+.home-top--inteira .card--lead .card__media { background: var(--color-surface-soft); }
+
+.home-top--inteira .card--lead .card__media img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.home-archive {
+  margin-block: 0; /* largura e centro: base/layout.css */
+  padding-top: var(--space-12);
+  border-top: var(--rule);
+  text-align: center;
+}
+
+.home-archive__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin: 0;
+}
+
+.home-archive__link:hover { color: var(--color-accent-strong); text-decoration: underline; }
+
+/* --- Arquivo: /textos/ e páginas 2+ do índice (partials/archive.hbs); moldura e título em base/typography.css --- */
+.archive-header__page { color: var(--color-text-secondary); }
+
+@media (max-width: 768px) {
+  /* Celular: fluxo natural, sem altura de tela; a escala volta a ser fixa.
+     Os dois modos ficam iguais: imagem, manchete, resumo, autoria e "Mais recentes" em lista. */
+  .home-top,
+  .band,
+  .home-top--tela-cheia .card--lead .card__body {
+    --fs-home-lead: var(--text-4xl);
+    --fs-home-band-lead: var(--text-2xl);
+    --fs-home-dek: var(--text-md);
+    --fs-home-band: var(--text-3xl);
+    --fs-home-card: var(--text-xl);
+    --fs-home-titles: var(--text-xl);
+    --fs-home-list: var(--text-lg);
+    --fs-home-recent: var(--text-lg);
+    --gap-home: var(--space-6);
+  }
+
+  .home-top {
+    display: block;
+    min-height: 0;
+  }
+
+  .home-top--tela-cheia .card--lead {
+    display: flex;
+    gap: 0;
+    height: auto;
+    padding-bottom: 0;
+  }
+
+  .home-top--tela-cheia .card--lead .card__media {
+    height: auto;
+    margin-bottom: var(--space-3);
+    aspect-ratio: 3 / 2;
+  }
+
+  .home-top--tela-cheia .card--lead .card__body { container-type: normal; }
+
+  .home-top .card--lead .card__dek,
+  .band--lead-list .card--lead .card__dek { display: block; -webkit-line-clamp: none; }
+
+  .home-top .home-recent {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: var(--space-8);
+    padding-left: 0;
+    border: 0;
+  }
+
+  .home-top .home-recent .card {
+    padding: var(--space-3) 0;
+    border-top: var(--rule);
+  }
+
+  .home-top .home-recent .card + .card::before { content: none; }
+}

@@ -1,0 +1,92 @@
+/* Rodapé (partials/site-footer.hbs): inscrição, logo e linha fina, editorias, institucional e copyright */
+.site-footer {
+  border-top: var(--rule);
+  background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
+}
+
+/* O post já tem a sua inscrição: a do rodapé repetiria o mesmo formulário logo abaixo */
+.post-template .site-footer .newsletter-box { display: none; }
+
+/* --- Colunas: marca mais larga, as duas listas de links ao lado; quebram sozinhas --- */
+/* Mesma largura útil do conteúdo (--page-w) */
+.site-footer__main,
+.site-footer__legal {
+  width: var(--page-w);
+  margin-inline: auto;
+}
+
+.site-footer__main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8) var(--space-12);
+  margin-top: var(--space-12);
+  padding-top: var(--space-8);
+  border-top: var(--rule-heavy);
+}
+
+.post-template .site-footer__main { margin-top: 0; border-top: 0; }
+
+.site-footer__brand { flex: 2 1 18rem; }
+
+.site-footer__nav {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.footer-logo {
+  display: inline-block;
+  height: var(--logo-footer-h);
+  color: var(--color-text-main);
+}
+
+.footer-logo .logo { display: block; width: auto; height: 100%; }
+
+.site-footer__tagline {
+  max-width: 22rem;
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--line-height-compact);
+}
+
+.site-footer__heading { margin-bottom: var(--space-2); color: var(--color-text-main); }
+
+.site-footer__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-main);
+}
+
+.site-footer__nav a:hover,
+.site-footer__nav a[aria-current="page"] { color: var(--color-accent); }
+
+.site-footer__legal {
+  margin-block: var(--space-8) 0;
+  padding-block: var(--space-6) var(--space-8);
+  border-top: var(--rule);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+}
+
+@media (max-width: 768px) {
+  .site-footer__main { gap: var(--space-6) var(--space-8); }
+
+  /* No celular as editorias correm em linha: a coluna de cinco links empurraria o copyright para longe */
+  .site-footer__nav {
+    flex-flow: row wrap;
+    flex-basis: 100%;
+    align-items: center;
+    column-gap: var(--space-4);
+  }
+
+  .site-footer__heading { flex-basis: 100%; margin-bottom: 0; }
+}

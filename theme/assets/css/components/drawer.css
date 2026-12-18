@@ -1,0 +1,80 @@
+/* Gaveta ☰: painel à esquerda sobre um fundo escurecido. Entra deslizando da esquerda e sai pelo mesmo
+   caminho, com o fundo esmaecendo; data-open vem do navigation.js, que só põe hidden depois da saída. */
+.drawer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-drawer);
+}
+
+.drawer[hidden] { display: none; }
+
+.drawer__scrim {
+  position: absolute;
+  inset: 0;
+  background: var(--color-veil);
+  opacity: 0;
+  transition: opacity var(--transition-exit);
+}
+
+.drawer__panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: min(22rem, 88vw);
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-2) var(--space-6) var(--space-8);
+  border-right: var(--rule);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-bar);
+  transform: translateX(-100%);
+  transition: transform var(--transition-exit);
+}
+
+/* A transição de cada sentido fica no estado de destino: entrada no aberto, saída no fechado */
+.drawer[data-open="true"] .drawer__scrim { opacity: 1; transition: opacity var(--transition-enter); }
+.drawer[data-open="true"] .drawer__panel { transform: none; transition: transform var(--transition-enter); }
+
+/* O ✕ ocupa o lugar do ☰ que abriu a gaveta */
+.drawer__close { margin-left: calc(var(--space-2) * -1); }
+
+/* --- Listas de links: editorias em Caslon; os secundários menores --- */
+.drawer__nav {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: var(--line-height-tight);
+}
+
+.drawer__nav a {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--touch-target) + var(--space-1));
+}
+
+.drawer__nav a:hover,
+.drawer__nav a[aria-current="page"],
+.drawer__nav a.is-editoria { color: var(--color-accent); }
+
+.drawer__nav--small {
+  padding-top: var(--space-4);
+  border-top: var(--rule);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+}
+
+.drawer__theme {
+  padding-top: var(--space-6);
+  border-top: var(--rule);
+}
+
+.drawer__theme .choice { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer__scrim,
+  .drawer__panel,
+  .drawer[data-open="true"] :is(.drawer__scrim, .drawer__panel) { transition: none; }
+}

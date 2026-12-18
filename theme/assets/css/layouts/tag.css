@@ -1,0 +1,70 @@
+/* Editoria (tag.hbs): descrição e contagem; na primeira página, o destaque largo (texto e imagem lado a lado)
+   e a lista. Moldura e título do cabeçalho: base/typography.css; a grade: base/grids.css. */
+
+.tag-header__page { color: var(--color-text-secondary); }
+
+.tag-header__description {
+  max-width: var(--content-width);
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-md);
+  font-style: italic;
+  line-height: var(--line-height-compact);
+  color: var(--color-text-secondary);
+}
+
+.tag-header__count {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}
+
+/* --- Destaque largo: fora da lista, na largura da coluna, como a abertura da home em Tela cheia ---
+   Texto à esquerda (5/12), a partir do alto; imagem 3:2 à direita (7/12), inteira, sem recorte pela altura.
+   Um fio fino o separa da lista. */
+.tag-lead {
+  margin-bottom: var(--space-8);
+  padding-bottom: var(--space-8);
+  border-bottom: var(--rule);
+}
+
+.tag-lead .card--lead:has(.card__media) {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.tag-lead .card--lead .card__media {
+  grid-column: 2;
+  grid-row: 1;
+  margin-bottom: 0;
+}
+
+.tag-lead .card--lead .card__body { grid-row: 1; }
+
+.tag-lead .card--lead .card__label {
+  display: block;
+  width: fit-content;
+  line-height: var(--line-height-snug);
+}
+
+.tag-lead .card--lead .card__title {
+  font-size: var(--text-4xl);
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.tag-lead .card--lead .card__dek { font-size: var(--text-md); }
+
+@media (max-width: 768px) {
+  .tag-lead .card--lead:has(.card__media) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+
+  .tag-lead .card--lead .card__media { grid-column: 1; }
+  .tag-lead .card--lead .card__body { grid-row: 2; }
+}

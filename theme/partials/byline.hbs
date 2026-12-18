@@ -1,0 +1,14 @@
+{{!-- Linha de autoria. Parâmetro: compact (sem data). Tradução = post com tag interna #original-*, cuja descrição é o autor original; o " e " entre vários originais vem do CSS.
+     Cada "·" fica dentro do item que ele introduz (.byline__item): na quebra de linha, desce junto e nunca termina a linha --}}
+<p class="byline{{#if compact}} byline--compact{{/if}}">
+    {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
+        <span class="byline__by">Por {{#foreach tags visibility="internal"}}{{#match name "~^" "#original-"}}<span class="byline__orig">{{description}}</span>{{/match}}{{/foreach}}</span>
+        <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <span class="byline__tr">Tradução de {{authors}}</span></span>
+    {{else}}
+        <span class="byline__by">Por {{authors}}</span>
+    {{/match}}
+    {{#unless compact}}
+        <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D [de] MMMM [de] YYYY"}}</time></span>
+    {{/unless}}
+    <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <span class="byline__time">{{#if compact}}{{reading_time minute="1 min" minutes="% min"}}{{else}}{{reading_time minute="1 min de leitura" minutes="% min de leitura"}}{{/if}}</span></span>
+</p>

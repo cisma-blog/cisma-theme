@@ -1,0 +1,15 @@
+/* Barra de progresso de leitura: o JS define a escala (0 a 1), só transform anima */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: var(--z-progress);
+  width: 100%;
+  height: 4px;
+  background: var(--color-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
+.reading-progress[hidden] { display: none; }

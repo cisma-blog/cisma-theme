@@ -1,0 +1,32 @@
+{{!< default}}
+{{!-- Editoria (/categoria/{slug}/): o nome é o h1; na primeira página o post mais recente vem em destaque
+      largo, fora da lista (h2, para não competir com o h1), e os demais na lista do Admin (listas). --}}
+
+{{#tag}}
+<header class="tag-header">
+    <h1 class="tag-header__title">{{name}}{{#match ../pagination.page ">" 1}} <span class="tag-header__page">· página {{../pagination.page}}</span>{{/match}}</h1>
+    {{#if description}}
+        <p class="tag-header__description">{{description}}</p>
+    {{/if}}
+    <p class="tag-header__count">{{plural ../pagination.total empty="Nenhum texto" singular="% texto" plural="% textos"}}</p>
+</header>
+{{/tag}}
+
+{{#match pagination.page ">" 1}}
+    <div class="tag-feed">
+        {{> "post-feed" layout=@custom.listas}}
+    </div>
+{{else}}
+    <div class="tag-lead">
+        {{#foreach posts limit="1"}}
+            {{> "card" variant="lead" heading="h2" eager=true sizes="(max-width: 768px) 100vw, 42rem"}}
+        {{/foreach}}
+    </div>
+    {{#if posts.[1]}}
+    <div class="tag-feed">
+        {{> "post-feed" layout=@custom.listas from="2"}}
+    </div>
+    {{/if}}
+{{/match}}
+
+{{> "paginacao" pagination}}

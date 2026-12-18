@@ -1,0 +1,137 @@
+/* Post e página: coluna de leitura, cabeçalho editorial, imagem e texto.
+   Rodapé do post (tags, autor, "Mais em", inscrição): components/article-extras.css e author-bio.css */
+
+/* Margens ajustáveis pelo leitor ("Aa"): largura da coluna e margem lateral mínima.
+   Com as escalas em 1 (margens largas) a coluna é --content-width, padding incluído. */
+.article {
+  --reading-gutter: calc(var(--gutter) * var(--gutter-scale, 1));
+  max-width: calc(var(--content-width) * var(--measure-scale, 1) + 2 * (var(--reading-gutter) - var(--gutter)));
+  margin: 0 auto;
+  padding: var(--space-4) var(--reading-gutter) var(--space-8); /* somado ao padding do <main>: ~3rem sob a barra */
+}
+
+/* --- Cabeçalho: editoria, título, linha fina e autoria, centralizados --- */
+.article-header {
+  margin-bottom: var(--space-8);
+  text-align: center;
+}
+
+.article-header .article-section { display: inline-block; margin-bottom: var(--space-3); }
+
+.article-title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-5xl);
+  font-weight: 400;
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+.article-dek {
+  max-width: var(--dek-width);
+  margin: 0 auto var(--space-6);
+  font-size: var(--text-lg);
+  font-style: italic;
+  line-height: var(--line-height-snug);
+  text-wrap: pretty;
+  color: var(--color-text-secondary);
+}
+
+.article-header .byline { justify-content: center; }
+
+/* Crédito da fonte nas traduções (post-parser.js), logo abaixo da autoria */
+.article-source {
+  max-width: var(--dek-width);
+  margin: var(--space-2) auto 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-snug);
+  text-wrap: pretty;
+  color: var(--color-text-secondary);
+}
+
+.article-source a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.article-source a:hover { color: var(--color-accent); }
+
+/* --- Imagem: mais larga que a coluna (até --hero-width), 3:2, crédito da obra embaixo à direita --- */
+.article-hero { margin: 0 calc(50% - min(50vw - var(--gutter), var(--hero-width) / 2)) var(--space-12); }
+
+.article-hero img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  object-position: var(--image-focus);
+}
+
+.article-hero figcaption {
+  margin-top: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-snug);
+  text-align: right;
+  color: var(--color-text-secondary);
+}
+
+/* --- Texto --- */
+.article-content p {
+  margin: 0 0 var(--paragraph-gap);
+  font-size: var(--text-article);
+  line-height: var(--line-height-body);
+  text-align: justify;
+  text-wrap: pretty;
+  hyphens: auto;
+}
+
+.article-content a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.article-content h2 {
+  margin: var(--space-12) 0 var(--space-6);
+  padding-top: var(--space-8);
+  border-top: var(--rule);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 400;
+  line-height: var(--line-height-tight);
+  text-wrap: balance;
+}
+
+/* Âncoras de intertítulo param abaixo da barra do cabeçalho */
+.article-content :is(h2, h3) { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
+
+/* Capitular (opção "capitular" no Admin): em em, cresce com o ajuste "Aa" do parágrafo */
+.has-dropcap > p:first-of-type { text-indent: 0; }
+
+.has-dropcap > p:first-of-type::first-letter {
+  float: left;
+  padding: 0.05em 0.09em 0 0;
+  font-family: var(--font-display);
+  font-size: 4.6em;
+  font-weight: 400;
+  line-height: 0.82;
+  color: var(--color-accent);
+}
+
+/* Marca de fim (post-parser.js): o corte do c do logo, depois da última palavra */
+.end-mark {
+  display: inline-block;
+  margin-left: 0.35em;
+  line-height: 0;
+}
+
+.end-mark svg {
+  display: block;
+  width: auto;
+  height: 0.7em;
+  fill: var(--color-accent);
+}
+
+@media (max-width: 768px) {
+  /* Coluna estreita: justificado abriria buracos entre as palavras */
+  .article-content p { text-align: start; }
+}

@@ -1,0 +1,13 @@
+{{!< default}}
+
+{{#post}}
+    <article class="article {{post_class}}">
+        {{#if @page.show_title_and_feature_image}}
+            {{> "article-header"}}
+        {{/if}}
+
+        <div class="article-content gh-content">
+            {{content}}
+        </div>
+    </article>
+{{/post}}

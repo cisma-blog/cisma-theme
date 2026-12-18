@@ -1,0 +1,88 @@
+/* Caixa de assinatura (rodapé). Formulário do Ghost Members: data-members-form */
+.newsletter-box {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: var(--space-12) var(--gutter) var(--space-4);
+  text-align: center;
+}
+
+.newsletter-box__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 400;
+  text-wrap: balance;
+  color: var(--color-text-main);
+}
+
+.newsletter-box__text {
+  margin: 0 0 var(--space-8);
+  color: var(--color-text-main);
+}
+
+.newsletter-form-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  max-width: 28rem;
+  margin: 0 auto;
+}
+
+.newsletter-form input {
+  flex: 1 1 14rem;
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule);
+  border-radius: 0;
+  background: var(--color-surface);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--color-text-main); /* explícito: o padrão do campo não segue os tokens no tema escuro */
+}
+
+.newsletter-form button {
+  position: relative;
+  flex: 1 0 auto;
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-8);
+  border: none;
+  border-radius: 0;
+  background: var(--color-btn-bg);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-btn-text);
+  cursor: pointer;
+  transition: background-color var(--transition-fast);
+}
+
+.newsletter-form button:hover { background: var(--color-accent-strong); }
+
+/* --- Estados do formulário (classes postas pelo Ghost) --- */
+.newsletter-form .message-success,
+.newsletter-form .message-error,
+.newsletter-form .button-loader { display: none; }
+
+.newsletter-form.success .newsletter-form-group { display: none; }
+
+.newsletter-form.success .message-success,
+.newsletter-form.error .message-error {
+  display: block;
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.newsletter-form.success .message-success { color: var(--color-status-success); }
+.newsletter-form.error .message-error { color: var(--color-status-error); }
+
+.newsletter-form.loading .button-text { visibility: hidden; }
+
+.newsletter-form.loading .button-loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: block;
+  transform: translate(-50%, -50%);
+}

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+{{!-- Modo do cabeçalho já no servidor (sem flash); o header.js repete a regra a cada navegação.
+     "textos" é o contexto da rota /textos/ (routes.yaml).
+     data-theme-default: o tema inicial do Admin, que o prefs.js usa enquanto o leitor não escolhe um --}}
+<html lang="{{@site.locale}}" data-theme-default="{{#match @custom.tema_inicial "Claro"}}light{{else match @custom.tema_inicial "Escuro"}}dark{{else}}system{{/match}}" data-header="{{#is "index, home, tag, textos"}}masthead{{else}}{{#is "page"}}{{#page}}{{#match slug "sobre"}}masthead{{else}}reading{{/match}}{{/page}}{{else}}reading{{/is}}{{/is}}">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>{{meta_title}}</title>
+
+    <script src="{{asset "built/prefs.js"}}"></script>
+    {{> "font-preload"}}
+    <link rel="stylesheet" type="text/css" href="{{asset "built/screen.css"}}" />
+
+    {{!-- Cor de destaque do Ghost Admin (Settings → Brand) sobre o token semântico; as demais cores são só tokens --}}
+    <style>
+        :root { --color-accent: {{@site.accent_color}}; }
+    </style>
+
+    {{!-- O ghost_head só põe o rel="icon"; o iPhone (tela inicial) pede o apple-touch-icon, em 180 px --}}
+    {{#if @site.icon}}<link rel="apple-touch-icon" href="{{img_url @site.icon size="icone" absolute="true"}}" />{{/if}}
+
+    {{ghost_head}}
+</head>
+<body class="{{body_class}}">
+    
+    <div class="site-wrapper">
+        {{!-- Fora de #swup: fica sempre no layout; o JS mostra só em posts --}}
+        {{#if @custom.barra_de_progresso}}
+            <div class="reading-progress" id="reading-progress" {{^is "post"}}hidden{{/is}}></div>
+        {{/if}}
+
+        {{> "site-header"}}
+
+        <main class="main-content transition-fade" id="swup">
+            {{{body}}}
+        </main>
+
+        {{> "site-footer"}}
+
+        {{> "reading-tools"}}
+    </div>
+
+    <script defer src="{{asset "built/main.js"}}"></script>
+
+    {{ghost_foot}}
+</body>
+</html>

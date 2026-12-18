@@ -1,0 +1,97 @@
+/* Cards nativos do Ghost, elementos do conteúdo do post e apps do Ghost */
+
+/* --- Imagens --- */
+.article-content img,
+.article-content figure {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.kg-width-wide { margin: var(--space-12) calc(-1 * var(--space-12)); }
+.kg-width-full { width: 100vw; max-width: none; margin: var(--space-12) calc(50% - 50vw); }
+.kg-width-full img { width: 100%; }
+
+.kg-card { margin-bottom: var(--space-8); }
+
+.kg-image-card figcaption {
+  margin-top: var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  text-align: center;
+  color: var(--color-text-secondary);
+}
+
+/* --- Callout: caixa "Nota" --- */
+.kg-callout-card {
+  margin: var(--space-8) 0;
+  padding: var(--space-6);
+  border-left: var(--rule-accent);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--color-surface-soft);
+}
+
+.kg-callout-card::before { content: "Nota"; margin-bottom: var(--space-3); } /* estilo em typography.css */
+.kg-callout-emoji { display: none; }
+
+.kg-callout-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  color: var(--color-text-secondary);
+}
+
+/* --- Citações: normal e alternativa (botão de citação do editor, 2º clique) --- */
+.article-content blockquote:not(.kg-blockquote-alt) {
+  margin: var(--space-8) 0;
+  padding-left: var(--space-6);
+  border-left: var(--rule-accent);
+  font-size: var(--text-md);
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
+
+/* Olho: a citação alternativa, em Caslon, centralizada entre filetes */
+.article-content .kg-blockquote-alt {
+  margin: var(--space-12) 0;
+  padding: var(--space-6) 0;
+  border-top: var(--rule);
+  border-bottom: var(--rule);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-style: normal;
+  line-height: var(--line-height-tight);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-text-main);
+}
+
+/* --- Divisória do editor: "∗ ∗ ∗" --- */
+.article-content hr {
+  margin: var(--space-12) 0;
+  border: 0;
+  text-align: center;
+}
+
+.article-content hr::before {
+  content: "∗ ∗ ∗"; /* Safari < 17.4 e Firefox < 128 descartam a linha de baixo */
+  content: "∗ ∗ ∗" / ""; /* decorativo: leitores de tela não leem */
+  /* o recuo equilibra o espaço que o letter-spacing deixa depois do último ∗ */
+  padding-left: var(--tracking-ornament);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-ornament);
+  color: var(--color-accent);
+}
+
+/* --- Apps do Ghost (busca, Portal) ---
+   Rodam em iframes de esquema claro. No tema escuro, um iframe com esquema diferente
+   da página ganha fundo opaco (cinza claro); declarar o iframe claro mantém o véu translúcido. */
+:is(#sodo-search-root, #ghost-portal-root) iframe { color-scheme: light; }
+
+@media (max-width: 768px) {
+  .kg-width-wide { margin-right: 0; margin-left: 0; }
+  .kg-width-full { margin-top: var(--space-8); margin-bottom: var(--space-8); }
+}

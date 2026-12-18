@@ -1,0 +1,74 @@
+/* Card de post: variantes lead, image, list e title (partials/card.hbs) */
+.card {
+  display: flex;
+  flex-direction: column;
+}
+
+/* O quadro corta o zoom da imagem; sem feature_image o quadro nem existe */
+.card__media {
+  width: 100%;
+  margin-bottom: var(--space-4);
+  overflow: hidden;
+  aspect-ratio: 3 / 2;
+}
+
+.card__media a { display: block; height: 100%; }
+
+.card__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--image-focus);
+  transition: transform var(--transition-base);
+}
+
+.card:hover .card__media img { transform: scale(1.02); }
+
+/* O rótulo herda o estilo compartilhado de base/typography.css */
+.card__label { display: inline-block; margin-bottom: var(--space-2); }
+
+.card__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  line-height: var(--line-height-tight);
+  text-wrap: pretty;
+  overflow-wrap: break-word; /* palavra longa num card estreito não estoura a coluna */
+}
+
+.card__title a { color: var(--color-text-main); }
+.card__title a:hover { color: var(--color-accent); }
+
+.card__dek {
+  margin: 0 0 var(--space-3);
+  font-style: italic;
+  font-size: var(--text-md);
+  line-height: var(--line-height-compact);
+  color: var(--color-text-secondary);
+}
+
+/* --- Variantes --- */
+.card--lead .card__title { font-size: var(--text-2xl); }
+
+.card--list {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: var(--space-4);
+}
+
+.card--list .card__media {
+  flex: 0 0 min(40%, 9rem);
+  margin-bottom: 0;
+  aspect-ratio: 1 / 1;
+}
+
+.card--list .card__body { flex: 1; min-width: 0; }
+
+.card--title .card__title { font-size: var(--text-lg); }
+
+/* --- Movimento: o hover só aproxima a imagem; o card não sai do lugar --- */
+@media (prefers-reduced-motion: reduce) {
+  .card__media img { transition: none; }
+  .card:hover .card__media img { transform: none; }
+}

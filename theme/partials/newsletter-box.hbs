@@ -1,0 +1,22 @@
+{{!-- Inscrição (Ghost Members). Título: o do Admin (titulo_da_inscricao); vazio, o padrão --}}
+<div class="newsletter-box">
+    <h2 class="newsletter-box__title">{{#if @custom.titulo_da_inscricao}}{{@custom.titulo_da_inscricao}}{{else}}Receba o Cisma no seu e-mail{{/if}}</h2>
+    <p class="newsletter-box__text">Inscreva-se para receber os novos artigos na sua caixa de entrada.</p>
+    
+    <form data-members-form="subscribe" class="newsletter-form">
+        <div class="newsletter-form-group">
+            <input data-members-email type="email" name="email" aria-label="Seu e-mail" spellcheck="false" placeholder="seu@email.com" required autocomplete="email" />
+            <button type="submit">
+                <span class="button-text">Inscrever-se</span>
+                <span class="button-loader" aria-hidden="true">…</span>
+            </button>
+        </div>
+        
+        <div class="message-success" aria-live="polite">
+            <strong>Quase lá!</strong> Verifique seu e-mail para confirmar a inscrição.
+        </div>
+        <div class="message-error" aria-live="polite">
+            Ocorreu um erro. Por favor, tente novamente com um e-mail válido.
+        </div>
+    </form>
+</div>

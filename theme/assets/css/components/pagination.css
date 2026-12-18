@@ -1,0 +1,42 @@
+/* Paginação (partials/paginacao.hbs) */
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  margin: var(--space-16) 0;
+  padding-top: var(--space-8);
+  border-top: var(--rule);
+}
+
+.pagination a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 7.5rem;
+  min-height: var(--touch-target);
+  padding: var(--space-3) var(--space-6);
+  border: var(--rule);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-secondary);
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.pagination a:hover {
+  border-color: var(--color-accent);
+  background: var(--color-surface-soft);
+  color: var(--color-accent);
+}
+
+.pagination__page {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-secondary);
+}

@@ -1,0 +1,151 @@
+/* Faixa de editoria da home (partials/home-band.hbs): filete grosso sob o nome e três composições,
+   lead-list (destaque + lista), three (três com imagem e resumo) e titles (seis títulos com resumo, em três colunas).
+   A tela sob a barra compacta é só teto: cada faixa cabe inteira nela (os tamanhos abaixo encolhem pela
+   altura), sem reservá-la; as faixas seguem uma depois da outra, com --band-pad acima e abaixo do filete,
+   o mesmo respiro antes de "Todos os textos". */
+.band {
+  --room: calc(100svh - var(--header-height)); /* a barra compacta é o que está no topo quando a faixa chega */
+  --band-pad: var(--space-12);
+  --band-head: 4.5rem; /* nome da faixa (até 3rem × 1,2), filete e margem */
+  container-type: inline-size;
+  padding: var(--band-pad) 0;
+  border-top: var(--rule);
+}
+
+.band__head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-6);
+  padding-bottom: var(--space-2);
+  border-bottom: var(--rule-heavy);
+}
+
+.band__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--fs-home-band);
+  font-weight: 400;
+  line-height: var(--line-height-tight);
+  text-wrap: balance;
+}
+
+.band__title a { color: var(--color-text-main); }
+.band__title a:hover { color: var(--color-accent); }
+
+/* O rótulo compartilhado é bloco; aqui é link com área de toque */
+.band__more {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin: 0;
+}
+
+.band__more:hover { color: var(--color-accent-strong); text-decoration: underline; }
+
+/* --- lead-list: destaque à esquerda, lista com miniaturas à direita ---
+   Mesma conta da abertura (layouts/home.css): imagem 3:2 = 2/3·L, título com 4 linhas de no máximo
+   --fs-home-band-lead-max (entrelinha 1,2) e --lead-c; L = (tela − respiros − nome da faixa − c − título) · 3/2,
+   até 60% da faixa. A lista fica com o resto da largura e passa a duas colunas quando o destaque estreita. */
+.band--lead-list { --lead-c: 4.5rem; }
+
+.band--lead-list:has(.card__dek) { --lead-c: 9rem; }
+
+.band--lead-list .band__grid {
+  display: grid;
+  grid-template-columns:
+    min(60%, (var(--room) - 2 * var(--band-pad) - var(--band-head) - var(--lead-c) - 4 * 1.2 * var(--fs-home-band-lead-max)) * 1.5)
+    1fr;
+  align-items: start;
+  gap: var(--gap-home);
+}
+
+.band--lead-list .card--lead { container-type: inline-size; }
+.band--lead-list .card--lead .card__title { font-size: var(--fs-home-band-lead); }
+
+.band__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  column-gap: var(--gap-home);
+  padding-left: var(--gap-home);
+  border-left: var(--rule);
+}
+
+.band__list .card {
+  flex-direction: row-reverse;
+  padding: var(--space-4) 0;
+  border-bottom: var(--rule);
+}
+
+.band__list .card__media { flex-basis: clamp(3.5rem, 25%, 7rem); } /* menor quando a lista vira duas colunas */
+.band__list .card__title { font-size: var(--fs-home-list); }
+
+/* --- three e titles: com resumo ---
+   O resumo (custom_excerpt ou início do texto) fica sob o título, em até 3 linhas. Grade de no máximo
+   três colunas: cada coluna mede ao menos um terço da faixa, e cai para menos quando ele não cabe. */
+.band--three .band__grid,
+.band--titles .band__grid {
+  container-type: inline-size; /* as letras em cqi seguem a largura da grade */
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--col-min), (100% - 2 * var(--gap-home)) / 3)), 1fr));
+}
+
+.band--three .card__dek,
+.band--titles .card__dek {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: var(--space-3);
+  font-size: var(--fs-home-band-dek);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.band--titles .card__dek { -webkit-line-clamp: 2; } /* seis textos: duas linhas, para caberem duas fileiras */
+
+/* --- three: três textos com imagem ---
+   A grade fica na largura da coluna; em telas baixas, a imagem (sempre 3:2, sem recorte) fica mais estreita
+   que o card, com a altura que sobra depois do texto: título com 4 linhas de --fs-home-card (entrelinha 1,2),
+   resumo com 3 linhas de --fs-home-band-dek (entrelinha 1,5), rótulo, autoria e margens (6rem) e 1,5rem do
+   nome da faixa acima do que --band-head reserva. Em telas altas, a imagem tem a largura do card. */
+.band--three .band__grid { gap: var(--gap-home); }
+
+.band--three .card__media {
+  width: min(100%, 1.5 * (var(--room) - 2 * var(--band-pad) - var(--band-head) - 7.5rem
+    - 4 * 1.2 * var(--fs-home-card) - 3 * 1.5 * var(--fs-home-band-dek)));
+}
+
+.band--three .card__title { font-size: var(--fs-home-card); }
+
+/* --- titles: seis textos sem imagem, em três colunas e duas fileiras, separados por filetes ---
+   A grade fica na largura da coluna; em telas baixas, o título diminui até as duas fileiras caberem.
+   Por fileira: título com 4 linhas (a folga da quebra em colunas estreitas, entrelinha 1,2) e resumo com
+   2 linhas de --fs-home-band-dek (entrelinha 1,5); respiros, rótulo e autoria somam 7rem por fileira,
+   mais 2rem do nome da faixa acima do que --band-head reserva. Duas fileiras × 4 linhas × 1,2 = 9,6. */
+.band--titles .band__grid { gap: 0 var(--gap-home); }
+
+.band--titles .card {
+  padding: var(--space-4) 0;
+  border-bottom: var(--rule);
+}
+
+.band--titles .card__title {
+  font-size: min(var(--fs-home-titles), max(var(--text-base),
+    (var(--room) - 2 * var(--band-pad) - var(--band-head) - 16rem - 4 * 1.5 * var(--fs-home-band-dek)) / 9.6));
+}
+
+@media (max-width: 768px) {
+  .band--lead-list .band__grid { grid-template-columns: 1fr; }
+
+  .band__list {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .band__list .card:first-child { border-top: var(--rule); }
+
+  /* Fluxo natural: sem altura de tela, a imagem e o título voltam ao tamanho da coluna */
+  .band--three .card__media { width: 100%; }
+  .band--titles .card__title { font-size: var(--fs-home-titles); }
+}

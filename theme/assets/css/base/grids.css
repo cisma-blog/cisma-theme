@@ -1,0 +1,122 @@
+/* Grades e listas de posts (home, tag, autor). Layout escolhido no Admin: partials/post-feed.hbs */
+
+/* --- Grades: o número de colunas segue a largura da lista ---
+   O contêiner é o invólucro .post-feed (partials/post-feed.hbs). Uma coluna até 38rem; daí duas; com 58rem,
+   o formato todo: Três colunas numa grade de 6 trilhas (cada card ocupa 2), Quatro colunas numa de 12 (cada
+   card ocupa 3). O formato Duas colunas (cards de destaque) só se divide a partir de 50rem, com cards de ao menos 24rem. Os limiares são
+   n × coluna mínima + vãos: 2 × 18rem + 2rem, 3 × 18rem + 2 × 2rem, 2 × 24rem + 2rem. */
+.post-feed { container: post-feed / inline-size; }
+
+.article-grid,
+.article-grid--two,
+.article-grid--four {
+  display: grid;
+  grid-template-columns: repeat(var(--tracks, 1), minmax(0, 1fr));
+  gap: var(--space-8);
+}
+
+.article-grid--four { gap: var(--space-6); }
+
+/* O card ocupa --span trilhas e é ele mesmo uma grade: uma coluna (imagem sobre o texto) ou, quando largo
+   (--card-cols, abaixo), duas: imagem à esquerda, texto à direita, centrado na altura da imagem */
+:is(.article-grid, .article-grid--two, .article-grid--four) > .card {
+  grid-column: span var(--span, 1);
+  display: grid;
+  grid-template-columns: var(--card-cols, minmax(0, 1fr));
+  align-content: start;
+  align-items: center;
+  gap: var(--space-4) var(--space-8);
+}
+
+:is(.article-grid, .article-grid--two, .article-grid--four) .card__media { margin-bottom: 0; }
+:is(.article-grid, .article-grid--two, .article-grid--four) .card__body:only-child { grid-column: 1 / -1; }
+
+@container post-feed (width >= 38rem) {
+  :is(.article-grid, .article-grid--four) { --tracks: 2; }
+}
+
+@container post-feed (width >= 50rem) {
+  .article-grid--two { --tracks: 2; }
+}
+
+/* --- A última linha sempre fecha ---
+   Sobram 2 cards: cada um ocupa metade da linha; sobram 3 (Quatro colunas): cada um ocupa um terço.
+   Sobra 1, em qualquer grade: o card largo, abaixo. */
+@container post-feed (width >= 58rem) {
+  .article-grid { --tracks: 6; --span: 2; }
+  .article-grid--four { --tracks: 12; --span: 3; }
+
+  .article-grid > .card:nth-last-child(2):nth-child(3n + 1),
+  .article-grid > .card:nth-last-child(2):nth-child(3n + 1) + .card { --span: 3; }
+
+  .article-grid--four > .card:nth-last-child(2):nth-child(4n + 1),
+  .article-grid--four > .card:nth-last-child(2):nth-child(4n + 1) + .card { --span: 6; }
+
+  .article-grid--four > .card:nth-last-child(3):nth-child(4n + 1),
+  .article-grid--four > .card:nth-last-child(3):nth-child(4n + 1) ~ .card { --span: 4; }
+}
+
+/* --- Card largo: o que sobraria sozinho na última linha ocupa a linha inteira, imagem 7/12 e texto 5/12.
+   Uma consulta por número de colunas. --- */
+@container post-feed (38rem <= width < 58rem) {
+  :is(.article-grid, .article-grid--four) > .card:last-child:nth-child(odd) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+@container post-feed (width >= 50rem) {
+  .article-grid--two > .card:last-child:nth-child(odd) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+@container post-feed (width >= 58rem) {
+  .article-grid > .card:last-child:nth-child(3n + 1),
+  .article-grid--four > .card:last-child:nth-child(4n + 1) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+/* --- Listas: imagem e texto lado a lado (50/50) --- */
+.article-list,
+.article-list--alternating {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.article-list .card,
+.article-list--alternating .card {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.article-list .card__media,
+.article-list--alternating .card__media {
+  flex: 0 0 50%;
+  margin-bottom: 0;
+  aspect-ratio: 4 / 3;
+}
+
+.article-list .card__body,
+.article-list--alternating .card__body {
+  flex: 1;
+  padding: 0 var(--space-4);
+}
+
+/* Intercalada: imagem alterna de lado */
+.article-list--alternating .card:nth-child(even) { flex-direction: row-reverse; }
+
+@media (max-width: 768px) {
+  .article-list .card,
+  .article-list--alternating .card,
+  .article-list--alternating .card:nth-child(even) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .article-list .card__media,
+  .article-list--alternating .card__media {
+    flex: none;
+    margin-bottom: var(--space-4);
+    aspect-ratio: 3 / 2;
+  }
+
+  .article-list .card__body,
+  .article-list--alternating .card__body { padding: 0; }
+}

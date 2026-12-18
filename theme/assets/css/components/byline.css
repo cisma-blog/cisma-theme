@@ -1,0 +1,26 @@
+/* Linha de autoria: "Por X · Tradução de Y · data · N min de leitura" (partials/byline.hbs) */
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1); /* + as margens do "·" (e o espaço depois dele): ~--space-2 de cada lado */
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  color: var(--color-text-secondary);
+}
+
+.byline__by { font-weight: 600; color: var(--color-text-main); }
+.byline__by a,
+.byline__tr a { color: inherit; }
+.byline__by a:hover,
+.byline__tr a:hover { color: var(--color-accent); }
+
+/* "·" + item: a quebra de linha só acontece antes do "·" (o espaço depois dele não quebra);
+   o texto do item continua podendo quebrar se não couber numa linha inteira */
+.byline__item { white-space: nowrap; }
+.byline__item > :last-child { white-space: normal; }
+.byline__sep { margin-inline: var(--space-1); color: var(--color-border); }
+
+/* Vários autores originais: "A e B" */
+.byline__orig + .byline__orig::before { content: " e "; font-weight: 400; }

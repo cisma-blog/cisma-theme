@@ -1,0 +1,159 @@
+/* Botão flutuante "Aa": só em leitura de posts e páginas, onde há texto de artigo para ajustar
+   (a classe do body vem do Ghost e o Swup a troca a cada navegação). Painel abre para cima. */
+.reading-tools {
+  position: fixed;
+  right: var(--space-6);
+  bottom: var(--space-6);
+  z-index: var(--z-bar);
+  display: none;
+}
+
+html[data-header="reading"] body:is(.post-template, .page-template) .reading-tools { display: block; }
+
+.reading-tools__toggle {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: var(--rule);
+  border-radius: 50%;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-bar);
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 500;
+  color: var(--color-text-main);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.reading-tools__toggle:hover,
+.reading-tools__toggle[aria-expanded="true"] { border-color: var(--color-accent); color: var(--color-accent); }
+
+.reading-tools__toggle:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 3px;
+}
+
+/* --- Painel "Leitura": régua editorial ---
+   Título em itálico (a serifa do texto); cada ajuste numa linha (nome à esquerda, pílula − valor + à direita), com fios
+   entre as linhas; no rodapé, "Restaurar padrão" e a troca Claro/Escuro. Entra subindo e esmaecendo
+   (transform e opacity, como a gaveta); data-open e hidden vêm de js/modules/popover.js. */
+.reading-tools__panel {
+  right: 0;
+  bottom: calc(100% + var(--space-3));
+  gap: 0;
+  min-width: 20rem;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  opacity: 0;
+  transform: translateY(var(--space-2));
+  transition: opacity var(--transition-exit), transform var(--transition-exit);
+}
+
+.reading-tools__panel[data-open="true"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--transition-enter), transform var(--transition-enter);
+}
+
+.reading-tools__title {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-body); /* itálico verdadeiro: o Caslon Display não tem itálico */
+  font-size: var(--text-lg);
+  font-style: italic;
+  line-height: var(--line-height-tight);
+  color: var(--color-text-main);
+}
+
+.reading-row,
+.reading-tools__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-top: var(--rule);
+}
+
+.reading-row__label {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--color-text-main);
+}
+
+.reading-pill {
+  display: inline-flex;
+  align-items: center;
+  border: var(--rule);
+  border-radius: var(--radius-pill);
+}
+
+.reading-pill__btn,
+.reading-tools__reset,
+.reading-tools__theme-btn {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--color-text-main);
+  cursor: pointer;
+}
+
+.reading-pill__btn {
+  border-radius: var(--radius-pill);
+  font-size: var(--text-md);
+}
+
+.reading-pill__btn:disabled { opacity: 0.35; cursor: default; }
+
+.reading-pill__value {
+  min-width: 3.25rem;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.reading-tools__reset {
+  font-size: var(--text-xs);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: var(--color-text-secondary);
+}
+
+.reading-tools__theme {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.reading-tools__theme-sep { color: var(--color-text-secondary); }
+
+.reading-tools__theme-btn { padding-inline: var(--space-1); color: var(--color-text-secondary); }
+
+.reading-tools__theme-btn[aria-pressed="true"] {
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.reading-pill__btn:hover:not(:disabled),
+.reading-tools__reset:hover,
+.reading-tools__theme-btn:hover { color: var(--color-accent); }
+
+:is(.reading-pill__btn, .reading-tools__reset, .reading-tools__theme-btn):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reading-tools__panel,
+  .reading-tools__panel[data-open="true"] { transition: none; }
+}
+
+@media (max-width: 768px) {
+  .reading-tools { right: var(--space-4); bottom: var(--space-4); }
+  .reading-tools__panel { min-width: min(20rem, calc(100vw - 2 * var(--space-4))); }
+}

@@ -1,0 +1,24 @@
+/* Fontes de reserva: Georgia e Arial locais, ajustadas às métricas das fontes web
+   para a troca (font-display: swap) não mover o texto. */
+
+@font-face {
+  font-family: 'Caslon Fallback';
+  src: local('Georgia');
+  /* Largura média: Caslon 0,369 em contra ~0,457 da Georgia (estimada, não há Georgia no Linux de dev);
+     ascent/descent da fonte web (0,970 e 0,266 em) divididos pelo size-adjust. */
+  size-adjust: 81%;
+  ascent-override: 120%;
+  descent-override: 33%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Franklin Fallback';
+  src: local('Arial');
+  /* Medido no Chromium: Franklin 0,4645 em contra 0,4531 do Arial (Liberation Sans);
+     ascent 0,966 e descent 0,246 divididos pelo size-adjust. */
+  size-adjust: 102.5%;
+  ascent-override: 94%;
+  descent-override: 24%;
+  line-gap-override: 0%;
+}

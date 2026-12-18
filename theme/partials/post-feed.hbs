@@ -1,0 +1,28 @@
+{{!--
+    Lista de posts no formato escolhido no Admin (listas): editoria, autor e arquivo (/textos/ e páginas 2+ da home).
+    Parâmetros: posts, layout (Duas colunas | Quatro colunas | Lista | Lista alternada | Três colunas, padrão) e from
+    (primeiro post, contado de 1). O invólucro .post-feed é o contêiner que conta as colunas das grades (base/grids.css).
+--}}
+<div class="post-feed">
+{{#match layout "=" "Duas colunas"}}
+    <div class="article-grid--two">
+        {{#foreach posts from=from}}{{> "card" variant="lead" sizes="(max-width: 768px) 100vw, 36rem"}}{{/foreach}}
+    </div>
+{{else match layout "=" "Quatro colunas"}}
+    <div class="article-grid--four">
+        {{#foreach posts from=from}}{{> "card" variant="image" sizes="(max-width: 768px) 100vw, 18rem"}}{{/foreach}}
+    </div>
+{{else match layout "=" "Lista"}}
+    <div class="article-list">
+        {{#foreach posts from=from}}{{> "card" variant="lead" sizes="(max-width: 768px) 100vw, 36rem"}}{{/foreach}}
+    </div>
+{{else match layout "=" "Lista alternada"}}
+    <div class="article-list--alternating">
+        {{#foreach posts from=from}}{{> "card" variant="lead" sizes="(max-width: 768px) 100vw, 36rem"}}{{/foreach}}
+    </div>
+{{else}}
+    <div class="article-grid">
+        {{#foreach posts from=from}}{{> "card" variant="image" sizes="(max-width: 768px) 100vw, 24rem"}}{{/foreach}}
+    </div>
+{{/match}}
+</div>

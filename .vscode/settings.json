@@ -1,0 +1,11 @@
+{
+  "files.exclude": {
+    "node_modules": true,
+    "dist": true,
+    "tests/.output": true,
+    "theme/assets/built": true
+  },
+  "files.associations": {
+    "*.hbs": "handlebars"
+  }
+}

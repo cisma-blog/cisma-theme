@@ -1,0 +1,72 @@
+/* Sobre o autor, no fim do post: foto ou iniciais, nome em Caslon, bio (se houver) e "Todos os textos →" */
+.author-box {
+  display: grid;
+  grid-template-columns: 4.5rem 1fr;
+  gap: var(--space-6);
+  align-items: start;
+  margin-top: var(--space-8);
+}
+
+.author-box + .author-box { padding-top: var(--space-8); border-top: var(--rule); }
+
+.author-box__avatar {
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-border);
+  color: var(--color-text-main);
+}
+
+.author-box__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.author-box__initials {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.author-box__body { min-width: 0; }
+
+.author-box__name {
+  margin: 0 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  line-height: var(--line-height-tight);
+  overflow-wrap: break-word;
+}
+
+.author-box__bio {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-style: italic;
+  line-height: var(--line-height-compact);
+  color: var(--color-text-secondary);
+}
+
+.author-box__all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-accent);
+}
+
+.author-box__all:hover { color: var(--color-accent-strong); }
+
+@media (max-width: 768px) {
+  .author-box { grid-template-columns: 3.5rem 1fr; gap: var(--space-4); }
+  .author-box__avatar { width: 3.5rem; }
+}

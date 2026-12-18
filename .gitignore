@@ -1,0 +1,44 @@
+# Node / Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Theme Build Artifacts
+dist/
+*.zip
+
+# OS / Editor Files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Environment / Secrets (Just in case)
+.env
+.env.*
+secrets.json
+*.pem
+*.key
+
+# Logs
+*.log
+
+# Build do tema (gerado por `npm run build`; o CI gera de novo a cada deploy)
+theme/assets/built/
+theme/assets/built.next/
+# Preload das fontes, gerado pelo build com os nomes hasheados
+theme/partials/font-preload.hbs
+
+# Ghost local, backups e exports ficam fora do repositório, em ../local, ../backup e
+# ../exports (ver README → Ambiente local). Esta linha só protege cópias esquecidas aqui.
+
+# Saídas do Playwright
+tests/.output/
+
+/.playwright/
+/.playwright-cli/

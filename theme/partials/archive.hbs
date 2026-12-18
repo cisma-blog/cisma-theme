@@ -1,0 +1,9 @@
+{{!-- Arquivo cronológico: h1 "Todos os textos" (com o número da página a partir da 2), a lista comum de
+      cards e a paginação. Usado por arquivo.hbs (/textos/) e pelas páginas 2+ da home. --}}
+<header class="archive-header">
+    <h1 class="archive-header__title">Todos os textos{{#match pagination.page ">" 1}} <span class="archive-header__page">· página {{pagination.page}}</span>{{/match}}</h1>
+</header>
+
+{{> "post-feed" layout=@custom.listas}}
+
+{{> "paginacao" pagination}}

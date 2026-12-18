@@ -1,0 +1,2 @@
+{{!-- Rótulo da editoria: só a tag principal, e só se for uma das 5 editorias. Parâmetro: class (opcional) --}}
+{{#> "if-editoria"}}<a class="{{#if class}}{{class}}{{else}}card__label{{/if}}" href="{{primary_tag.url}}">{{primary_tag.name}}</a>{{/if-editoria}}
