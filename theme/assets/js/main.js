@@ -1,16 +1,14 @@
 /**
- * Cisma — ponto de entrada (empacotado em assets/built/main.js pelo esbuild).
+ * Cisma — main entry point (bundled to assets/built/main.js by esbuild).
  *
- * initOnce(): listeners globais (scroll, gaveta) em elementos que ficam fora do
- *             container do Swup. Roda uma única vez por carregamento real.
- * initPage(): tudo que depende do conteúdo de #swup. Roda no carregamento
- *             e a cada navegação do Swup (hook content:replace).
+ * initOnce(): global listeners (scroll, overlays, prefs, signup) on persistent elements outside #swup.
+ * initPage(): per-page behavior inside #swup, run on initial load and after every Swup content:replace.
  */
 import { initHeader, refreshHeader } from './modules/header.js';
-import { initNavigation, closeMenu } from './modules/navigation.js';
+import { initOverlays, closeOverlays } from './modules/overlay.js';
 import { initProgress, refreshProgress } from './modules/progress.js';
 import { initPostParser } from './modules/post-parser.js';
-import { initPrefsUI, closePopovers } from './modules/prefs-ui.js';
+import { initPrefsUI, refreshPrefsUI } from './modules/prefs-ui.js';
 import { initSwup } from './modules/swup-controller.js';
 import { initMembersForms, resetMembersForms } from './modules/members-forms.js';
 
@@ -19,17 +17,17 @@ function safe(name, fn) {
 }
 
 function initOnce() {
-    safe('cabeçalho', initHeader);
-    safe('menu', initNavigation);
-    safe('progresso', initProgress);
-    safe('preferências', initPrefsUI);
-    safe('inscrição', initMembersForms);
+    safe('header', initHeader);
+    safe('overlays', () => initOverlays({ onReadingOpen: () => refreshPrefsUI() }));
+    safe('progress', initProgress);
+    safe('preferences', initPrefsUI);
+    safe('signup', initMembersForms);
 }
 
 function initPage() {
-    safe('cabeçalho', refreshHeader); // inclui a editoria atual (markEditoria)
-    safe('notas', initPostParser);
-    safe('progresso', refreshProgress);
+    safe('header', refreshHeader);
+    safe('notes', initPostParser);
+    safe('progress', refreshProgress);
 }
 
 function start() {
@@ -37,9 +35,8 @@ function start() {
     initPage();
     safe('swup', () => initSwup({
         onVisitStart: () => {
-            safe('menu', closeMenu);
-            safe('preferências', closePopovers);
-            safe('inscrição', resetMembersForms);
+            safe('overlays', closeOverlays);
+            safe('signup', resetMembersForms);
         },
         onContentReplace: initPage,
     }));

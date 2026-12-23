@@ -8,14 +8,14 @@
   display: none;
 }
 
-html[data-header="reading"] body:is(.post-template, .page-template) .reading-tools { display: block; }
+body:is(.post-template, .page-template) .reading-tools { display: block; }
 
 .reading-tools__toggle {
   display: grid;
   place-items: center;
   width: 3rem;
   height: 3rem;
-  border: var(--rule);
+  border: var(--rule-control);
   border-radius: 50%;
   background: var(--color-surface);
   box-shadow: var(--shadow-bar);
@@ -30,25 +30,36 @@ html[data-header="reading"] body:is(.post-template, .page-template) .reading-too
 .reading-tools__toggle:hover,
 .reading-tools__toggle[aria-expanded="true"] { border-color: var(--color-accent); color: var(--color-accent); }
 
-.reading-tools__toggle:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
-}
+.reading-tools__toggle:focus-visible { outline-offset: 3px; }
 
 /* --- Painel "Leitura": régua editorial ---
    Título em itálico (a serifa do texto); cada ajuste numa linha (nome à esquerda, pílula − valor + à direita), com fios
    entre as linhas; no rodapé, "Restaurar padrão" e a troca Claro/Escuro. Entra subindo e esmaecendo
    (transform e opacity, como a gaveta); data-open e hidden vêm de js/modules/popover.js. */
 .reading-tools__panel {
+  position: absolute;
   right: 0;
   bottom: calc(100% + var(--space-3));
+  z-index: var(--z-drawer);
+  display: grid;
   gap: 0;
-  min-width: 20rem;
+  width: min(20rem, calc(100vw - 2 * var(--space-4)));
+  min-width: 0;
+  max-width: calc(100vw - 2 * var(--space-4));
   padding: var(--space-4) var(--space-4) var(--space-2);
+  border: var(--rule-control);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-bar);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
   opacity: 0;
   transform: translateY(var(--space-2));
   transition: opacity var(--transition-exit), transform var(--transition-exit);
 }
+
+.reading-tools__panel[hidden] { display: none; }
+html[data-theme="dark"] .reading-tools__panel { background: var(--color-surface-soft); }
 
 .reading-tools__panel[data-open="true"] {
   opacity: 1;
@@ -84,7 +95,7 @@ html[data-header="reading"] body:is(.post-template, .page-template) .reading-too
 .reading-pill {
   display: inline-flex;
   align-items: center;
-  border: var(--rule);
+  border: var(--rule-control);
   border-radius: var(--radius-pill);
 }
 
@@ -106,7 +117,7 @@ html[data-header="reading"] body:is(.post-template, .page-template) .reading-too
   font-size: var(--text-md);
 }
 
-.reading-pill__btn:disabled { opacity: 0.35; cursor: default; }
+.reading-pill__btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
 
 .reading-pill__value {
   min-width: 3.25rem;
@@ -139,14 +150,9 @@ html[data-header="reading"] body:is(.post-template, .page-template) .reading-too
   color: var(--color-accent);
 }
 
-.reading-pill__btn:hover:not(:disabled),
+.reading-pill__btn:hover:not([aria-disabled="true"]),
 .reading-tools__reset:hover,
 .reading-tools__theme-btn:hover { color: var(--color-accent); }
-
-:is(.reading-pill__btn, .reading-tools__reset, .reading-tools__theme-btn):focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .reading-tools__panel,
@@ -154,6 +160,5 @@ html[data-header="reading"] body:is(.post-template, .page-template) .reading-too
 }
 
 @media (max-width: 768px) {
-  .reading-tools { right: var(--space-4); bottom: var(--space-4); }
-  .reading-tools__panel { min-width: min(20rem, calc(100vw - 2 * var(--space-4))); }
+  .reading-tools { right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }
 }

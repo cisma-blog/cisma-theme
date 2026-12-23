@@ -1,0 +1,6 @@
+{{!-- Bare navigation links for an Admin menu (containers live in header, drawer, and footer).
+      Param: items (@site.navigation or @site.secondary_navigation).
+      Explicit partial seam (not partials/navigation.hbs) — see docs/adr/0001-explicit-partial-seams.md. --}}
+{{#foreach items}}
+    <a href="{{this.url}}">{{label}}</a>
+{{/foreach}}

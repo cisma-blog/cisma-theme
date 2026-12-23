@@ -1,0 +1,26 @@
+{{!-- Post listing in the Admin-configured feed layout (section, author, and archive pages).
+      Params: layout (Two columns | Four columns | List | Alternating list | Three columns default),
+      from (1-based start index), and heading (optional heading tag passed to card). --}}
+<div class="post-feed">
+{{#match layout "=" "Two columns"}}
+    <div class="article-grid--two">
+        {{#foreach posts from=from}}{{> "feed/card" variant="lead" heading=../heading sizes="(max-width: 768px) 100vw, 36rem"}}{{/foreach}}
+    </div>
+{{else match layout "=" "Four columns"}}
+    <div class="article-grid--four">
+        {{#foreach posts from=from}}{{> "feed/card" variant="image" heading=../heading sizes="(max-width: 768px) 100vw, 18rem"}}{{/foreach}}
+    </div>
+{{else match layout "=" "List"}}
+    <div class="article-list">
+        {{#foreach posts from=from}}{{> "feed/card" variant="lead" heading=../heading sizes="(max-width: 768px) 100vw, 36rem"}}{{/foreach}}
+    </div>
+{{else match layout "=" "Alternating list"}}
+    <div class="article-list--alternating">
+        {{#foreach posts from=from}}{{> "feed/card" variant="lead" heading=../heading sizes="(max-width: 768px) 100vw, 36rem"}}{{/foreach}}
+    </div>
+{{else}}
+    <div class="article-grid">
+        {{#foreach posts from=from}}{{> "feed/card" variant="image" heading=../heading sizes="(max-width: 768px) 100vw, 24rem"}}{{/foreach}}
+    </div>
+{{/match}}
+</div>

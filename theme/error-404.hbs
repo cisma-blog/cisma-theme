@@ -1,0 +1,11 @@
+{{!< default}}
+{{!-- Branded 404 page inheriting default.hbs (Compact Bar, footer, Swup, theme tokens) --}}
+<section class="error-page" aria-labelledby="error-title">
+    <p class="error-page__code">{{statusCode}}</p>
+    <h1 class="error-page__title" id="error-title">{{t "Page not found"}}</h1>
+    <p class="error-page__message">{{t "The page you are looking for does not exist or has been moved."}}</p>
+    <div class="error-page__actions">
+        <a class="error-page__link error-page__link--primary" href="{{@site.url}}">{{t "Go to home page →"}}</a>
+        <a class="error-page__link" href="{{@site.url}}/textos/">{{t "All articles"}}</a>
+    </div>
+</section>

@@ -56,18 +56,36 @@
 .band--lead-list .band__grid {
   display: grid;
   grid-template-columns:
-    min(60%, (var(--room) - 2 * var(--band-pad) - var(--band-head) - var(--lead-c) - 4 * 1.2 * var(--fs-home-band-lead-max)) * 1.5)
+    clamp(
+      min(45%, 18rem),
+      (var(--room) - 2 * var(--band-pad) - var(--band-head) - var(--lead-c) - 4 * 1.2 * var(--fs-home-band-lead-max)) * 1.5,
+      60%
+    )
     1fr;
   align-items: start;
   gap: var(--gap-home);
 }
 
 .band--lead-list .card--lead { container-type: inline-size; }
+.band--lead-list .card--lead .card__media { margin-bottom: var(--space-3); }
+.band--lead-list .card--lead .card__label {
+  display: block;
+  width: fit-content;
+  line-height: var(--line-height-snug);
+}
 .band--lead-list .card--lead .card__title { font-size: var(--fs-home-band-lead); }
+.band--lead-list .card--lead .card__dek {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: var(--fs-home-dek);
+  margin-bottom: var(--space-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 
 .band__list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col-min-list)), 1fr));
   column-gap: var(--gap-home);
   padding-left: var(--gap-home);
   border-left: var(--rule);
@@ -112,8 +130,12 @@
 .band--three .band__grid { gap: var(--gap-home); }
 
 .band--three .card__media {
-  width: min(100%, 1.5 * (var(--room) - 2 * var(--band-pad) - var(--band-head) - 7.5rem
-    - 4 * 1.2 * var(--fs-home-card) - 3 * 1.5 * var(--fs-home-band-dek)));
+  width: clamp(
+    min(100%, 12rem),
+    1.5 * (var(--room) - 2 * var(--band-pad) - var(--band-head) - 7.5rem
+      - 4 * 1.2 * var(--fs-home-card) - 3 * 1.5 * var(--fs-home-band-dek)),
+    100%
+  );
 }
 
 .band--three .card__title { font-size: var(--fs-home-card); }
@@ -136,7 +158,20 @@
 }
 
 @media (max-width: 768px) {
+  .band {
+    --fs-home-band-lead: var(--text-2xl);
+    --fs-home-dek: var(--text-md);
+    --fs-home-band: var(--text-3xl);
+    --fs-home-card: var(--text-xl);
+    --fs-home-titles: var(--text-xl);
+    --fs-home-band-dek: var(--text-sm);
+    --fs-home-list: var(--text-lg);
+    --gap-home: var(--space-6);
+  }
+
   .band--lead-list .band__grid { grid-template-columns: 1fr; }
+
+  .band--lead-list .card--lead .card__dek { display: block; -webkit-line-clamp: none; }
 
   .band__list {
     padding-left: 0;

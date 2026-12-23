@@ -1,7 +1,7 @@
 /* Sobre o autor, no fim do post: foto ou iniciais, nome em Caslon, bio (se houver) e "Todos os textos →" */
 .author-box {
   display: grid;
-  grid-template-columns: 4.5rem 1fr;
+  grid-template-columns: var(--avatar-sm) 1fr;
   gap: var(--space-6);
   align-items: start;
   margin-top: var(--space-8);
@@ -12,7 +12,7 @@
 .author-box__avatar {
   display: grid;
   place-items: center;
-  width: 4.5rem;
+  width: var(--avatar-sm);
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 50%;
@@ -49,6 +49,7 @@
   font-size: var(--text-sm);
   font-style: italic;
   line-height: var(--line-height-compact);
+  overflow-wrap: break-word;
   color: var(--color-text-secondary);
 }
 

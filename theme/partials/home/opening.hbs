@@ -1,0 +1,67 @@
+{{!-- Homepage Opening (lead post + 4 latest) and five Section Bands.
+      Interface: either (posts) for Latest mode, or (lead, recent) for Featured mode.
+      Owns slice offsets, empty-state fallback, title-length modifiers, and the 5-ID band exclusion list. --}}
+{{#*inline "lead_card"}}
+    {{#match @custom.opening_layout "=" "Classic"}}
+        {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 45rem"}}
+    {{else match title.length "<=" 60}}
+        {{> "feed/card" variant="lead" modifier="title-60" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+    {{else match title.length "<=" 90}}
+        {{> "feed/card" variant="lead" modifier="title-90" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+    {{else match title.length "<=" 120}}
+        {{> "feed/card" variant="lead" modifier="title-120" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+    {{else}}
+        {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+    {{/match}}
+{{/inline}}
+
+{{#*inline "bands"}}
+{{> "home/band" slug=@custom.band_1 format=@custom.band_1_layout exclude=exclude}}
+{{> "home/band" slug=@custom.band_2 format=@custom.band_2_layout exclude=exclude}}
+{{> "home/band" slug=@custom.band_3 format=@custom.band_3_layout exclude=exclude}}
+{{> "home/band" slug=@custom.band_4 format=@custom.band_4_layout exclude=exclude}}
+{{> "home/band" slug=@custom.band_5 format=@custom.band_5_layout exclude=exclude}}
+{{/inline}}
+
+{{#if lead}}
+    <div class="home-top {{#match @custom.opening_layout "=" "Classic"}}home-top--classic{{else}}home-top--fullscreen{{/match}}{{#match @custom.opening_image_fit "=" "Full image"}} home-top--contain{{/match}}">
+        {{#foreach lead limit="1"}}{{> lead_card}}{{/foreach}}
+
+        {{#if recent.[0]}}
+        <section class="home-recent" aria-labelledby="home-recent-title">
+            <h2 class="home-recent__title" id="home-recent-title">{{t "Latest"}}</h2>
+            {{#foreach recent from="1" to="4"}}
+                {{> "feed/card" variant="title"}}
+            {{/foreach}}
+        </section>
+        {{/if}}
+    </div>
+
+    {{#if recent.[3]}}
+        {{> bands exclude=(concat lead.[0].id recent.[0].id recent.[1].id recent.[2].id recent.[3].id separator=",")}}
+    {{/if}}
+{{else if posts.[0]}}
+    <div class="home-top {{#match @custom.opening_layout "=" "Classic"}}home-top--classic{{else}}home-top--fullscreen{{/match}}{{#match @custom.opening_image_fit "=" "Full image"}} home-top--contain{{/match}}">
+        {{#foreach posts limit="1"}}{{> lead_card}}{{/foreach}}
+
+        {{#if posts.[1]}}
+        <section class="home-recent" aria-labelledby="home-recent-title">
+            <h2 class="home-recent__title" id="home-recent-title">{{t "Latest"}}</h2>
+            {{#foreach posts from="2" to="5"}}
+                {{> "feed/card" variant="title"}}
+            {{/foreach}}
+        </section>
+        {{/if}}
+    </div>
+
+    {{#if posts.[4]}}
+        {{> bands exclude=(concat posts.[0].id posts.[1].id posts.[2].id posts.[3].id posts.[4].id separator=",")}}
+    {{/if}}
+{{else}}
+    <section class="home-top">
+        <header class="archive-header">
+            <h1 class="archive-header__title">{{@site.title}}</h1>
+        </header>
+        <p class="empty-state">{{t "No posts published yet."}}</p>
+    </section>
+{{/if}}

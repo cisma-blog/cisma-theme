@@ -1,8 +1,0 @@
-{{!-- Links soltos de um menu do Admin: quem inclui decide o contêiner (linha de editorias, gaveta, rodapé).
-      Parâmetro: items (@site.navigation ou @site.secondary_navigation). Não se chama navigation.hbs nem usa o
-      helper {{navigation}}: o Ghost tem um modelo embutido com esse nome (lista <ul> com marcadores) e, em
-      desenvolvimento, sob carga, às vezes o usa no lugar do tema. O url é o gravado no Admin (o helper {{url}} não
-      reconhece itens crus do menu) e a página atual (aria-current) vem do header.js. --}}
-{{#foreach items}}
-    <a href="{{this.url}}">{{label}}</a>
-{{/foreach}}

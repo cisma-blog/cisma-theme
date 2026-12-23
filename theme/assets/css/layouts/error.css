@@ -1,0 +1,96 @@
+/* Branded error pages (error-404.hbs and standalone error.hbs) */
+.error-page {
+  max-width: var(--content-width);
+  margin: var(--space-12) auto;
+  padding: var(--space-8) var(--gutter);
+  text-align: center;
+}
+
+.error-page--standalone {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-block: 0;
+}
+
+.error-page__brand {
+  display: inline-block;
+  height: var(--logo-footer-h);
+  margin-bottom: var(--space-8);
+  color: var(--color-text-main);
+}
+
+.error-page__brand .logo {
+  display: block;
+  width: auto;
+  height: 100%;
+}
+
+.error-page__code {
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-accent);
+}
+
+.error-page__title {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-page-title);
+  font-weight: 400;
+  line-height: var(--line-height-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.error-page__message {
+  margin: 0 0 var(--space-8);
+  font-size: var(--text-md);
+  font-style: italic;
+  line-height: var(--line-height-compact);
+  color: var(--color-text-secondary);
+}
+
+.error-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+.error-page__link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-6);
+  border: var(--rule-control);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-main);
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.error-page__link:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.error-page__link--primary {
+  border-color: var(--color-accent);
+  background: var(--color-btn-bg);
+  color: var(--color-btn-text);
+}
+
+.error-page__link--primary:hover {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+  color: var(--color-btn-text);
+}

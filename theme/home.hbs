@@ -1,0 +1,24 @@
+{{!< default}}
+{{#contentFor "header_mode"}}masthead{{/contentFor}}
+
+{{!-- Editorial homepage: Opening (lead post + 4 latest) and Section Bands.
+      When lead_post is Featured, fetches the newest featured post and the 4 newest other posts;
+      falls back to Latest when no post is marked featured. --}}
+{{#match @custom.lead_post "=" "Featured"}}
+    {{#get "posts" filter="featured:true" limit="1" include="tags,authors" as |featured|}}
+        {{#if featured}}
+            {{#foreach featured}}
+                {{#get "posts" filter="id:-{{id}}" limit="4" include="tags,authors" as |recent|}}
+                    {{> "home/opening" lead=featured recent=recent}}
+                {{/get}}
+            {{/foreach}}
+        {{else}}
+            {{> "home/opening" posts=@root.posts}}
+        {{/if}}
+    {{/get}}
+{{else}}
+    {{> "home/opening" posts=posts}}
+{{/match}}
+
+{{!-- Full chronological archive lives at /textos/ (routes.yaml): index page 2 would skip posts 6..12 --}}
+<p class="home-archive"><a class="home-archive__link" href="{{@site.url}}/textos/">{{t "All articles →"}}</a></p>

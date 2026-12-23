@@ -1,0 +1,24 @@
+{{!-- Site footer (outside #swup): newsletter signup, wordmark, sections, institutional links, and copyright.
+      Page-specific visibility uses body classes (synced by Swup); header.js keeps aria-current synced. --}}
+<footer class="site-footer">
+    {{> "site/newsletter-box"}}
+
+    <div class="site-footer__main">
+        <div class="site-footer__brand">
+            <a class="footer-logo" href="{{@site.url}}" aria-label="{{t "{title}, home page" title=@site.title}}" translate="no">
+                {{> "site/logo"}}
+            </a>
+            {{#if @site.description}}<p class="site-footer__tagline">{{@site.description}}</p>{{/if}}
+        </div>
+        <nav class="site-footer__nav" aria-label="{{t "Sections (footer)"}}">
+            <p class="site-footer__heading">{{t "Sections"}}</p>
+            {{> "site/nav-links" items=@site.navigation}}
+        </nav>
+        <nav class="site-footer__nav" aria-label="{{t "Institutional (footer)"}}">
+            <p class="site-footer__heading">{{t "About Cisma"}}</p>
+            {{> "site/nav-links" items=@site.secondary_navigation}}
+        </nav>
+    </div>
+
+    <p class="site-footer__legal">&copy; {{date format="YYYY"}} {{@site.title}}</p>
+</footer>

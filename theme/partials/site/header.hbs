@@ -1,0 +1,51 @@
+{{!--
+    Unified Header (outside #swup), fixed at the top. Transitions from Masthead to Compact Bar via --p
+    (0 = masthead, 1 = compact), written to <html> by header.js from scroll position.
+    Mode on html[data-header]: masthead | reading.
+--}}
+<a class="skip-link" href="#swup">{{t "Skip to content"}}</a>
+
+<header class="hd" id="site-header">
+    <div class="hd__panel" aria-hidden="true"></div>
+
+    <div class="hd__row">
+        <div class="hd__side">
+            <button class="icon-btn" id="menu-toggle" type="button" aria-label="{{t "Menu"}}" aria-expanded="false" aria-controls="drawer">
+                {{> "icons/menu"}}
+            </button>
+            <button class="icon-btn" type="button" data-ghost-search aria-label="{{t "Search"}}">
+                {{> "icons/search"}}
+            </button>
+        </div>
+
+        <div class="hd__side hd__side--end">
+            {{#if @member}}
+                <a class="hd__login" href="#/portal/account">{{t "My account"}}</a>
+                <a class="icon-btn hd__account" href="#/portal/account" aria-label="{{t "My account"}}">
+                    {{> "icons/account"}}
+                </a>
+            {{else}}
+                <a class="hd__login" href="#/portal/signin">{{t "Sign in"}}</a>
+                <a class="hd__signup" href="#/portal/signup">{{t "Subscribe"}}</a>
+                <a class="icon-btn hd__account" href="#/portal/signup" aria-label="{{t "Sign in or subscribe"}}">
+                    {{> "icons/account"}}
+                </a>
+            {{/if}}
+        </div>
+    </div>
+
+    <a class="hd__logo" href="{{@site.url}}" aria-label="{{t "{title}, home page" title=@site.title}}" translate="no">
+        {{> "site/logo"}}
+    </a>
+
+    <div class="hd__meta">
+        {{#if @site.description}}<span class="hd__tagline">{{@site.description}}</span>{{/if}}
+        <time class="hd__date"></time>
+    </div>
+
+    <nav class="hd__sections" aria-label="{{t "Sections"}}">
+        {{> "site/nav-links" items=@site.navigation}}
+    </nav>
+</header>
+
+{{> "site/drawer"}}

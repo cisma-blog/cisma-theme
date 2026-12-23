@@ -1,37 +1,35 @@
 {{!< default}}
-{{!-- Autor (/autor/{slug}/): retrato ou iniciais, nome (h1), bio e os textos na lista do Admin (listas) --}}
+{{!-- Author page (/autor/{slug}/): portrait or initials, name (h1), bio, social links, and post feed --}}
 
 {{#author}}
 <header class="author-hero">
     <div class="author-hero__avatar">
-        {{#if profile_image}}{{#if @custom.fotos_dos_autores}}
-            <img src="{{img_url profile_image size="s"}}" srcset="{{img_url profile_image size="s"}} 300w, {{img_url profile_image size="m"}} 600w" sizes="10rem" width="160" height="160" alt="" fetchpriority="high" />
-        {{else}}
-            {{> "author-initials" class="author-hero__initials"}}
-        {{/if}}{{else}}
-            {{> "author-initials" class="author-hero__initials"}}
-        {{/if}}
+        {{> "post/author-avatar" initials_class="author-hero__initials" size="160" sizes="10rem" eager=true}}
     </div>
     <div class="author-hero__body">
-        <p class="author-label">Autoria</p>
+        <p class="author-label">{{t "Author"}}</p>
         <h1 class="author-hero__name">{{name}}</h1>
         {{#if bio}}
             <p class="author-hero__bio">{{bio}}</p>
         {{/if}}
         <p class="author-hero__meta">
-            <span>{{plural ../pagination.total empty="Nenhum texto" singular="% texto" plural="% textos"}}</span>
+            <span>{{plural ../pagination.total empty=(t "No posts") singular=(t "% post") plural=(t "% posts")}}</span>
             {{#if location}}<span>{{location}}</span>{{/if}}
-            {{#if website}}<a href="{{website}}">Site</a>{{/if}}
-            {{#if twitter}}<a href="{{social_url type="twitter"}}">X</a>{{/if}}
-            {{#if facebook}}<a href="{{social_url type="facebook"}}">Facebook</a>{{/if}}
+            {{#if website}}{{#match website "~^" "https://"}}<a href="{{website}}" rel="noopener noreferrer">{{t "Website"}}</a>{{else match website "~^" "http://"}}<a href="{{website}}" rel="noopener noreferrer">{{t "Website"}}</a>{{/match}}{{/if}}
+            {{#if twitter}}<a href="{{social_url type="twitter"}}" rel="noopener noreferrer" aria-label="X (Twitter)">X</a>{{/if}}
+            {{#if facebook}}<a href="{{social_url type="facebook"}}" rel="noopener noreferrer">Facebook</a>{{/if}}
         </p>
     </div>
 </header>
 {{/author}}
 
 <section class="author-feed" aria-labelledby="author-feed-title">
-    <h2 class="author-feed__title" id="author-feed-title">Textos{{#match pagination.page ">" 1}} · página {{pagination.page}}{{/match}}</h2>
-    {{> "post-feed" layout=@custom.listas}}
+    <h2 class="author-feed__title" id="author-feed-title">{{t "Articles"}}{{#is "paged"}} {{t "· page {page}" page=pagination.page}}{{/is}}</h2>
+    {{#if posts}}
+        {{> "feed/post-feed" layout=@custom.feed_layout}}
+    {{else}}
+        <p class="empty-state">{{t "No posts published yet."}}</p>
+    {{/if}}
 </section>
 
-{{> "paginacao" pagination}}
+{{> "feed/pagination" pagination}}

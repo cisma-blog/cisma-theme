@@ -1,79 +1,190 @@
 /**
- * Preferências do leitor, guardadas no próprio navegador: cookie do site (1 ano) e
- * localStorage de reserva. Nada é enviado a terceiros; o Ghost ignora o cookie.
- *   html[data-theme]   light | dark: a escolha do leitor ou, sem ela, o tema inicial do Admin
- *                      (html[data-theme-default]: light | dark | system, que segue o sistema)
- *   --font-scale       tamanho do texto do artigo
- *   --space-scale      espaçamento: entrelinhas e espaço entre parágrafos
- *   --measure-scale    largura da coluna de leitura (margens)
- *   --gutter-scale     margem lateral mínima (o que conta no celular)
- * As variáveis são usadas em variables.css e layouts/post.css.
+ * Deep Reader Preferences Module (2-export seam preserving <head> tree-shaking).
+ *
+ * Persisted in first-party cookie `cisma_leitura` (1 year, frozen runtime contract) with
+ * localStorage fallback. Nothing is sent to third parties.
+ *
+ * Exports:
+ *  - applyPrefs(adapter?): blocking <head> path (tree-shakes createPrefs out of built/prefs.js).
+ *  - createPrefs(adapter?): stateless store with { read, step, setTheme, reset, sync }.
  */
 const KEY = 'cisma_leitura';
 const MAX_AGE = 60 * 60 * 24 * 365;
-export const SCALES = [0.75, 0.9, 1, 1.1, 1.2, 1.35, 1.5];
-const MARGIN_STEPS = [50, 75, 100, 125, 150];
-const SPACING_STEPS = [0.85, 0.925, 1, 1.125, 1.25];
-export const STEPS = { scale: SCALES, margins: MARGIN_STEPS, spacing: SPACING_STEPS };
+
+const STEPS = {
+    scale: [0.75, 0.9, 1, 1.1, 1.2, 1.35, 1.5],
+    margins: [50, 75, 100, 125, 150],
+    spacing: [0.85, 0.925, 1, 1.125, 1.25],
+};
+const DEFAULTS = { scale: 1, margins: 100, spacing: 1 };
 const THEMES = ['light', 'dark'];
-// Cookies de versões anteriores guardavam nomes em vez de números
-const OLD_MARGINS = { narrow: 50, normal: 100, wide: 150 };
-const OLD_SPACINGS = { tight: 0.85, normal: 1, loose: 1.25 };
-export const DEFAULTS = { scale: 1, margins: 100, spacing: 1 };
 
-/** Texto do valor de um passo: "100%". */
-export function formatStep(kind, value) {
-    return kind === 'margins' ? `${value}%` : `${Math.round(value * 100)}%`;
+// Legacy v0 cookies stored string labels instead of numeric steps (null-prototype for safe lookup)
+const OLD_MARGINS = Object.assign(Object.create(null), { narrow: 50, normal: 100, wide: 150 });
+const OLD_SPACINGS = Object.assign(Object.create(null), { tight: 0.85, normal: 1, loose: 1.25 });
+
+function pick(kind, value, legacy = null) {
+    const mapped = legacy && typeof value === 'string' && Object.hasOwn(legacy, value) ? legacy[value] : value;
+    return STEPS[kind].includes(mapped) ? mapped : DEFAULTS[kind];
 }
 
-function pick(kind, value, legacy = {}) {
-    const v = value in legacy ? legacy[value] : value;
-    return STEPS[kind].includes(v) ? v : DEFAULTS[kind];
+function parseJson(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    try {
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+    } catch {
+        return null;
+    }
 }
 
-function readCookie() {
-    const raw = document.cookie.split('; ').find((c) => c.startsWith(`${KEY}=`));
-    return raw ? decodeURIComponent(raw.slice(KEY.length + 1)) : null;
-}
-
-function readStored() {
-    try { return JSON.parse(readCookie() || localStorage.getItem(KEY)) || {}; } catch { return {}; }
-}
-
-export function readPrefs() {
-    const p = readStored();
-    return {
+function normalizePrefs(raw) {
+    const p = raw || {};
+    const out = {
         scale: pick('scale', p.scale),
         spacing: pick('spacing', p.spacing, OLD_SPACINGS),
         margins: pick('margins', p.margins, OLD_MARGINS),
-        // Sem escolha do leitor, fica de fora: o que se grava é só o que ele escolheu.
-        // Limite conhecido: versões anteriores gravavam o tema mesmo sem escolha; quem tem esse cookie
-        // fica no tema gravado ("light", quase sempre) e não vê o tema inicial do Admin até escolher outro.
-        theme: THEMES.includes(p.theme) ? p.theme : undefined,
+    };
+    // Omit theme unless explicitly chosen by the reader so Admin default remains effective
+    if (THEMES.includes(p.theme)) out.theme = p.theme;
+    return out;
+}
+
+function readStored(adapter) {
+    let fromCookie = null;
+    try { fromCookie = parseJson(adapter.readCookie(KEY)); } catch { /* ignore malformed cookie */ }
+    if (fromCookie) return fromCookie;
+    try { return parseJson(adapter.readStorage(KEY)) || {}; } catch { return {}; }
+}
+
+function resolveTheme(prefs, adapter) {
+    if (prefs.theme) return prefs.theme;
+    const fallback = adapter.getThemeDefault();
+    if (THEMES.includes(fallback)) return fallback;
+    return fallback === 'system' && adapter.prefersDark() ? 'dark' : 'light';
+}
+
+function computeVars(prefs) {
+    return {
+        '--font-scale': String(prefs.scale),
+        '--space-scale': String(prefs.spacing),
+        // Larger margin step = narrower reading column; wider side gutter on mobile
+        '--measure-scale': String(1.25 - (prefs.margins - 100) / 200),
+        '--gutter-scale': String(0.75 * prefs.margins / 100),
     };
 }
 
-/** Tema em uso: o escolhido pelo leitor ou o tema inicial do Admin. */
-export function currentTheme(prefs = readPrefs()) {
-    if (prefs.theme) return prefs.theme;
-    const fallback = document.documentElement.dataset.themeDefault;
-    if (THEMES.includes(fallback)) return fallback;
-    return fallback === 'system' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+function formatStep(kind, value) {
+    return kind === 'margins' ? `${value}%` : `${Math.round(value * 100)}%`;
 }
 
-export function savePrefs(prefs) {
-    const value = JSON.stringify(prefs);
-    const secure = location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `${KEY}=${encodeURIComponent(value)}; Max-Age=${MAX_AGE}; Path=/; SameSite=Lax${secure}`;
-    try { localStorage.setItem(KEY, value); } catch { /* modo privado: fica só o cookie */ }
+function buildView(prefs, theme) {
+    const controls = {};
+    for (const [kind, steps] of Object.entries(STEPS)) {
+        const value = prefs[kind];
+        const i = steps.indexOf(value);
+        controls[kind] = {
+            value,
+            label: formatStep(kind, value),
+            atMin: i <= 0,
+            atMax: i >= steps.length - 1,
+        };
+    }
+    return { theme, controls };
 }
 
-export function applyPrefs(prefs = readPrefs()) {
-    const root = document.documentElement;
-    root.dataset.theme = currentTheme(prefs);
-    root.style.setProperty('--font-scale', String(prefs.scale));
-    root.style.setProperty('--space-scale', String(prefs.spacing));
-    // Mais margem = coluna mais estreita; no celular, margem lateral maior
-    root.style.setProperty('--measure-scale', String(1.25 - (prefs.margins - 100) / 200));
-    root.style.setProperty('--gutter-scale', String(0.75 * prefs.margins / 100));
+function createBrowserHeadAdapter() {
+    return {
+        readCookie(key) {
+            const raw = document.cookie.split('; ').find((c) => c.startsWith(`${key}=`));
+            return raw ? decodeURIComponent(raw.slice(key.length + 1)) : null;
+        },
+        readStorage(key) {
+            return localStorage.getItem(key);
+        },
+        getThemeDefault() {
+            return document.documentElement.dataset.themeDefault;
+        },
+        prefersDark() {
+            return window.matchMedia('(prefers-color-scheme: dark)').matches;
+        },
+        apply(theme, vars) {
+            const root = document.documentElement;
+            root.dataset.theme = theme;
+            for (const [prop, val] of Object.entries(vars)) root.style.setProperty(prop, val);
+        },
+    };
+}
+
+function createBrowserPrefsAdapter() {
+    return {
+        ...createBrowserHeadAdapter(),
+        writeCookie(key, value) {
+            const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+            document.cookie = `${key}=${encodeURIComponent(value)}; Max-Age=${MAX_AGE}; Path=/; SameSite=Lax${secure}`;
+        },
+        writeStorage(key, value) {
+            localStorage.setItem(key, value);
+        },
+    };
+}
+
+/** Blocking <head> entry point: reads saved preferences and applies theme + CSS custom properties. */
+export function applyPrefs(adapter = createBrowserHeadAdapter()) {
+    const prefs = normalizePrefs(readStored(adapter));
+    const theme = resolveTheme(prefs, adapter);
+    const vars = computeVars(prefs);
+    adapter.apply(theme, vars);
+    return { theme, vars };
+}
+
+/** Stateless preferences store for UI controls and in-process tests. */
+export function createPrefs(adapter = createBrowserPrefsAdapter()) {
+    const load = () => normalizePrefs(readStored(adapter));
+
+    function persistAndApply(prefs) {
+        const serialized = JSON.stringify(prefs);
+        try { adapter.writeCookie?.(KEY, serialized); } catch { /* cookie write blocked */ }
+        try { adapter.writeStorage?.(KEY, serialized); } catch { /* private browsing */ }
+        const theme = resolveTheme(prefs, adapter);
+        adapter.apply(theme, computeVars(prefs));
+        return buildView(prefs, theme);
+    }
+
+    function read() {
+        const prefs = load();
+        return buildView(prefs, resolveTheme(prefs, adapter));
+    }
+
+    function sync() {
+        const prefs = load();
+        const theme = resolveTheme(prefs, adapter);
+        adapter.apply(theme, computeVars(prefs));
+        return buildView(prefs, theme);
+    }
+
+    function step(kind, dir) {
+        const steps = STEPS[kind];
+        const prefs = load();
+        if (!steps) return buildView(prefs, resolveTheme(prefs, adapter));
+        const currentIndex = steps.indexOf(prefs[kind]);
+        const nextIndex = Math.max(0, Math.min(steps.length - 1, currentIndex + (Number(dir) < 0 ? -1 : 1)));
+        if (nextIndex === currentIndex) return buildView(prefs, resolveTheme(prefs, adapter));
+        return persistAndApply({ ...prefs, [kind]: steps[nextIndex] });
+    }
+
+    function setTheme(theme) {
+        const prefs = load();
+        if (!THEMES.includes(theme)) return buildView(prefs, resolveTheme(prefs, adapter));
+        return persistAndApply({ ...prefs, theme });
+    }
+
+    function reset() {
+        const prefs = load();
+        const next = { ...DEFAULTS };
+        if (prefs.theme) next.theme = prefs.theme;
+        return persistAndApply(next);
+    }
+
+    return { read, step, setTheme, reset, sync };
 }

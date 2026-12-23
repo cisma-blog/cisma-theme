@@ -1,10 +1,14 @@
-# Build e validação do tema. Roda em todo PR e é chamado pelo deploy.yml.
-# Os testes e2e não rodam aqui: dependem do Ghost local com conteúdo real (../local).
+# Theme build and validation. Runs on every PR and is called by deploy.yml.
+# E2E tests do not run here: they require local Ghost with real fixture content (../local).
 name: CI
 
 on:
   pull_request:
   workflow_call:
+    outputs:
+      zip-sha256:
+        description: SHA-256 digest of dist/cisma.zip
+        value: ${{ jobs.build.outputs.zip-sha256 }}
 
 permissions:
   contents: read
@@ -12,28 +16,42 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      zip-sha256: ${{ steps.digest.outputs.sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
 
-      - name: Instalar ferramentas
+      - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Testes do build e contraste AA
+      - name: Run unit and AA contrast tests
         run: npm run test:unit && npm run test:contrast
 
-      - name: Build + zip
+      - name: Build and package zip
         run: npm run zip
 
-      - name: Validar tema (gscan)
+      - name: Validate theme (gscan)
         run: npm run test:theme
 
-      - name: Validar pacote (gscan)
-        run: npx gscan dist/cisma.zip --zip --v6
+      - name: Validate zip package (gscan)
+        run: npm run test:zip
+
+      - name: Install Playwright Chromium for synthetic component tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Run synthetic browser component tests
+        run: npm run test:component
+
+      - name: Record package SHA-256
+        id: digest
+        run: echo "sha256=$(sha256sum dist/cisma.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

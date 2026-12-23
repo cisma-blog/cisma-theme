@@ -1,8 +1,8 @@
 /* Cards nativos do Ghost, elementos do conteúdo do post e apps do Ghost */
 
-/* --- Imagens --- */
-.article-content img,
-.article-content figure {
+/* --- Imagens (escopo no conteúdo editorial para não deformar ícones/miniaturas dos cards Koenig) --- */
+.article-content > :is(figure, p) > img,
+.article-content .kg-image-card img {
   display: block;
   max-width: 100%;
   height: auto;
@@ -10,13 +10,28 @@
   margin-left: auto;
 }
 
-.kg-width-wide { margin: var(--space-12) calc(-1 * var(--space-12)); }
-.kg-width-full { width: 100vw; max-width: none; margin: var(--space-12) calc(50% - 50vw); }
+.article-content > figure {
+  display: block;
+  max-width: 100%;
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.kg-width-wide {
+  margin: var(--space-12) calc(-1 * min(var(--space-12), max(0px, (100cqi - 100%) / 2 - var(--gutter))));
+}
+
+.kg-width-full {
+  width: 100cqi;
+  max-width: none;
+  margin: var(--space-12) calc(50% - 50cqi);
+}
+
 .kg-width-full img { width: 100%; }
 
 .kg-card { margin-bottom: var(--space-8); }
 
-.kg-image-card figcaption {
+.article-content :is(.kg-image-card, .kg-gallery-card, .kg-video-card, .kg-embed-card) figcaption {
   margin-top: var(--space-2);
   font-family: var(--font-ui);
   font-size: var(--text-sm);
@@ -24,23 +39,79 @@
   color: var(--color-text-secondary);
 }
 
-/* --- Callout: caixa "Nota" --- */
-.kg-callout-card {
+/* --- Callout: caixa "Nota" (sobrescreve display:flex e variantes de fundo do cards.min.css) --- */
+.article-content .kg-callout-card {
+  display: block;
   margin: var(--space-8) 0;
   padding: var(--space-6);
   border-left: var(--rule-accent);
   border-radius: 0 var(--radius) var(--radius) 0;
   background: var(--color-surface-soft);
+  color: var(--color-text-secondary);
 }
 
-.kg-callout-card::before { content: "Nota"; margin-bottom: var(--space-3); } /* estilo em typography.css */
-.kg-callout-emoji { display: none; }
+.article-content .kg-callout-card::before { content: "Nota"; margin-bottom: var(--space-3); } /* estilo em typography.css */
+.article-content .kg-callout-emoji { display: none; }
 
-.kg-callout-text {
+.article-content .kg-callout-text {
   margin: 0;
   font-family: var(--font-body);
   font-size: var(--text-sm);
   color: var(--color-text-secondary);
+}
+
+/* --- Cards Koenig interativos e compatibilidade com tema escuro --- */
+.article-content .kg-btn-accent {
+  background-color: var(--color-btn-bg);
+  color: var(--color-btn-text);
+  text-decoration: none;
+}
+
+.article-content .kg-bookmark-container {
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-surface-soft);
+  color: var(--color-text-main);
+  text-decoration: none;
+}
+
+.article-content .kg-bookmark-title,
+.article-content .kg-bookmark-metadata { color: var(--color-text-main); }
+.article-content .kg-bookmark-description { color: var(--color-text-secondary); }
+
+.article-content .kg-toggle-card {
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-surface-soft);
+  box-shadow: none;
+  color: var(--color-text-main);
+}
+
+.article-content .kg-toggle-heading-text { color: var(--color-text-main); }
+.article-content .kg-toggle-card-icon { color: var(--color-text-secondary); }
+.article-content .kg-toggle-content p { text-align: start; font-size: var(--text-sm); }
+
+.article-content :is(.kg-audio-card, .kg-file-card-container, .kg-product-card-container) {
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-surface-soft);
+  box-shadow: none;
+  color: var(--color-text-main);
+}
+
+.article-content :is(.kg-file-card-title, .kg-product-card-title, .kg-audio-title) { color: var(--color-text-main); }
+.article-content :is(.kg-file-card-caption, .kg-file-card-metadata, .kg-product-card-description) { color: var(--color-text-secondary); }
+
+.article-content .kg-product-card-button {
+  background: var(--color-btn-bg);
+  color: var(--color-btn-text);
+  text-decoration: none;
+}
+
+.article-content .kg-signup-card.kg-style-accent,
+.article-content .kg-header-card.kg-style-accent {
+  background-color: var(--color-accent);
+  color: var(--color-btn-text);
 }
 
 /* --- Citações: normal e alternativa (botão de citação do editor, 2º clique) --- */
@@ -70,6 +141,8 @@
 
 /* --- Divisória do editor: "∗ ∗ ∗" --- */
 .article-content hr {
+  height: auto;
+  overflow: visible;
   margin: var(--space-12) 0;
   border: 0;
   text-align: center;

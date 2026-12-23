@@ -56,7 +56,7 @@
 .article-source a:hover { color: var(--color-accent); }
 
 /* --- Imagem: mais larga que a coluna (até --hero-width), 3:2, crédito da obra embaixo à direita --- */
-.article-hero { margin: 0 calc(50% - min(50vw - var(--gutter), var(--hero-width) / 2)) var(--space-12); }
+.article-hero { margin: 0 calc(50% - min(50cqi - var(--gutter), var(--hero-width) / 2)) var(--space-12); }
 
 .article-hero img {
   width: 100%;
@@ -75,6 +75,11 @@
 }
 
 /* --- Texto --- */
+.article-content {
+  font-size: var(--text-article);
+  line-height: var(--line-height-body);
+}
+
 .article-content p {
   margin: 0 0 var(--paragraph-gap);
   font-size: var(--text-article);
@@ -84,13 +89,19 @@
   hyphens: auto;
 }
 
-.article-content a {
+.article-content blockquote p {
+  font-size: inherit;
+  line-height: inherit;
+  text-align: start;
+}
+
+.article-content :where(p, li, blockquote, figcaption, td, th) a {
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.article-content h2 {
+.article-content > h2 {
   margin: var(--space-12) 0 var(--space-6);
   padding-top: var(--space-8);
   border-top: var(--rule);
@@ -101,11 +112,84 @@
   text-wrap: balance;
 }
 
+.article-content > h3 {
+  margin: var(--space-8) 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  line-height: var(--line-height-tight);
+  text-wrap: balance;
+}
+
+.article-content > h4 {
+  margin: var(--space-6) 0 var(--space-3);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  line-height: var(--line-height-snug);
+}
+
+.article-content :where(ul, ol) {
+  margin: 0 0 var(--paragraph-gap);
+  padding-left: var(--space-6);
+}
+
+.article-content li { margin-bottom: var(--space-2); }
+
+.article-content pre {
+  margin: var(--space-6) 0;
+  padding: var(--space-4);
+  overflow-x: auto;
+  border: var(--rule);
+  border-radius: var(--radius);
+  background: var(--color-surface-soft);
+  font-family: var(--font-mono);
+  font-size: var(--text-note);
+  line-height: var(--line-height-snug);
+}
+
+.article-content :not(pre) > code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-soft);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+
+.article-content table {
+  display: block;
+  max-width: 100%;
+  margin: var(--space-8) 0;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  line-height: var(--line-height-snug);
+}
+
+.article-content :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--rule);
+  text-align: left;
+}
+
+.article-content th {
+  border-bottom: var(--rule-strong);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+}
+
+.article-content iframe { max-width: 100%; }
+
 /* Âncoras de intertítulo param abaixo da barra do cabeçalho */
-.article-content :is(h2, h3) { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
+.article-content :is(h2, h3, h4) { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
 
 /* Capitular (opção "capitular" no Admin): em em, cresce com o ajuste "Aa" do parágrafo */
-.has-dropcap > p:first-of-type { text-indent: 0; }
+.has-dropcap > p:first-of-type { display: flow-root; }
 
 .has-dropcap > p:first-of-type::first-letter {
   float: left;

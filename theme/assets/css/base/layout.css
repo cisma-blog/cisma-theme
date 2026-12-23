@@ -20,7 +20,9 @@ html { scroll-padding-top: var(--header-height); }
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 100vh;
+  min-height: 100svh;
+  overflow-x: clip;
+  container-type: inline-size;
   padding-top: var(--header-height); /* o cabeçalho é fixo: reserva a barra compacta */
 }
 
@@ -33,6 +35,8 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
   margin: 0 auto;
   padding: var(--space-8) var(--gutter) var(--space-12);
 }
+
+#swup:focus { outline: none; }
 
 /* --- Home: as seções escolhem a própria largura, centradas no mesmo eixo ---
    O <main> da home ocupa a página toda (100% aqui é a largura útil, sem a barra de rolagem, ao contrário

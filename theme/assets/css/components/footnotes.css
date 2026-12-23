@@ -1,9 +1,10 @@
 /* Notas e referências geradas pelo post-parser.js (e notas nativas do Ghost).
    Escopo em .article-content para vencer os estilos de parágrafo do post. */
 
-/* --- Chamada da nota no texto --- */
+/* --- Chamada da nota no texto (área de toque expandida sem deslocar a linha) --- */
 .article-content .footnote-ref a {
-  padding: 0 1px;
+  padding: var(--space-2) var(--space-1);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-1));
   font-family: var(--font-ui);
   font-size: 0.9em; /* dentro do <sup>, que já reduz */
   font-weight: 600;
@@ -25,14 +26,21 @@
 .footnotes hr { display: none; }
 
 /* Título "Notas" com filete (estilo do rótulo em typography.css) */
-.article-content .footnotes::before,
-.article-content .references::before {
-  margin-bottom: var(--space-6);
+.article-content .footnotes__title,
+.article-content .footnotes:not(:has(.footnotes__title))::before,
+.article-content .references > :is(h2, h3) {
+  margin: 0 0 var(--space-6);
   padding-top: var(--space-8);
   border-top: var(--rule);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: var(--line-height-snug);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-accent);
 }
-.article-content .footnotes::before { content: "Notas"; }
-.article-content .references::before { content: "Referências"; }
+.article-content .footnotes:not(:has(.footnotes__title))::before { content: "Notas"; }
 
 .footnotes-list {
   margin: 0;
@@ -55,7 +63,12 @@
 }
 
 .article-content .footnote-backref {
-  margin-left: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)) var(--space-1);
   font-family: var(--font-ui);
   font-size: var(--text-2xs);
   color: var(--color-accent);
@@ -72,8 +85,6 @@
 
 /* --- Referências (bibliografia) --- */
 .article-content .references { margin-top: var(--space-16); }
-.references h2,
-.references h3 { display: none; } /* o título vem do ::before */
 
 .references ul,
 .references ol { padding-left: var(--space-6); }
@@ -82,7 +93,7 @@
 .article-content .references p {
   margin: 0 0 var(--space-2);
   font-size: var(--text-note);
-  line-height: 1.6;
+  line-height: var(--line-height-compact);
   text-align: left;
   color: var(--color-text-secondary);
 }

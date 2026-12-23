@@ -1,198 +1,210 @@
 # Cisma
 
-Tema para [Ghost](https://ghost.org) 6, feito para o [cisma.blog](https://cisma.blog): leitura
-longa, tipografia cuidada e navegação sem recarregar a página.
+Editorial [Ghost](https://ghost.org) 6 theme for [cisma.blog](https://cisma.blog): long-form
+reading, disciplined typography, and reload-free navigation.
 
-**Versão:** 1.0.0 · **Ghost:** 6.x · **Licença:** MIT
+**Version:** 1.0.4 · **Ghost:** 6.x · **License:** MIT
 
-## Sumário
-- [Recursos](#recursos)
-- [Começo rápido](#começo-rápido)
-- [Desenvolvimento](#desenvolvimento)
-- [Testes](#testes)
-- [Deploy e releases](#deploy-e-releases)
-- [Configuração no Ghost Admin](#configuração-no-ghost-admin)
-- [Estrutura do repositório](#estrutura-do-repositório)
-- [Contribuindo](#contribuindo)
-- [Documentação](#documentação)
+## Contents
+- [Features](#features)
+- [Quick start](#quick-start)
+- [Development](#development)
+- [Testing](#testing)
+- [Deployment and releases](#deployment-and-releases)
+- [Ghost Admin configuration](#ghost-admin-configuration)
+- [Repository structure](#repository-structure)
+- [Contributing](#contributing)
+- [Documentation](#documentation)
 
-## Recursos
-- **Revista, não blog.** Home como sumário: abertura com o destaque e "Mais recentes", depois
-  uma faixa por editoria (Brasil, Mundo, Esquerda, Teoria e história, Cultura), sem post
-  repetido. Páginas de editoria em `/categoria/<slug>/` e o arquivo em `/textos/`.
-- **Tipografia de revista.** Libre Caslon Display nos títulos, Source Serif 4 no texto, Libre
-  Franklin nos rótulos. O desenho inteiro está no [DESIGN.md](DESIGN.md).
-- **Cabeçalho único** que vai da capa (logo grande, lema e data) à barra compacta conforme a
-  página rola, sem pulo de layout; menu ☰ numa gaveta com editorias, Sobre e tema Claro | Escuro.
-- **Post editorial.** Capitular, olho, divisória "∗ ∗ ∗", marca de fim, crédito da imagem, notas
-  `[1]`/`[^1]` com ida e volta, tags, autor e "Mais em {editoria}". Traduções com "Por {original} ·
-  Tradução de {tradutor}" e o crédito da fonte no cabeçalho.
-- **Ajustes de leitura ("Aa").** Só em posts e páginas: tamanho do texto, margens e espaçamento,
-  aplicados ao artigo inteiro antes da primeira pintura.
-- **Tema claro ou escuro**, claro de início (o inicial é configurável no Admin); a escolha do
-  leitor prevalece.
-- **Navegação sem recarregar** ([Swup](https://swup.js.org)), com `<head>` e classes do
-  `<body>` sincronizados. Uma aba aberta durante um deploy recarrega sozinha quando a versão
-  do tema muda.
-- **Controle pelo Admin.** 19 configurações: abertura da home, editoria e formato de cada faixa,
-  formato das listas, tema inicial, título da inscrição, capitular, barra de progresso.
-- **Acessibilidade.** Contraste AA nos dois temas (testado), foco visível, alvos de toque de 40 px,
-  `prefers-reduced-motion`.
-- **Privacidade.** As fontes (Libre Caslon Display, Source Serif 4, Libre Franklin, JetBrains Mono)
-  são servidas pelo próprio tema, sem CDN de fontes. As preferências de leitura ficam num cookie
-  do próprio site (com `localStorage` de reserva) e nunca saem do navegador.
-- **Desempenho.** Um CSS e um JS por página, minificados e versionados pelo `{{asset}}`
-  do Ghost, com cache de longo prazo seguro.
+## Features
+- **Magazine, not blog.** Homepage as a table of contents: an **Opening** with the lead post and
+  "Mais recentes", followed by one **Band** per **Section** (`brasil`, `mundo`, `esquerda`,
+  `teoria-e-historia`, `cultura`), with no repeated posts. **Section** pages live at
+  `/categoria/<slug>/` and the chronological **Archive** lives at `/textos/`.
+- **Magazine typography.** Libre Caslon Display for headings, Source Serif 4 for body copy, Libre
+  Franklin for UI labels. The full design system is documented in [DESIGN.md](DESIGN.md).
+- **Single Header** that transitions from the **Masthead** (large logo, tagline, and date) to the
+  **Compact Bar** as the page scrolls, without layout shift; menu button (`☰`) opens a
+  **Drawer** with **Sections**, About (`/sobre/`), and Light | Dark theme toggle.
+- **Editorial post layout.** Drop cap, pull quote, `"∗ ∗ ∗"` divider, end mark, image caption
+  credit, bidirectional `[1]`/`[^1]` footnotes, tags, author box, and "Mais em {Section}".
+  **Translations** display `"Por {original} · Tradução de {translator}"` and hoist the source
+  credit into the article header.
+- **Reading Panel ("Aa").** Available on posts and pages: adjusts article font scale, margins, and
+  line spacing across the entire article before first paint.
+- **Light and Dark themes**, defaulting to Light (configurable in Admin); the reader's choice
+  always wins.
+- **Reload-free navigation** ([Swup](https://swup.js.org)), with `<head>` and `<body>` classes kept
+  in sync. Open tabs automatically reload when a deploy updates the theme bundle version.
+- **Admin-controlled.** 19 `config.custom` settings: homepage **Opening**, **Section** slug and
+  layout for each **Band**, listing layout, initial theme, newsletter signup heading, drop cap, and
+  reading progress bar.
+- **Accessibility.** AA contrast in both themes (verified by test), visible focus rings, 40 px
+  touch targets, and `prefers-reduced-motion` support.
+- **Privacy.** Self-hosted fonts (Libre Caslon Display, Source Serif 4, Libre Franklin, JetBrains
+  Mono) bundled with the theme—no font CDNs. Reading preferences stay in a first-party cookie
+  (`cisma_leitura`, with `localStorage` fallback) and never leave the browser.
+- **Performance.** One CSS bundle and two JS bundles (`prefs.js` + `main.js`), minified and
+  versioned via Ghost's `{{asset}}` helper for safe long-term caching.
 
-## Começo rápido
-Requisitos: [Node.js](https://nodejs.org) (a versão do [`.nvmrc`](.nvmrc), via nvm) e `zip`.
+## Quick start
+Requirements: [Node.js](https://nodejs.org) (the version in [`.nvmrc`](.nvmrc), via nvm) and `zip`.
 
 ```bash
 git clone git@github.com:mateusforli/cisma.git && cd cisma
 npm install
-npm run zip          # gera dist/cisma.zip
+npm run zip          # builds dist/cisma.zip
 ```
 
-Envie o `dist/cisma.zip` em *Ghost Admin → Settings → Design → Change theme → Upload*.
+Upload `dist/cisma.zip` in *Ghost Admin → Settings → Design → Change theme → Upload*.
 
-## Desenvolvimento
-O Ghost local, na mesma versão da produção, é instalado em `../local/`, pasta-irmã deste
-[Estrutura](#estrutura-do-repositório).
+## Development
+A local Ghost instance matching production runs in `../local/`, a sibling directory to this
+[Repository structure](#repository-structure).
 
 ```bash
-npm run local:setup  # uma vez: instala o Ghost local e liga o tema
-npm run dev          # build contínuo + Ghost em http://localhost:2368 (admin em /ghost)
+npm run local:setup  # one-time: installs local Ghost and links the theme
+npm run dev          # watch build + local Ghost at http://localhost:2368 (admin at /ghost)
 ```
 
-| Script | O que faz |
+| Script | What it does |
 |---|---|
-| `npm run dev` | Build em watch + Ghost local |
-| `npm run build` | `theme/assets/{css,js}` → `theme/assets/built/` (bundle único, carimbado com o commit) |
-| `npm run zip` | Build + `dist/cisma.zip` (só templates e `assets/built`) |
-| `npm run local:start` · `stop` · `restart` · `log` | Ghost local. Depois de mudar um `.hbs`, rode `restart` |
-| `npm test` | Testes dos scripts + contraste + build + gscan + e2e: **rode antes de cada commit** |
+| `npm run dev` | Watch build + local Ghost |
+| `npm run build` | `theme/assets/{css,js}` → `theme/assets/built/` (single bundle stamped with commit SHA) |
+| `npm run zip` | Build + `dist/cisma.zip` (templates and `assets/built` only) |
+| `npm run local:start` · `stop` · `restart` · `log` | Manage local Ghost. Run `restart` after editing `.hbs` files |
+| `npm test` | Unit tests + AA contrast + build + gscan + E2E: **run before every commit** |
 
-O build falha com **qualquer** aviso do esbuild sobre o CSS (ex.: uma chave sobrando, um `@import`
-quebrado), e aí deixa `theme/assets/built/` como estava. Um aviso desses quase sempre significa
-CSS que o navegador descartaria em silêncio, às vezes levando junto as regras seguintes; falhar
-cedo impede que ele chegue ao zip de produção. A mensagem do esbuild diz o arquivo e a linha.
+The build fails on **any** esbuild CSS warning (such as a stray brace or broken `@import`) and
+preserves the previous `theme/assets/built/` output. CSS warnings usually mean rules a browser
+would silently discard; failing early keeps broken CSS out of production zips. esbuild reports the
+exact file and line.
 
-As regras de código (CSS, JS, Handlebars, comentários, acessibilidade) estão no
+Coding standards (CSS, JS, Handlebars, comments, accessibility) and shared domain vocabulary live
 
-## Testes
-| Comando | Cobre |
+## Testing
+| Command | Coverage |
 |---|---|
-| `npm run test:unit` | `node --test` dos scripts: o build reprova aviso do esbuild e troca `built/` sem deixar arquivo faltando |
-| `npm run test:contrast` | Contraste AA (4,5:1) dos tokens de cor nos dois temas; `-- --accent=#864343` testa a cor do Admin |
-| `npm run test:theme` | [gscan](https://github.com/TryGhost/gscan), o validador oficial de temas do Ghost |
-| `npm run test:e2e` | Playwright, em desktop e celular (Pixel 7), contra o Ghost local |
+| `npm run test:unit` | `node --test` on build/contrast scripts: verifies CSS warning failure and atomic `built/` swap |
+| `npm run test:contrast` | AA contrast (4.5:1) for color tokens in both themes; `-- --accent=#864343` tests the Admin accent |
+| `npm run test:theme` | [gscan](https://github.com/TryGhost/gscan), the official Ghost theme validator (`--v6`) |
+| `npm run test:e2e` | Playwright suite (desktop and Pixel 7 mobile) against local Ghost |
 
-Os testes e2e conferem:
-- que a navegação pelo Swup tem o mesmo resultado do carregamento direto (CSS calculado, título, canonical);
-- notas de rodapé;
-- barra de progresso;
-- cabeçalho (capa e barra compacta, sem pulo de layout) e gaveta ☰;
-- home (modos da abertura e das faixas, nenhum post repetido, cabe na tela em vários tamanhos);
-- post (capitular, olho, marca de fim, tradução) e páginas de editoria, autor e Sobre;
-- recarga quando a versão dos assets muda.
+The E2E suite covers:
+- Swup navigation parity with direct loads (computed CSS, title, canonical) in `navigation.spec.js` and `pages.spec.js`;
+- Footnotes, drop cap, pull quotes, end mark, and **Translations** (`post.spec.js`);
+- Reading progress bar and **Reading Panel** (`reading.spec.js`);
+- **Header** (**Masthead** and **Compact Bar**, zero layout shift) and **Drawer** (`header.spec.js`);
+- Homepage (**Opening** and **Band** modes in `admin-modes.spec.js`, no repeated posts, viewport fit in `home.spec.js`);
+- Newsletter signup (`signup.spec.js`), brand logo (`brand.spec.js`), card layouts (`cards.spec.js`), typography (`typography.spec.js`), and `config.custom` settings (`config.spec.js`).
 
-Relatório de falhas: `tests/.output/report` (`npx playwright show-report tests/.output/report`).
+Failure report: `tests/.output/report` (`npx playwright show-report tests/.output/report`).
 
-## Deploy e releases
+## Deployment and releases
 ```
 branch → PR ──► CI: build + gscan + zip
-            merge na main ──► Deploy: publica no cisma.blog ──► Release (se a versão mudou)
+            merge to main ──► Deploy: publish to cisma.blog ──► Release (if version changed)
 ```
 
-- **CI** ([`ci.yml`](.github/workflows/ci.yml)): roda em todo PR e bloqueia tema que o gscan reprove.
-- **Deploy** ([`deploy.yml`](.github/workflows/deploy.yml)): publica pela Admin API a cada push na `main`.
-- **Release**: quando a `version` do [`theme/package.json`](theme/package.json) ainda não
-  tem tag, o deploy cria `vX.Y.Z` com o `cisma.zip` anexado. Para lançar uma versão, suba
-  o número e registre a mudança no [ROADMAP](docs/ROADMAP.md).
-- **Configurações renomeadas (versão com as configurações em português):** as chaves de
-  `config.custom` mudaram, e o Ghost descarta os valores salvos das chaves antigas. Depois de
-  publicar, confira em *Design → Customize* as faixas, os formatos e as listas: tudo volta ao padrão.
-- **Conferir o que está no ar**: o `built/main.js` publicado começa com
-  `/*! cisma-build <sha> */`.
-- **Rotas e redirecionamentos** não vão no zip: [`routes.yaml`](routes.yaml) e
-  [`redirects.yaml`](redirects.yaml) são enviados à mão em *Settings → Advanced → Labs*.
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR and blocks themes that fail `gscan`.
+- **Deploy** ([`deploy.yml`](.github/workflows/deploy.yml)): publishes via the Ghost Admin API on every push to `main`.
+- **Release**: when `version` in [`theme/package.json`](theme/package.json) does not yet have a tag,
+  deploy creates `vX.Y.Z` with `cisma.zip` attached. Bump the version and document changes in
+  [ROADMAP](docs/ROADMAP.md).
+- **Renamed settings:** when `config.custom` keys change, Ghost discards values saved under the old
+  keys. After deploying, review *Design & branding → Customize* to re-apply any non-default
+  settings.
+- **Verify what is live:** the published `built/main.js` starts with `/*! cisma-build <sha> */`.
+- **Routes and redirects** are not bundled in the zip: upload [`routes.yaml`](routes.yaml)
+  and [`redirects.yaml`](redirects.yaml) manually in *Settings → Advanced → Labs*.
 
-Secrets do repositório (*Settings → Secrets and variables → Actions*):
+Repository secrets (*Settings → Secrets and variables → Actions*):
 
-| Secret | Conteúdo |
+| Secret | Value |
 |---|---|
 | `GHOST_ADMIN_API_URL` | `https://cisma.blog` |
-| `GHOST_ADMIN_API_KEY` | Admin API key de uma integração dedicada ao deploy (*Settings → Integrations*) |
+| `GHOST_ADMIN_API_KEY` | Admin API key from a dedicated deploy integration (*Settings → Integrations*) |
 
-## Configuração no Ghost Admin
-Em *Settings → Design → Customize*. A cor de destaque fica em *Settings → Brand → Accent color*;
-as demais cores são as do tema (claro e escuro), sem ajuste no Admin.
+## Ghost Admin configuration
+Configured in *Settings → Design & branding → Customize*. The accent color lives in
+*Settings → Brand → Accent color*; all other colors are theme tokens (Light and Dark), with no
+Admin overrides.
 
-| Grupo | Configuração | O que faz |
+| Group | Key (`Label`) | What it controls |
 |---|---|---|
-| Site | Tema inicial | "Claro" (padrão), "Escuro" ou "Seguir o sistema", para quem ainda não escolheu no menu; a escolha do leitor prevalece |
-| Site | Listas | Como os textos aparecem nas páginas de editoria, de autor e em "Todos os textos" |
-| Site | Fotos dos autores | Fotos dos autores na página de autor e no fim dos posts (desligado: iniciais) |
-| Site | Titulo da inscricao | Título das caixas de inscrição (fim dos posts e rodapé); vazio, "Receba o Cisma no seu e-mail" |
-| Home | Abertura | "Tela cheia" ou "Clássica" |
-| Home | Imagem da abertura | "Preencher" (recorta para encher o quadro) ou "Inteira" (a imagem toda, sem recorte) |
-| Home | Destaque | "Mais recente" ou "Marcado como destaque" (o post mais novo marcado como destaque no editor; sem nenhum, o mais recente) |
-| Home | Faixa 1 … Faixa 5 | Slug da editoria de cada faixa, na ordem em que aparecem; cada faixa precisa de um slug diferente |
-| Home | Faixa N formato | "Destaque com lista", "Três com imagem" ou "Só títulos" |
-| Post | Barra de progresso, Capitular | Barra de leitura no topo e letra capitular no primeiro parágrafo |
+| Site | `initial_theme` (*Initial theme*) | `"Light"` (default), `"Dark"`, or `"System"` for first-time readers; reader choice wins |
+| Site | `feed_layout` (*Feed layout*) | Card layout on **Section**, author, and **Archive** (`/textos/`) pages |
+| Site | `author_photos` (*Author photos*) | Author avatars on author pages and post footers (off shows initials) |
+| Site | `signup_heading` (*Signup heading*) | Heading for newsletter boxes (post footers and site footer; default `"Receba o Cisma no seu e-mail"`) |
+| Homepage | `opening_layout` (*Opening layout*) | `"Full screen"` or `"Classic"` |
+| Homepage | `opening_image_fit` (*Opening image fit*) | `"Fill"` (cropped) or `"Full image"` (uncropped) |
+| Homepage | `lead_post` (*Lead post*) | `"Latest"` or `"Featured"` (newest featured post; falls back to latest) |
+| Homepage | `band_1` … `band_5` (*Band 1* … *Band 5*) | **Section** slug for each **Band**, in display order (each **Band** must use a distinct slug) |
+| Homepage | `band_1_layout` … `band_5_layout` (*Band N layout*) | `"Lead with list"`, `"Three with image"`, or `"Titles only"` |
+| Post | `reading_progress`, `drop_cap` | Top reading progress bar and first-paragraph drop cap |
 
-Nenhum post se repete na home, em qualquer combinação de formatos. Os modos, com capturas, e a
-lista completa das configurações estão em [docs/MODOS.md](docs/MODOS.md).
+No post appears twice on the homepage under any combination of modes. Screenshots and full
+descriptions of all 19 settings are in [docs/MODES.md](docs/MODES.md).
 
-### Navegação e editorias
-Em *Settings → Navigation*: na principal, as cinco editorias, com as URLs `/categoria/brasil/`,
-`/categoria/mundo/`, `/categoria/esquerda/`, `/categoria/teoria-e-historia/` e
-`/categoria/cultura/`; na secundária, Sobre (`/sobre/`). A editoria de um texto é sempre a
-**primeira tag** dele; as demais tags vêm depois e aparecem só no fim do post.
+### Navigation and Sections
+In *Settings → Navigation*: Primary navigation holds the five **Sections** with URLs
+`/categoria/brasil/`, `/categoria/mundo/`, `/categoria/esquerda/`, `/categoria/teoria-e-historia/`,
+and `/categoria/cultura/`; Secondary navigation holds About (`/sobre/`). A post's **Section** is
+always its **first tag**; additional tags follow it and appear only at the end of the post.
 
-### Como marcar uma tradução
-1. **Autor do post no Ghost = o tradutor.** Assim a tradução aparece na página de quem traduziu.
-2. **Tags:** a editoria em primeiro, depois a tag pública **Traduções**.
-3. **Autor original:** uma tag interna `#original-<slug-do-autor>` (ex.: `#original-gilbert-achcar`),
-   cuja **descrição** é o nome do autor por extenso ("Gilbert Achcar"). Crie a tag em
-   *Tags → Internal tags* e preencha a descrição lá: o tema mostra a descrição, não o nome da tag.
-   Vale para organizações (`#original-npa`, descrição "NPA") e para vários autores (uma tag para
-   cada um).
-4. **Crédito da fonte:** termine o texto com uma divisória (`---` no editor) e um parágrafo curto (menos de 280 caracteres),
-   por exemplo "Publicado em *Jacobin* no dia …". Ele sobe para o cabeçalho, abaixo da autoria, e
-   a divisória some.
+### Marking a Translation
+1. **Ghost post author = the translator.** That links the **Translation** to the translator's author page.
+2. **Tags:** the **Section** tag first, followed by the public tag **Traduções**.
+3. **Original author:** an internal tag `#original-<author-slug>` (e.g., `#original-gilbert-achcar`)
+   whose **description** contains the full author name (`"Gilbert Achcar"`). Create it in
+   *Tags → Internal tags* and fill in its description—the theme displays the description, not the
+   tag name. Works for organizations (`#original-npa`, description `"NPA"`) and multiple authors
+   (one tag per author).
+4. **Source credit:** end the post with a divider (`---` in the editor) and a short paragraph (under
+   280 characters), e.g. `"Publicado em *Jacobin* no dia …"`. It moves to the article header below
+   the byline, and the divider is removed.
 
-O resultado é a linha "Por Gilbert Achcar · Tradução de {tradutor}" no post e nos cards.
+The result renders as `"Por Gilbert Achcar · Tradução de {translator}"` on the post and on cards.
 
-## Estrutura do repositório
+## Repository structure
 ```text
 cisma/
-├── theme/                 # O tema (único conteúdo do zip)
-│   ├── *.hbs, partials/   # Templates
-│   ├── assets/css/        # base/ (tokens) · components/ · layouts/ · screen.css (entrada)
-│   ├── assets/js/         # main.js (entrada) · modules/
-│   ├── assets/built/      # Gerado pelo build (fora do git)
-│   └── package.json       # Configuração do tema (custom settings, image sizes)
-├── scripts/build.mjs      # Build (esbuild), watch e zip
-├── docs/                  # ROADMAP, MODOS (+ capturas), marca/, routes.yaml, redirects.yaml
-├── DESIGN.md              # Desenho do tema: direção, tokens, componentes, movimento
-├── .github/               # CI, deploy, Dependabot
+├── theme/                         # The Ghost theme (only contents packaged in the zip)
+│   ├── home.hbs, index.hbs, archive.hbs, default.hbs, post.hbs, page.hbs, tag.hbs, author.hbs
+│   ├── partials/
+│   │   ├── font-preload.hbs       # Build-generated preload links
+│   │   ├── site/                  # header, drawer, footer, logo, nav-links, newsletter-box, reading-tools, theme-choice
+│   │   ├── home/                  # opening, band
+│   │   ├── post/                  # header, byline, author-avatar
+│   │   ├── feed/                  # archive, card, pagination, post-feed
+│   │   ├── section/               # if-section, label
+│   │   └── icons/                 # account, close, menu, moon, search, sun
+│   ├── assets/css/                # base/ (tokens) · components/ · layouts/ · screen.css (entry)
+│   ├── assets/js/                 # main.js · prefs.js · modules/
+│   ├── assets/built/              # Build output (gitignored)
+│   └── package.json               # Theme manifest (19 config.custom keys, image_sizes)
+├── scripts/build.mjs              # Build (esbuild), watch, and zip
+├── docs/                          # ROADMAP, MODES (+ screenshots), brand/, routes.yaml, redirects.yaml
+├── GLOSSARY.md                    # Canonical English domain terms
+├── DESIGN.md                      # Design system: direction, tokens, components, motion
+├── .github/                       # CI, deploy, Dependabot
 ```
 
-Este repositório é o `cisma-theme` da organização `cisma-blog`. Na máquina do mantenedor ele
-fica ao lado dos outros:
+This repository is `cisma-theme` under the `cisma-blog` organization. On the maintainer's machine,
+it sits beside sibling repositories:
 
-## Contribuindo
-1. Crie uma branch a partir da `main` (`feat/...`, `fix/...`).
-3. Abra um PR com commits no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/).
+## Contributing
+1. Branch off `main` (`feat/...`, `fix/...`).
+3. Open a PR with [Conventional Commits](https://www.conventionalcommits.org/).
 
-## Documentação
-| Documento | Conteúdo |
+## Documentation
+| Document | Contents |
 |---|---|
-| [DESIGN.md](DESIGN.md) | Direção, tokens, componentes, movimento, editorias, limites conhecidos |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Histórico de versões e próximos passos |
-| [docs/MODOS.md](docs/MODOS.md) | Modos da home (abertura e faixas), com capturas, e todas as configurações do tema |
-| [Ghost Admin brand assets/README.md](Ghost Admin brand assets/README.md) | Logo, cores da marca, favicon e ícones |
+| [GLOSSARY.md](GLOSSARY.md) | Canonical domain terminology (`Section`, `Masthead`, `Opening`, `Band`, etc.) |
+| [DESIGN.md](DESIGN.md) | Direction, tokens, components, motion, sections, known limits |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Version history and next steps |
+| [docs/MODES.md](docs/MODES.md) | Homepage modes (**Opening** and **Bands**) with screenshots, plus all 19 Admin settings |
+| [Ghost Admin brand assets/README.md](Ghost Admin brand assets/README.md) | Logo kit, brand colors, favicons, and app icons |
 
-## Licença
+## License
 [MIT](theme/package.json).

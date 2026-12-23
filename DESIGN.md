@@ -1,173 +1,178 @@
-# DESIGN.md: o desenho do tema Cisma
+# DESIGN.md: Cisma Theme Design System
 
-O que o tema é visualmente e por quê. as
-configurações do Admin, com capturas, em [docs/MODOS.md](docs/MODOS.md); a marca, em
-Ghost Admin brand settings. Os valores citados aqui vivem em
-`theme/assets/css/base/variables.css`: em caso de diferença, vale o arquivo.
+What the theme looks like and why. canonical domain
+terminology in [GLOSSARY.md](GLOSSARY.md); Admin settings in
+[docs/MODES.md](docs/MODES.md); brand assets in Ghost Admin brand settings. The
+values cited here live in `theme/assets/css/base/variables.css`, which is the source of truth.
 
-## Direção
+## Direction
 
-O produto do cisma.blog são os textos. O tema tem de fazer quem chega querer ler, com a leitura
-de uma revista sóbria, de tipografia forte, em que a forma empresta autoridade ao conteúdo.
+cisma.blog's product is its writing. The theme exists to make visitors want to read, with the calm
+authority of a serious print magazine and strong editorial typography.
 
-- **Referências:** New Yorker, New Left Review, piauí, Granta, Dissent, Jacobin, Spectre e Revista
-  Retomada (esta pela organização em editorias).
-- **Revista, não blog:** a home é um sumário por editoria; o post tem cabeçalho editorial,
-  capitular, olho, divisória e marca de fim.
-- **Recusados:** Playfair Display (clichê), metadados na fonte do sistema, scroll-snap, cabeçalho
-  que se esconde sozinho, dossiês, séries e formatos (ensaio, nota…).
-- **O que faria o desenho fracassar:** movimento que briga com a rolagem, pulo de layout (no
-  cabeçalho ou na carga das fontes), recursos de terceiros que entregam o IP do leitor.
+- **References:** *The New Yorker*, *New Left Review*, *piauí*, *Granta*, *Dissent*, *Jacobin*,
+  *Spectre*, and *Revista Retomada* (for editorial **Section** structure).
+- **Magazine, not blog:** the homepage is an editorial table of contents organized by **Section**;
+  each post features a centered editorial header, drop cap, pull quote, ornament divider, and end
+  mark.
+- **Explicitly rejected:** Playfair Display (cliché), system-font metadata, scroll-snap, auto-hiding
+  headers, dossiers, series, and format labels (essay, note, etc.).
+- **Failure modes to avoid:** motion fighting scroll, layout shifts (in the **Header** or during
+  font loading), and third-party requests that leak reader IP addresses.
 
 ## Tokens
 
-### Cores
+### Colors
 
-Papel, tinta e o vermelho do logo. Só a **cor de destaque** vem do Admin (*Settings → Brand →
-Accent color*, hoje `#864343`), posta sobre `--color-accent` no `default.hbs`. Todo o resto são
-tokens do tema, com um conjunto claro e um escuro. Todos os pares de texto e fundo passam em AA
-(4,5:1) nos dois temas, conferidos por `npm run test:contrast`.
+Paper, ink, and the fractured-`c` red. Only the **accent color** comes from Ghost Admin
+(*Settings → Brand → Accent color*, currently `#864343`), applied to `--color-accent` in
+`theme/default.hbs`. Everything else comes from Light and Dark theme tokens. All text/background
+pairs pass WCAG AA (4.5:1) in both themes, verified by `npm run test:contrast`.
 
-| Token | Claro | Escuro | Uso |
+| Token | Light | Dark | Usage |
 |---|---|---|---|
-| `--color-surface` | papel `#faf6f1` | `#171311` | fundo |
-| `--color-surface-soft` | `#f3ebe0` | `#221c19` | rodapé, caixas, fundo da imagem "Inteira" |
-| `--color-text-main` | tinta `#2c2420` | `#ece3d8` | texto |
-| `--color-text-secondary` | `#5e544e` | `#b5a99d` | metadados, legendas |
-| `--color-accent` | Admin; padrão `#c03a4a` | `#e36b78` | links, rótulos, capitular, marca de fim, corte do c |
-| `--color-border` | `#d9cfc2` | `#3b322c` | filetes |
+| `--color-surface` | paper `#faf6f1` | `#171311` | page background |
+| `--color-surface-soft` | `#f3ebe0` | `#221c19` | footer, boxes, `"Full image"` **Opening** letterbox |
+| `--color-text-main` | ink `#2c2420` | `#ece3d8` | primary text |
+| `--color-text-secondary` | `#5e544e` | `#b5a99d` | metadata, captions |
+| `--color-accent` | Admin; default `#c03a4a` | `#e36b78` | links, labels, drop cap, end mark, `c` cut |
+| `--color-border` | `#d9cfc2` | `#3b322c` | rules and dividers |
 
-O padrão `#c03a4a` é o vermelho do kit (`#c43c4c`) no mínimo mais escuro que passa em AA também
-sobre `--color-surface-soft`. No escuro, o destaque é um vermelho claro próprio do tema e vence o
-valor do Admin.
+The default `#c03a4a` is the brand kit red (`#c43c4c`) darkened by the minimum step needed to pass
+AA (4.5:1) over `--color-surface-soft` as well. In Dark mode, the accent switches to `--raw-red-light`
+(`#e36b78`) and overrides the Admin value by selector specificity.
 
-### Fontes
+### Fonts
 
-Todas pelo npm (`@fontsource*`), servidas pelo próprio tema, sem CDN.
+All fonts come from npm (`@fontsource*`) and are self-hosted by the theme—no external CDNs.
 
-| Papel | Fonte | Token |
+| Role | Font | Token |
 |---|---|---|
-| Títulos, nomes de editoria, olho, capitular | Libre Caslon Display | `--font-display` |
-| Texto | Source Serif 4 (variável) | `--font-body` |
-| Rótulos, autoria, botões, navegação | Libre Franklin (variável) | `--font-ui` |
-| Código | JetBrains Mono | `--font-mono` |
+| Headlines, **Section** names, pull quotes, drop cap | Libre Caslon Display | `--font-display` |
+| Body copy | Source Serif 4 (variable) | `--font-body` |
+| Labels, bylines, buttons, navigation | Libre Franklin (variable) | `--font-ui` |
+| Code | JetBrains Mono | `--font-mono` |
 
-Caslon e Source Serif têm `preload` e fontes de reserva com métricas ajustadas (`size-adjust`,
-`ascent-override`), para o texto não pular quando a fonte chega. Rótulos em caixa alta usam
-`--tracking-caps` e `--tracking-label`.
+Caslon and Source Serif are preloaded (`theme/partials/font-preload.hbs`) and paired with
+metric-adjusted fallback faces (`size-adjust`, `ascent-override`) so text does not shift when web
+fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
 
-### Espaço e medidas
+### Space and Measurements
 
-- Espaço: `--space-1` a `--space-16` (0,25 a 4 rem). Tudo em `rem`, que respeita a fonte do leitor.
-- Coluna de leitura: `--content-width` (45 rem, ~70 caracteres), ajustável pelo painel "Aa".
-- Coluna das páginas: `--max-width` (75 rem), a mesma para conteúdo, faixas da home, editorias,
-  autor e rodapé; só a abertura da home é mais larga (`--opening-w`: 88% da tela, até 88 rem,
-  nunca mais estreita que a coluna), centrada no mesmo eixo.
-- Margem lateral: `--gutter` (1,5 rem; 1 rem no celular). Alvo de toque: `--touch-target` (40 px).
-- Imagens: sempre com `aspect-ratio` (3:2 nos cards) e recorte pelo terço de cima
-  (`--image-focus: 50% 30%`), onde costumam ficar rostos e títulos.
-- Na home, o texto escala com a coluna (`cqi`, consultas de contêiner) e com a altura da tela
-  (`svh`), com `clamp()` segurando o piso legível (`--fs-home-*`).
+- Spacing: `--space-1` to `--space-16` (`0.25rem` to `4rem`). All values in `rem` so reader browser
+  font settings are respected.
+- Reading column: `--content-width` (`45rem`, ~70 characters), scaled by the **Reading Panel**
+  ("Aa").
+- Page column: `--max-width` (`75rem`), shared across content, **Bands**, **Section** pages,
+  author pages, and footer; only the homepage **Opening** is wider (`--opening-w`: 88% of viewport
+  up to `88rem`, never narrower than the page column), centered on the same axis.
+- Side margins: `--gutter` (`1.5rem`; `1rem` on mobile). Touch target: `--touch-target` (`2.5rem` / 40 px).
+- Images: always use `aspect-ratio` (`3:2` on cards) and upper-third focal crop
+  (`--image-focus: 50% 30%`) to preserve faces and titles.
+- On the homepage, display sizes scale fluidly with their container (`cqi` container queries) and
+  viewport height (`svh`), bounded by `clamp()` (`--fs-home-*`).
 
-### Geometria do cabeçalho
+### Header Geometry
 
-| Token | Valor (desktop / celular) | O que é |
+| Token | Value (desktop / mobile) | Role |
 |---|---|---|
-| `--bar-h` | 3,5 rem | barra compacta |
-| `--sections-h` | 2,25 rem / 40 px | linha de editorias (no celular, a própria área de toque) |
-| `--mast-h` | 15 rem / 10,5 rem | capa acima das editorias |
-| `--logo-h` | 2,25 rem | logo na barra, com folga de ≥ 0,5 rem em cima e embaixo |
-| `--logo-scale` | 4,15 / 2,35 | quanto o logo cresce na capa |
-| `--logo-drop` | 2 rem / 1,2 rem | quanto o logo desce na capa |
-| `--travel` | `--mast-h` − `--bar-h` | rolagem até compactar |
-| `--header-height` | `--bar-h` + `--sections-h` | onde âncoras e notas param ao rolar |
+| `--bar-h` | `3.5rem` | **Compact Bar** height |
+| `--sections-h` | `2.25rem` / `40px` | **Section** strip (on mobile, the strip itself is the touch target) |
+| `--mast-h` | `15rem` / `10.5rem` | **Masthead** above the **Section** strip |
+| `--logo-h` | `2.25rem` | Logo height in the **Compact Bar** (`>= 0.5rem` vertical breathing room) |
+| `--logo-scale` | `4.15` / `2.35` | Logo scale factor in the **Masthead** (`2.5` on `769px–1024px` tablets) |
+| `--logo-drop` | `2rem` / `1.2rem` | Vertical logo offset in the **Masthead** |
+| `--travel` | `--mast-h` − `--bar-h` | Scroll distance until the **Header** compacts |
+| `--header-height` | `--bar-h` + `--sections-h` | Scroll-margin offset for anchor links and footnotes |
 
-## Componentes
+## Components
 
-- **Cabeçalho** (`site-header.hbs`, `header.css`, `header.js`): um só elemento fixo, fora do
-  `#swup`, que vai da **capa** (home, editorias, Sobre) à **barra compacta** (posts e demais
-  páginas, já compacta de início). À esquerda, ☰ e busca; à direita, "Entrar" e "Inscrever-se"
-  (com membro, "Minha conta"; no celular, um ícone de pessoa). Na capa, o logo grande, o lema e a
-  data; embaixo, a linha de editorias, que vem da navegação principal do Admin. A editoria atual
-  fica em vermelho, também num post (o JS compara com a tag principal).
-- **Gaveta ☰** (`drawer.hbs`, `drawer.css`, `navigation.js`): painel à esquerda sobre fundo
-  escurecido, com as editorias em Caslon, a navegação secundária (Sobre) e a escolha de tema
-  Claro | Escuro (`aria-pressed`). Fecha com Esc, clique fora e ao navegar; devolve o foco ao ☰.
-- **Card** (`card.hbs`, `card.css`): variantes `lead` (destaque), `image`, `list` (miniatura) e
-  `title` (sem imagem). Rótulo da editoria em Franklin vermelho, título em Caslon, resumo em
-  itálico, autoria com tempo de leitura. No hover, só a imagem cresce 2% dentro do quadro.
-- **Faixa** (`home-band.hbs`, `band.css`): uma por editoria na home, com o nome em Caslon,
-  "Ver todos →" e filete grosso; formatos Destaque com lista, Três com imagem e Só títulos,
-  escolhidos no Admin. Nenhum post se repete na home (os da abertura saem das faixas).
-- **Abertura da home** (`home-edicao.hbs`, `home.css`): o título do destaque é o `<h1>` da página.
-  Modos Tela cheia e Clássica, descritos no [docs/MODOS.md](docs/MODOS.md).
-- **Post** (`post.hbs`, `article-header.hbs`, `post.css`, `post-parser.js`): cabeçalho
-  centralizado (editoria, título em Caslon, linha fina em itálico, autoria "Por … · data · N min
-  de leitura"); imagem 3:2 mais larga que o texto, com o crédito embaixo; capitular vermelha em
-  Caslon (opcional no Admin); olho = citação alternativa do editor (`kg-blockquote-alt`), em
-  Caslon, entre filetes; divisória `hr` como "∗ ∗ ∗" em vermelho; marca de fim = o corte vermelho
-  do c, depois da última palavra; notas e referências com ida e volta; no fim, tags secundárias,
-  autor, "Mais em {editoria}" e inscrição. O painel "Aa" (régua editorial) ajusta tamanho,
-  margens e espaçamento só do artigo.
-- **Rodapé** (`site-footer.hbs`, `footer.css`): inscrição ("Receba o Cisma no seu e-mail", ou o
-  título do Admin), logo e lema, editorias, links institucionais e "© {ano} Cisma". Nos posts, a
-  inscrição do rodapé some, porque o post já tem a sua.
+- **Header** (`partials/site/header.hbs`, `header.css`, `header.js`): a single fixed element outside
+  `#swup` that transitions from **Masthead** (homepage, **Sections**, **Archive**, About) to
+  **Compact Bar** (posts, author pages, and standard pages—already compact on load). Left: `☰` and
+  search; right: `"Entrar"` and `"Inscrever-se"` (or `"Minha conta"` for signed-in members; person
+  icon on mobile). In **Masthead** mode, shows the large logo, tagline, and date above the
+  **Section** strip sourced from Primary navigation. The active **Section** is highlighted in
+  accent red, including on post pages (matched via `article[data-section]` and `.is-section`).
+- **Drawer** (`partials/site/drawer.hbs`, `drawer.css`, `navigation.js`): left-side modal panel
+  over a dimmed veil with **Sections** in Caslon, Secondary navigation (About), and Light | Dark
+  theme toggle (`aria-pressed`). Closes on `Escape`, backdrop click, and navigation; restores focus
+  to the `☰` trigger.
+- **Card** (`partials/feed/card.hbs`, `card.css`): `lead`, `image`, `list` (thumbnail), and `title`
+  (text-only) variants. Accent-red Franklin **Section** label, Caslon title, italic excerpt, and
+  byline with reading time. Hover scales the image `1.02` inside its frame.
+- **Band** (`partials/home/band.hbs`, `band.css`): one homepage strip per **Section** with a
+  Caslon heading, `"Ver todos →"`, and a heavy rule; layouts `Lead with list`, `Three with image`,
+  and `Titles only` are chosen in Ghost Admin. Posts shown in the **Opening** are excluded from all
+  **Bands** so no post repeats on the homepage.
+- **Opening** (`partials/home/opening.hbs`, `home.css`): lead post title is the homepage `<h1>`.
+  `Full screen` and `Classic` modes are documented in [docs/MODES.md](docs/MODES.md).
+- **Post** (`post.hbs`, `partials/post/header.hbs`, `post.css`, `post-parser.js`): centered header
+  (**Section**, Caslon title, italic excerpt, `"Por … · date · N min de leitura"` byline); `3:2`
+  feature image wider than the prose column with credit underneath; optional Caslon red drop cap;
+  pull quote (`kg-blockquote-alt`) in Caslon between rules; `hr` styled as red `"∗ ∗ ∗"`; end mark
+  appended after the final word; bidirectional footnotes and
+  references; post footer with secondary tags, author box (`partials/post/author-avatar.hbs`),
+  `"Mais em {Section}"`, and newsletter signup. The **Reading Panel** (`reading-tools.hbs`,
+  `reading-tools.css`) adjusts font scale, margins, and line spacing only inside the article.
+- **Footer** (`partials/site/footer.hbs`, `footer.css`): newsletter box (`"Receba o Cisma no seu
+  e-mail"`, or the Admin `signup_heading`), logo and tagline, **Sections**, institutional links, and
+  `"© {year} Cisma"`. Post pages hide the footer newsletter box because the post footer already has
+  one.
 
-## Movimento
+## Motion
 
-- Só `transform` e `opacity`. Nada muda de altura, então não há pulo de layout.
-- **Cabeçalho:** um progresso `--p` (0 = capa, 1 = compacto) sai de `scrollY ÷ --travel`, calculado
-  em `requestAnimationFrame` com listener passivo. O fundo e as editorias sobem no ritmo da
-  página, o logo encolhe para o centro da barra, lema e data esmaecem.
-- **Gaveta e painel "Aa":** entram desacelerando (`--transition-enter`, 0,22 s) e saem acelerando,
-  mais rápido (`--transition-exit`, 0,18 s).
-- **Troca de página (Swup):** o conteúdo esmaece ao sair e reaparece já renderizado
-  (`--transition-page`).
-- **Hover dos cards:** zoom de 1,02 na imagem, dentro do quadro.
-- Com `prefers-reduced-motion`, as transições (gaveta, painel, troca de página, hover) somem. O
-  cabeçalho não tem animação própria: só acompanha a rolagem que o leitor faz.
+- Only `transform` and `opacity` are animated; heights never change, preventing layout shift.
+- **Header:** scroll progress `--p` (`0` = **Masthead**, `1` = **Compact Bar**) derives from
+  `scrollY ÷ --travel`, computed inside `requestAnimationFrame` from a passive scroll listener. The
+  background and **Section** strip rise with the page while the logo shrinks into the **Compact
+  Bar** and the tagline and date fade out.
+- **Drawer and Reading Panel:** enter decelerating (`--transition-enter`, `0.22s`) and exit
+  accelerating faster (`--transition-exit`, `0.18s`).
+- **Page transitions (Swup):** `#swup` fades out on leave and fades back in rendered (`--transition-page`).
+- **Card hover:** subtle `1.02` image zoom clipped to its frame.
+- Under `prefers-reduced-motion`, transitions (**Drawer**, **Reading Panel**, Swup fade, card hover)
+  are disabled. The **Header** has no independent animation—it directly tracks scroll position.
 
-## Editorias e tags
+## Sections and Tags
 
-- **Editoria:** uma por texto, sempre a **primeira tag** (a principal do Ghost). São cinco:
+- **Section:** one per post, always its **first (primary) tag**. There are five fixed **Sections**:
   `brasil` (Brasil), `mundo` (Mundo), `esquerda` (Esquerda), `teoria-e-historia` (Teoria e
-  história), `cultura` (Cultura). Aparece no cabeçalho, nos rótulos dos cards e nas faixas.
-- **Rota:** `/categoria/{slug}/` para tags e `/autor/{slug}/` para autores, mais `/textos/` (todos
-  os textos), em `routes.yaml`, enviado em *Labs → Routes*. Os endereços
-  antigos (`/secao/`, `/tag/`, `/author/`) são levados aos novos por
-  `redirects.yaml`. O tema nunca escreve o caminho à mão: usa `{{url}}`.
-- **Demais tags** (Palestina, imperialismo…): públicas, sempre depois da editoria, sem destaque;
-  aparecem só no fim do post.
-- **Tradução:** tag pública "Traduções" (`traducoes`) mais uma tag interna `#original-<slug>` com o
-  nome do autor original na descrição. O autor do post no Ghost é o tradutor. A autoria fica
-  "Por {original} · Tradução de {tradutor}". Passo a passo para o editor: README, seção
-  [Como marcar uma tradução](README.md#como-marcar-uma-tradução).
+  história), and `cultura` (Cultura). Used in the **Header**, card labels, and **Bands**.
+- **Routes:** `/categoria/{slug}/` for tags, `/autor/{slug}/` for authors, and `/textos/` for the
+  chronological **Archive** in `routes.yaml` (uploaded via *Labs → Routes*).
+  Legacy URLs (`/secao/`, `/tag/`, `/author/`) 301-redirect via
+  `redirects.yaml`. Templates never hardcode paths—they always use `{{url}}`.
+- **Secondary tags** (e.g., Palestina, imperialismo): public tags placed after the **Section**,
+  rendered without visual emphasis at the end of posts only.
+- **Translation:** public tag `"Traduções"` (`traducoes`) plus an internal `#original-<slug>` tag
+  carrying the original author's name in its description. The Ghost author is the translator, and
+  the byline becomes `"Por {original} · Tradução de {translator}"`. Editor guide:
+  [Marking a Translation](README.md#marking-a-translation).
 
-## Desvios conscientes das skills
+## Intentional Deviations from Design Guidelines
 
-As diretrizes gerais de interface web servem de referência padrão. Onde o tema faz
-diferente, é de propósito:
+General web interface guidelines serve as defaults; where Cisma diverges,
+it is deliberate:
 
-- **Crédito sob a imagem do post.** Diretrizes genéricas costumam dispensar legendas. Numa revista, a obra
-  ou a foto tem autor, e o crédito (`feature_image_caption`) é obrigação editorial: fica embaixo,
-  pequeno e alinhado à direita. Decisão do editor.
-- **"Uma seção por tela" só nas faixas da home.** Cada faixa cabe inteira na tela sob a barra
-  compacta (a altura da tela é teto, não piso: as faixas seguem uma depois da outra, sem espaço
-  vazio forçado). Em posts e páginas o texto corre livre, porque forçar telas cheias brigaria com
-  a leitura longa, e porque o scroll-snap já foi recusado.
+- **Caption under post feature images.** Editorial magazines must credit photographers and artists;
+  `feature_image_caption` renders small and right-aligned beneath the image.
+- **"One section per viewport" applies only to homepage Bands.** Each **Band** fits within a single
+  viewport under the **Compact Bar** (viewport height is a ceiling, not a minimum floor—**Bands**
+  flow naturally without forced empty space). Posts and pages flow freely so long-form reading is
+  never constrained by scroll-snap.
 
-## Limites conhecidos
+## Known Limits
 
-- **Gaveta sem trava de rolagem do fundo:** com a gaveta aberta, a página por trás ainda rola
-  (no celular, arrastando sobre o fundo escurecido).
-- **Cookie antigo de tema:** leitores com o cookie de preferências das versões anteriores ficam no
-  tema gravado nele (`"theme":"light"`, quase sempre) até escolher no menu, mesmo que o Admin
-  mude o tema inicial.
-- **Capa da página Sobre pelo slug:** a capa (cabeçalho expandido) vale para a página de slug
-  `sobre`; outra página institucional usa a barra compacta.
-- **Busca depende do jsDelivr:** a busca nativa do Ghost (sodo-search) e o Portal são carregados
-  pelo core do Ghost a partir do CDN jsdelivr. Dá para servi-los do próprio servidor com
-  `sodoSearch.url`/`sodoSearch.styles` e `portal.url` no `config.production.json` (fora do tema;
-  tarefa de servidor, no server configuration).
-- **Crédito das traduções sobe por JS:** sem JS, ele fica no fim do texto; com JS, há um pequeno
-  deslocamento depois da primeira pintura.
+- **Drawer does not lock background scroll:** when the **Drawer** is open, the page behind it can
+  still scroll (for example, by dragging on the backdrop on mobile).
+- **Legacy theme cookie:** returning readers with a `cisma_leitura` cookie from earlier versions
+  keep their stored `"theme"` value (usually `"light"`) until they toggle it in the **Drawer**, even
+  if the Admin changes `initial_theme`.
+- **About Masthead matched by slug:** the expanded **Masthead** applies to the page with slug
+  `sobre`; other standard pages open in **Compact Bar** mode.
+- **Search and Portal rely on jsDelivr:** Ghost core loads `sodo-search` and Portal from the
+  jsDelivr CDN. They can be self-hosted via `sodoSearch.url`/`sodoSearch.styles` and `portal.url`
+  in `config.production.json`.
+- **Translation source credit moves via JS:** without JS, the final paragraph stays at the end of
+  the post; with JS, `post-parser.js` hoists it into the article header after initial paint.

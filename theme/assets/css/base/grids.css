@@ -39,15 +39,17 @@
   .article-grid--two { --tracks: 2; }
 }
 
-/* --- A última linha sempre fecha ---
-   Sobram 2 cards: cada um ocupa metade da linha; sobram 3 (Quatro colunas): cada um ocupa um terço.
-   Sobra 1, em qualquer grade: o card largo, abaixo. */
+/* --- Last row always closes without orphan gaps --- */
 @container post-feed (width >= 58rem) {
   .article-grid { --tracks: 6; --span: 2; }
-  .article-grid--four { --tracks: 12; --span: 3; }
 
   .article-grid > .card:nth-last-child(2):nth-child(3n + 1),
   .article-grid > .card:nth-last-child(2):nth-child(3n + 1) + .card { --span: 3; }
+}
+
+/* Four columns require 4 × 14rem + 3 × 1.5rem = 60.5rem */
+@container post-feed (width >= 60.5rem) {
+  .article-grid--four { --tracks: 12; --span: 3; }
 
   .article-grid--four > .card:nth-last-child(2):nth-child(4n + 1),
   .article-grid--four > .card:nth-last-child(2):nth-child(4n + 1) + .card { --span: 6; }
@@ -56,10 +58,13 @@
   .article-grid--four > .card:nth-last-child(3):nth-child(4n + 1) ~ .card { --span: 4; }
 }
 
-/* --- Card largo: o que sobraria sozinho na última linha ocupa a linha inteira, imagem 7/12 e texto 5/12.
-   Uma consulta por número de colunas. --- */
+/* --- Wide orphan card: fills full row with 7/12 image and 5/12 text --- */
 @container post-feed (38rem <= width < 58rem) {
-  :is(.article-grid, .article-grid--four) > .card:last-child:nth-child(odd) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
+  .article-grid > .card:last-child:nth-child(odd) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+@container post-feed (38rem <= width < 60.5rem) {
+  .article-grid--four > .card:last-child:nth-child(odd) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
 }
 
 @container post-feed (width >= 50rem) {
@@ -67,7 +72,10 @@
 }
 
 @container post-feed (width >= 58rem) {
-  .article-grid > .card:last-child:nth-child(3n + 1),
+  .article-grid > .card:last-child:nth-child(3n + 1) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
+}
+
+@container post-feed (width >= 60.5rem) {
   .article-grid--four > .card:last-child:nth-child(4n + 1) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
 }
 

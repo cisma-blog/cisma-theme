@@ -1,27 +1,44 @@
-// Checagem de contraste AA (WCAG 2.x, 4,5:1) dos tokens de cor nos temas claro e escuro.
-//   node scripts/contrast.mjs                  lê theme/assets/css/base/variables.css
-//   node scripts/contrast.mjs --accent=#864343   idem, com a cor de destaque do Admin (Settings → Brand,
-//                                              aplicada em default.hbs) no lugar do padrão
-// Sai com código 1 e lista os pares que falharam.
+// WCAG 2.1 contrast check for light and dark theme tokens (4.5:1 text AA; 3.0:1 UI controls SC 1.4.11).
+//   node scripts/contrast.mjs                   reads theme/assets/css/base/variables.css
+//   node scripts/contrast.mjs --accent=#864343  overrides light-mode accent with Ghost Admin Brand color
+// Exits with code 1 and lists failing pairs or malformed CLI flags.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const AA = 4.5;
-// [texto, fundo]: os pares em que o tema põe texto de leitura
+const UI_AA = 3.0;
+
+// [foreground, background] text contrast pairs (WCAG 2.1 SC 1.4.3 ≥ 4.5:1)
 export const PAIRS = [
     ['color-text-main', 'color-surface'],
     ['color-text-secondary', 'color-surface'],
     ['color-accent', 'color-surface'],
+    ['color-accent-strong', 'color-surface'],
     ['color-btn-text', 'color-btn-bg'],
+    ['color-btn-text', 'color-accent-strong'],
     ['color-text-main', 'color-surface-soft'],
-    ['color-accent', 'color-surface-soft'], // rótulo "Nota", link atual do rodapé, paginação no hover
+    ['color-text-secondary', 'color-surface-soft'],
+    ['color-accent', 'color-surface-soft'],
+    ['color-accent-strong', 'color-surface-soft'],
+    ['color-status-success', 'color-surface'],
+    ['color-status-success', 'color-surface-soft'],
+    ['color-status-error', 'color-surface'],
+    ['color-status-error', 'color-surface-soft'],
+    ['color-text-main', 'color-highlight'],
+    ['color-text-main', 'color-border'],
+];
+
+// [control border, background] non-text contrast pairs (WCAG 2.1 SC 1.4.11 ≥ 3.0:1)
+export const UI_PAIRS = [
+    ['color-border-control', 'color-surface'],
+    ['color-border-control', 'color-surface-soft'],
 ];
 
 function rgb(hex) {
-    let h = hex.trim().replace('#', '');
+    let h = String(hex ?? '').trim().replace('#', '');
     if (h.length === 3) h = [...h].map((c) => c + c).join('');
-    if (!/^[0-9a-f]{6}$/i.test(h)) throw new Error(`cor não suportada: ${hex}`);
+    if (!/^[0-9a-f]{6}$/i.test(h)) throw new Error(`unsupported hex color: ${hex}`);
     return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 }
 
@@ -30,26 +47,52 @@ function luminance(hex) {
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/** Razão de contraste entre duas cores hex (1 a 21). */
+/** Contrast ratio between two hex colors (1 to 21). */
 export function ratio(hexA, hexB) {
     const [hi, lo] = [luminance(hexA), luminance(hexB)].sort((a, b) => b - a);
     return (hi + 0.05) / (lo + 0.05);
 }
 
-// Declarações --nome: valor de todos os blocos com o seletor dado, na ordem do arquivo
-function declarations(css, selector) {
-    const out = {};
+/** Brace-depth scanner extracting top-level selector blocks (ignores @media/@container/@supports). */
+function topLevelBlocks(css) {
     const plain = css.replace(/\/\*[\s\S]*?\*\//g, '');
-    const re = new RegExp(`(^|[}\\s])${selector.replace(/[[\]"().]/g, '\\$&')}\\s*\\{([^}]*)\\}`, 'g');
-    for (const block of plain.matchAll(re)) {
-        for (const [, name, value] of block[2].matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)) out[name] = value.trim();
+    const blocks = [];
+    let i = 0;
+    while (i < plain.length) {
+        const open = plain.indexOf('{', i);
+        if (open === -1) break;
+        const prelude = plain.slice(i, open).trim();
+        let depth = 1;
+        let j = open + 1;
+        while (j < plain.length && depth > 0) {
+            if (plain[j] === '{') depth++;
+            else if (plain[j] === '}') depth--;
+            j++;
+        }
+        const body = plain.slice(open + 1, j - 1);
+        if (!prelude.startsWith('@')) {
+            const selectors = prelude.split(',').map((s) => s.trim()).filter(Boolean);
+            blocks.push({ selectors, body });
+        }
+        i = j;
+    }
+    return blocks;
+}
+
+function declarations(blocks, selector) {
+    const out = {};
+    for (const block of blocks) {
+        if (!block.selectors.includes(selector)) continue;
+        for (const [, name, value] of block.body.matchAll(/--([\w-]+)\s*:\s*([^;}]+)(?:;|$)/g)) {
+            out[name] = value.trim();
+        }
     }
     return out;
 }
 
 function resolve(vars) {
     const get = (name, seen = new Set()) => {
-        if (seen.has(name)) throw new Error(`referência circular em --${name}`);
+        if (seen.has(name)) throw new Error(`circular reference in --${name}`);
         seen.add(name);
         const v = vars[name];
         const ref = v?.match(/^var\(--([\w-]+)\)$/);
@@ -58,35 +101,56 @@ function resolve(vars) {
     return Object.fromEntries(Object.keys(vars).map((k) => [k, get(k)]));
 }
 
-/** Tokens resolvidos de cada tema. Só os blocos fora de @media: o tema não muda cor por largura. */
+/** Resolved tokens for light and dark themes from top-level rules. */
 export function themes(css, overrides = {}) {
-    const topLevel = css.replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*[^{}]*\}/g, '');
-    const light = { ...declarations(topLevel, ':root'), ...overrides };
-    const dark = { ...light, ...declarations(topLevel, 'html[data-theme="dark"]') };
+    const blocks = topLevelBlocks(css);
+    const light = { ...declarations(blocks, ':root'), ...overrides };
+    const dark = { ...light, ...declarations(blocks, 'html[data-theme="dark"]') };
     return { light: resolve(light), dark: resolve(dark) };
 }
 
-/** Todos os pares dos dois temas, com a razão e se passam em AA. */
+/** Parse and validate CLI override flags (--accent=#864343). */
+export function parseCliOverrides(argv) {
+    const overrides = {};
+    for (const arg of argv) {
+        const match = arg.match(/^--([\w-]+)=(#[0-9a-f]{3}(?:[0-9a-f]{3})?)$/i);
+        if (!match) throw new Error(`invalid CLI argument (expected --token=#hex): ${arg}`);
+        overrides[`color-${match[1]}`] = match[2];
+    }
+    return overrides;
+}
+
+/** Evaluate all configured text and UI pairs across light and dark themes. */
 export function check(css, overrides) {
-    return Object.entries(themes(css, overrides)).flatMap(([theme, t]) => PAIRS.map(([fg, bg]) => {
-        const r = ratio(t[fg], t[bg]);
-        return { theme, fg, bg, fgHex: t[fg], bgHex: t[bg], ratio: r, ok: r >= AA };
-    }));
+    return Object.entries(themes(css, overrides)).flatMap(([theme, t]) => [
+        ...PAIRS.map(([fg, bg]) => {
+            const r = ratio(t[fg], t[bg]);
+            return { theme, fg, bg, fgHex: t[fg], bgHex: t[bg], ratio: r, min: AA, ok: r >= AA };
+        }),
+        ...UI_PAIRS.map(([fg, bg]) => {
+            const r = ratio(t[fg], t[bg]);
+            return { theme, fg, bg, fgHex: t[fg], bgHex: t[bg], ratio: r, min: UI_AA, ok: r >= UI_AA };
+        }),
+    ]);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const css = readFileSync(path.join(root, 'theme/assets/css/base/variables.css'), 'utf8');
-    // As cores do Admin só valem no tema claro: o escuro as sobrescreve (variables.css)
-    const overrides = Object.fromEntries(process.argv.slice(2).filter((a) => /^--[\w-]+=#/.test(a))
-        .map((a) => { const [k, v] = a.slice(2).split('='); return [`color-${k}`, v]; }));
+    let overrides;
+    try {
+        overrides = parseCliOverrides(process.argv.slice(2));
+    } catch (e) {
+        console.error(e.message);
+        process.exit(1);
+    }
     const results = check(css, overrides);
     for (const r of results) {
-        console.log(`${r.ok ? 'ok  ' : 'FALHA'} ${r.theme.padEnd(5)} ${r.fg} (${r.fgHex}) / ${r.bg} (${r.bgHex}): ${r.ratio.toFixed(2)}`);
+        console.log(`${r.ok ? 'ok  ' : 'FAIL'} ${r.theme.padEnd(5)} ${r.fg} (${r.fgHex}) / ${r.bg} (${r.bgHex}): ${r.ratio.toFixed(2)} (min ${r.min.toFixed(1)})`);
     }
     const fails = results.filter((r) => !r.ok);
     if (fails.length) {
-        console.error(`\n${fails.length} par(es) abaixo de ${AA}:1`);
+        console.error(`\n${fails.length} pair(s) failed minimum contrast`);
         process.exit(1);
     }
 }

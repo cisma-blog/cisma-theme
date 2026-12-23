@@ -1,13 +1,16 @@
 {{!< default}}
 
-{{#post}}
+{{#page}}
+    {{#match slug "=" "sobre"}}{{#contentFor "header_mode"}}masthead{{/contentFor}}{{/match}}
     <article class="article {{post_class}}">
         {{#if @page.show_title_and_feature_image}}
-            {{> "article-header"}}
+            {{> "post/header"}}
+        {{else}}
+            <h1 class="visually-hidden">{{title}}</h1>
         {{/if}}
 
         <div class="article-content gh-content">
             {{content}}
         </div>
     </article>
-{{/post}}
+{{/page}}

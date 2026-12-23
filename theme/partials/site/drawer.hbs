@@ -1,0 +1,18 @@
+{{!-- Navigation Drawer (outside #swup): sections, secondary links, and theme toggle. --}}
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="{{t "Menu"}}" hidden>
+    <div class="drawer__scrim" data-drawer-close></div>
+    <div class="drawer__panel">
+        <button class="icon-btn drawer__close" type="button" aria-label="{{t "Close menu"}}" data-drawer-close>
+            {{> "icons/close"}}
+        </button>
+        <nav class="drawer__nav" aria-label="{{t "Sections"}}">
+            {{> "site/nav-links" items=@site.navigation}}
+        </nav>
+        <nav class="drawer__nav drawer__nav--small" aria-label="{{t "Institutional"}}">
+            {{> "site/nav-links" items=@site.secondary_navigation}}
+        </nav>
+        <div class="drawer__theme">
+            {{> "site/theme-choice"}}
+        </div>
+    </div>
+</div>

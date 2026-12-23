@@ -1,0 +1,13 @@
+{{!-- Pagination localized via theme/locales/*.json. Param: page pagination object ({{> "feed/pagination" pagination}}).
+      Explicit partial seam (not partials/pagination.hbs) — see docs/adr/0001-explicit-partial-seams.md. --}}
+{{#match pages ">" 1}}
+<nav class="pagination" aria-label="{{t "Pagination"}}">
+    {{#if prev}}
+        <a class="prev" href="{{page_url prev}}">{{t "← Previous"}}</a>
+    {{/if}}
+    <span class="pagination__page">{{t "Page {page} of {pages}" page=page pages=pages}}</span>
+    {{#if next}}
+        <a class="next" href="{{page_url next}}">{{t "Next →"}}</a>
+    {{/if}}
+</nav>
+{{/match}}

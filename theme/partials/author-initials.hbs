@@ -1,3 +1,0 @@
-{{!-- Iniciais do primeiro e do último nome do autor ("Paulo César de Carvalho" → PC), para quem não tem foto.
-      O split sem separador separa as letras. Parâmetro: class --}}
-<span class="{{class}}">{{#split name separator=" " as |words|}}{{#foreach words}}{{#if @first}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{else if @last}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{/if}}{{/foreach}}{{/split}}</span>

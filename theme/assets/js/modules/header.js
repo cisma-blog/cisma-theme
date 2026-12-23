@@ -1,12 +1,12 @@
 /**
- * Cabeçalho único: modo por página, progresso --p (0 = capa, 1 = compacto) e editoria atual.
- * Fica fora de #swup: initHeader() roda uma vez; refreshHeader() a cada página.
+ * Unified Header: scroll progress --p (0 = Masthead, 1 = Compact Bar), Masthead date,
+ * and active Section / current page link marking.
+ *
+ * Header mode (html[data-header]) is owned authoritatively by SSR + Swup htmlAttributesPlugin.
+ * Active section URL is read from the direct child #swup > [data-section-url].
  */
 
-const root = document.documentElement;
 const NAV_LINKS = '.hd__sections a, .drawer__nav a, .site-footer__nav a';
-// Páginas com capa. A home paginada (/page/2/) recebe só "paged", sem classe de template.
-const MASTHEAD_CLASSES = ['home-template', 'tag-template', 'page-sobre'];
 const DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
 let started = false;
@@ -15,28 +15,19 @@ let sections = null;
 let travel = 0;
 let queued = false;
 
-/* --- Modo --- */
-function isMastheadPage() {
-    const classes = [...document.body.classList];
-    if (MASTHEAD_CLASSES.some((c) => classes.includes(c))) return true;
-    // O arquivo (/textos/) não ganha classe de template no body: reconhecido pelo cabeçalho do arquivo
-    if (document.querySelector('#swup .archive-header')) return true;
-    return classes.includes('paged') && !classes.some((c) => c.endsWith('-template'));
-}
-
-/* --- Progresso --- */
+/* --- Progress --- */
 function measure() {
     travel = sections.offsetTop - row.offsetHeight;
 }
 
 function progress() {
-    if (root.dataset.header !== 'masthead' || travel <= 0) return 1;
+    if (document.documentElement.dataset.header !== 'masthead' || travel <= 0) return 1;
     return Math.min(1, Math.max(0, window.scrollY / travel));
 }
 
 function update() {
     queued = false;
-    root.style.setProperty('--p', progress().toFixed(4));
+    document.documentElement.style.setProperty('--p', progress().toFixed(4));
 }
 
 function schedule() {
@@ -50,32 +41,43 @@ function onResize() {
     schedule();
 }
 
-/* --- Editoria atual --- */
-const pathOf = (href) => new URL(href, window.location.href).pathname.replace(/\/?$/, '/');
-
-/** Editoria da página: a do post (data-editoria) ou, numa editoria paginada, a da classe tag-<slug>. */
-function currentEditoria() {
-    const fromPost = document.querySelector('#swup article[data-editoria]')?.dataset.editoria;
-    if (fromPost) return fromPost;
-    const classes = [...document.body.classList];
-    if (!classes.includes('tag-template')) return null;
-    return classes.find((c) => c.startsWith('tag-') && c !== 'tag-template')?.slice(4) ?? null;
+/* --- Active section & current link --- */
+function sameOriginPath(href, baseUrl) {
+    if (!href) return null;
+    try {
+        const base = new URL(baseUrl);
+        const u = new URL(href, base);
+        if (u.origin !== base.origin || u.hash) return null;
+        return u.pathname.replace(/\/?$/, '/');
+    } catch {
+        return null;
+    }
 }
 
-/** Marca o link da página atual (aria-current) e o da editoria da página (.is-editoria). */
-export function markEditoria() {
-    const here = pathOf(window.location.href);
-    const editoria = currentEditoria();
-    const editoriaPath = editoria ? `/categoria/${editoria}/` : null;
-    document.querySelectorAll(NAV_LINKS).forEach((link) => {
-        const path = pathOf(link.href);
-        if (path === here) link.setAttribute('aria-current', 'page');
+/** Sync aria-current="page" and .is-section across Header, Drawer, and Footer navigation links. */
+export function markActiveLinks(doc = document, currentUrl = window.location.href) {
+    const here = sameOriginPath(currentUrl, currentUrl);
+    const rawSectionUrl = doc.querySelector('#swup > [data-section-url]')?.getAttribute('data-section-url');
+    const sectionPath = sameOriginPath(rawSectionUrl, currentUrl);
+    const sectionNav = doc.querySelector('#site-header .hd__sections');
+    let activeSectionLink = null;
+
+    doc.querySelectorAll(NAV_LINKS).forEach((link) => {
+        const path = sameOriginPath(link.getAttribute('href'), currentUrl);
+        const isCurrent = Boolean(path && path === here);
+        const isSection = Boolean(path && sectionPath && path === sectionPath);
+        if (isCurrent) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
-        link.classList.toggle('is-editoria', path === editoriaPath);
+        link.classList.toggle('is-section', isSection);
+        if ((isCurrent || isSection) && sectionNav?.contains(link)) activeSectionLink = link;
     });
+
+    if (activeSectionLink && sectionNav && sectionNav.scrollWidth > sectionNav.clientWidth) {
+        activeSectionLink.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    }
 }
 
-/* --- Data: escrita no cliente, porque a página fica em cache --- */
+/* --- Date: written client-side because pages are cached --- */
 function writeDate() {
     const el = document.querySelector('.hd__date');
     if (!el) return;
@@ -85,14 +87,13 @@ function writeDate() {
     el.textContent = DATE_FORMAT.format(now);
 }
 
-/** A cada página: modo do template, distância até compactar, --p e editoria atual. */
+/** Per-page update: Masthead date, scroll travel, --p, and active navigation links. */
 export function refreshHeader() {
     if (!started) return;
-    root.dataset.header = isMastheadPage() ? 'masthead' : 'reading';
-    writeDate(); // a aba pode ficar aberta depois da meia-noite
+    writeDate();
     measure();
     update();
-    markEditoria();
+    markActiveLinks();
 }
 
 export function initHeader() {
@@ -103,4 +104,5 @@ export function initHeader() {
     started = true;
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', onResize, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) writeDate(); });
 }

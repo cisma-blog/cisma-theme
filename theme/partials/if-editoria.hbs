@@ -1,3 +1,0 @@
-{{!-- Bloco que só aparece quando a tag principal é uma das 5 editorias. Única lista de editorias do tema.
-      Uso: {{#> "if-editoria"}}…{{/if-editoria}} --}}
-{{#if primary_tag}}{{#match "|brasil|mundo|esquerda|teoria-e-historia|cultura|" "~" (concat "|" primary_tag.slug "|")}}{{> @partial-block}}{{/match}}{{/if}}

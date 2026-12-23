@@ -1,0 +1,116 @@
+// Unit tests for Candidate 2 (Deep Overlay Module): createOverlayRegistry and parseDurationMs.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createOverlayRegistry, parseDurationMs } from '../../theme/assets/js/modules/overlay.js';
+
+function createFakeAdapter(exitDurationMs = 180) {
+    const state = {};
+    const events = [];
+    const timers = new Map();
+    let nextTimer = 1;
+
+    const ensure = (id) => (state[id] ??= { expanded: false, hidden: true, inert: true, dataOpen: false, modalBg: false });
+
+    const adapter = {
+        state,
+        events,
+        timers,
+        setExpanded: (id, v) => { ensure(id).expanded = v; },
+        setHidden: (id, v) => { ensure(id).hidden = v; },
+        setInert: (id, v) => { ensure(id).inert = v; },
+        setDataOpen: (id, v) => { ensure(id).dataOpen = v; },
+        reflow: (id) => { events.push(`reflow:${id}`); },
+        getExitDurationMs: () => exitDurationMs,
+        setModalBackground: (id, v) => { ensure(id).modalBg = v; },
+        focusToggle: (id) => { events.push(`focusToggle:${id}`); },
+        focusInitial: (id) => { events.push(`focusInitial:${id}`); },
+        setTimer: (fn, ms) => {
+            const id = nextTimer++;
+            timers.set(id, { fn, ms });
+            return id;
+        },
+        clearTimer: (id) => { timers.delete(id); },
+        flushTimers() {
+            for (const [id, t] of [...timers.entries()]) {
+                timers.delete(id);
+                t.fn();
+            }
+        },
+    };
+    return adapter;
+}
+
+test('parseDurationMs handles s, ms, comma lists, and invalid values', () => {
+    assert.equal(parseDurationMs('0.22s'), 220);
+    assert.equal(parseDurationMs('180ms'), 180);
+    assert.equal(parseDurationMs('0.18s, 0.25s'), 250);
+    assert.equal(parseDurationMs('0s, 0s'), 0);
+    assert.equal(parseDurationMs(''), 0);
+    assert.equal(parseDurationMs('auto'), 0);
+});
+
+test('animated exit keeps overlay visible until finishExit or timer, and cancels hide on reopen mid-exit', () => {
+    const adapter = createFakeAdapter(200);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'drawer', modal: true });
+
+    reg.open('drawer');
+    assert.deepEqual(adapter.state.drawer, { expanded: true, hidden: false, inert: false, dataOpen: true, modalBg: true });
+    assert.deepEqual(adapter.events, ['reflow:drawer', 'focusInitial:drawer']);
+
+    reg.close('drawer', 'dismiss');
+    assert.equal(adapter.state.drawer.dataOpen, false);
+    assert.equal(adapter.state.drawer.inert, true);
+    assert.equal(adapter.state.drawer.modalBg, false);
+    assert.equal(adapter.state.drawer.hidden, false); // still animating out
+    assert.equal(adapter.timers.size, 1);
+    assert.equal(adapter.events.at(-1), 'focusToggle:drawer');
+
+    // Reopen mid-exit cancels pending hide timer
+    reg.open('drawer');
+    assert.equal(adapter.timers.size, 0);
+    assert.equal(adapter.state.drawer.hidden, false);
+
+    // Close again and complete via transitionend (finishExit)
+    reg.close('drawer', 'dismiss');
+    reg.finishExit('drawer');
+    assert.equal(adapter.state.drawer.hidden, true);
+    assert.equal(adapter.timers.size, 0);
+});
+
+test('reduced motion (0ms) hides synchronously without scheduling a timer', () => {
+    const adapter = createFakeAdapter(0);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'reading', modal: false });
+
+    reg.open('reading');
+    reg.close('reading', 'dismiss');
+    assert.equal(adapter.state.reading.hidden, true);
+    assert.equal(adapter.timers.size, 0);
+});
+
+test('mutual exclusion preempts open overlay without stealing focus', () => {
+    const adapter = createFakeAdapter(0);
+    const reg = createOverlayRegistry(adapter);
+    let readingOpened = 0;
+    reg.register({ id: 'drawer', modal: true });
+    reg.register({ id: 'reading', modal: false, onOpen: () => { readingOpened++; } });
+
+    reg.open('reading');
+    assert.equal(readingOpened, 1);
+    reg.open('drawer');
+    assert.equal(reg.isOpen('reading'), false);
+    assert.equal(reg.isOpen('drawer'), true);
+    assert.ok(!adapter.events.includes('focusToggle:reading'));
+});
+
+test('4-reason focus policy only restores focus on dismiss', () => {
+    for (const reason of ['outside', 'navigate', 'programmatic', 'preempt']) {
+        const adapter = createFakeAdapter(0);
+        const reg = createOverlayRegistry(adapter);
+        reg.register({ id: 'drawer', modal: true });
+        reg.open('drawer');
+        reg.close('drawer', reason);
+        assert.ok(!adapter.events.includes('focusToggle:drawer'), reason);
+    }
+});

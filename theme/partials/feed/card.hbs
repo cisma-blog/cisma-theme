@@ -1,0 +1,36 @@
+{{!-- Post card. Params: variant (lead | image | list | title), modifier (optional card--{modifier}),
+      sizes (responsive image sizes), heading (title tag, default h3), eager (above-the-fold priority),
+      and dek (excerpt for non-lead cards). --}}
+<article class="card card--{{variant}}{{#if modifier}} card--{{modifier}}{{/if}} {{post_class}}" data-primary-tag="{{primary_tag.slug}}">
+    {{#if feature_image}}{{#match variant "!=" "title"}}
+    <div class="card__media">
+        <a href="{{url}}" tabindex="-1" aria-hidden="true">
+            <img
+                srcset="{{img_url feature_image size="s"}} 300w,
+                        {{img_url feature_image size="m"}} 600w,
+                        {{img_url feature_image size="l"}} 1000w,
+                        {{img_url feature_image size="xl"}} 2000w"
+                sizes="{{#if sizes}}{{sizes}}{{else}}(max-width: 768px) 100vw, 36rem{{/if}}"
+                src="{{img_url feature_image size="m"}}"
+                width="600" height="400"
+                alt=""
+                {{#if eager}}fetchpriority="high"{{else}}loading="lazy"{{/if}}
+            />
+        </a>
+    </div>
+    {{/match}}{{/if}}
+
+    <div class="card__body">
+        {{> "section/label"}}
+
+        <{{#if heading}}{{heading}}{{else}}h3{{/if}} class="card__title"><a class="card__title-link" href="{{url}}">{{title}}</a></{{#if heading}}{{heading}}{{else}}h3{{/if}}>
+
+        {{#match variant "=" "lead"}}
+            {{#if custom_excerpt}}<p class="card__dek">{{custom_excerpt}}</p>{{/if}}
+        {{else if dek}}
+            <p class="card__dek">{{excerpt words="40"}}</p>
+        {{/match}}
+
+        {{> "post/byline" compact=true}}
+    </div>
+</article>

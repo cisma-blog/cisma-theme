@@ -1,8 +1,8 @@
 {
   "name": "cisma",
-  "description": "Tema de revista para o cisma.blog: leitura longa, editorias e tipografia de Caslon, Source Serif e Franklin.",
+  "description": "Editorial Ghost 6 theme for cisma.blog: long-form reading, magazine sections, and Caslon, Source Serif, and Franklin typography.",
   "demo": "https://cisma.blog",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "engines": {
     "ghost": ">=6.0.0"
   },
@@ -26,7 +26,7 @@
       "xxs": {
         "width": 30
       },
-      "icone": {
+      "icon": {
         "width": 180,
         "height": 180
       },
@@ -47,164 +47,164 @@
       }
     },
     "custom": {
-      "tema_inicial": {
+      "initial_theme": {
         "type": "select",
         "options": [
-          "Seguir o sistema",
-          "Claro",
-          "Escuro"
+          "System",
+          "Light",
+          "Dark"
         ],
-        "default": "Claro",
-        "description": "Tema de quem ainda não escolheu no menu; a escolha do leitor prevalece"
+        "default": "Light",
+        "description": "Default theme before the reader chooses one; reader choice wins"
       },
-      "listas": {
+      "feed_layout": {
         "type": "select",
         "options": [
-          "Duas colunas",
-          "Três colunas",
-          "Quatro colunas",
-          "Lista",
-          "Lista alternada"
+          "Two columns",
+          "Three columns",
+          "Four columns",
+          "List",
+          "Alternating list"
         ],
-        "default": "Três colunas",
-        "description": "Como os textos aparecem nas páginas de editoria, de autor e em Todos os textos"
+        "default": "Three columns",
+        "description": "Post listing layout on section, author, and archive pages"
       },
-      "fotos_dos_autores": {
+      "author_photos": {
         "type": "boolean",
         "default": true,
-        "description": "Fotos dos autores na página de autor e no fim dos posts; desligado, as iniciais"
+        "description": "Show author photos on author pages and post footers; initials when off"
       },
-      "titulo_da_inscricao": {
+      "signup_heading": {
         "type": "text",
         "default": "Receba o Cisma no seu e-mail",
-        "description": "Título das caixas de inscrição, no fim dos posts e no rodapé"
+        "description": "Heading for newsletter signup boxes in post footers and site footer"
       },
-      "abertura": {
+      "opening_layout": {
         "type": "select",
         "options": [
-          "Tela cheia",
-          "Clássica"
+          "Full screen",
+          "Classic"
         ],
-        "default": "Tela cheia",
+        "default": "Full screen",
         "group": "homepage",
-        "description": "Tela cheia: manchete e imagem enchem a primeira tela. Clássica: Mais recentes numa coluna ao lado"
+        "description": "Full screen fills the first viewport; Classic places latest posts beside lead"
       },
-      "imagem_da_abertura": {
+      "opening_image_fit": {
         "type": "select",
         "options": [
-          "Preencher",
-          "Inteira"
+          "Fill",
+          "Full image"
         ],
-        "default": "Preencher",
+        "default": "Fill",
         "group": "homepage",
-        "description": "Preencher: recorta para encher o quadro. Inteira: mostra a imagem toda, sem recorte"
+        "description": "Fill crops to fill the frame; Full image shows the full image uncropped"
       },
-      "destaque": {
+      "lead_post": {
         "type": "select",
         "options": [
-          "Mais recente",
-          "Marcado como destaque"
+          "Latest",
+          "Featured"
         ],
-        "default": "Mais recente",
+        "default": "Latest",
         "group": "homepage",
-        "description": "Post da abertura: o mais recente ou o mais novo marcado como destaque no editor"
+        "description": "Homepage lead post: newest published post or newest featured post"
       },
-      "faixa_1": {
+      "band_1": {
         "type": "text",
         "default": "brasil",
         "group": "homepage",
-        "description": "Editoria da faixa 1 (slug da tag, ex.: brasil)"
+        "description": "Section slug for homepage band 1 (e.g. brasil)"
       },
-      "faixa_1_formato": {
+      "band_1_layout": {
         "type": "select",
         "options": [
-          "Destaque com lista",
-          "Três com imagem",
-          "Só títulos"
+          "Lead with list",
+          "Three with image",
+          "Titles only"
         ],
-        "default": "Destaque com lista",
+        "default": "Lead with list",
         "group": "homepage",
-        "description": "Formato da faixa 1"
+        "description": "Layout for homepage band 1"
       },
-      "faixa_2": {
+      "band_2": {
         "type": "text",
         "default": "mundo",
         "group": "homepage",
-        "description": "Editoria da faixa 2 (slug da tag, ex.: brasil)"
+        "description": "Section slug for homepage band 2 (e.g. mundo)"
       },
-      "faixa_2_formato": {
+      "band_2_layout": {
         "type": "select",
         "options": [
-          "Destaque com lista",
-          "Três com imagem",
-          "Só títulos"
+          "Lead with list",
+          "Three with image",
+          "Titles only"
         ],
-        "default": "Três com imagem",
+        "default": "Three with image",
         "group": "homepage",
-        "description": "Formato da faixa 2"
+        "description": "Layout for homepage band 2"
       },
-      "faixa_3": {
+      "band_3": {
         "type": "text",
         "default": "esquerda",
         "group": "homepage",
-        "description": "Editoria da faixa 3 (slug da tag, ex.: brasil)"
+        "description": "Section slug for homepage band 3 (e.g. esquerda)"
       },
-      "faixa_3_formato": {
+      "band_3_layout": {
         "type": "select",
         "options": [
-          "Destaque com lista",
-          "Três com imagem",
-          "Só títulos"
+          "Lead with list",
+          "Three with image",
+          "Titles only"
         ],
-        "default": "Só títulos",
+        "default": "Titles only",
         "group": "homepage",
-        "description": "Formato da faixa 3"
+        "description": "Layout for homepage band 3"
       },
-      "faixa_4": {
+      "band_4": {
         "type": "text",
         "default": "teoria-e-historia",
         "group": "homepage",
-        "description": "Editoria da faixa 4 (slug da tag, ex.: brasil)"
+        "description": "Section slug for homepage band 4 (e.g. teoria-e-historia)"
       },
-      "faixa_4_formato": {
+      "band_4_layout": {
         "type": "select",
         "options": [
-          "Destaque com lista",
-          "Três com imagem",
-          "Só títulos"
+          "Lead with list",
+          "Three with image",
+          "Titles only"
         ],
-        "default": "Três com imagem",
+        "default": "Three with image",
         "group": "homepage",
-        "description": "Formato da faixa 4"
+        "description": "Layout for homepage band 4"
       },
-      "faixa_5": {
+      "band_5": {
         "type": "text",
         "default": "cultura",
         "group": "homepage",
-        "description": "Editoria da faixa 5 (slug da tag, ex.: brasil)"
+        "description": "Section slug for homepage band 5 (e.g. cultura)"
       },
-      "faixa_5_formato": {
+      "band_5_layout": {
         "type": "select",
         "options": [
-          "Destaque com lista",
-          "Três com imagem",
-          "Só títulos"
+          "Lead with list",
+          "Three with image",
+          "Titles only"
         ],
-        "default": "Destaque com lista",
+        "default": "Lead with list",
         "group": "homepage",
-        "description": "Formato da faixa 5"
+        "description": "Layout for homepage band 5"
       },
-      "barra_de_progresso": {
+      "reading_progress": {
         "type": "boolean",
         "default": true,
         "group": "post",
-        "description": "Barra fina no topo que mostra quanto do texto já foi lido"
+        "description": "Thin progress bar at the top showing article reading progress"
       },
-      "capitular": {
+      "drop_cap": {
         "type": "boolean",
         "default": true,
         "group": "post",
-        "description": "Letra capitular no primeiro parágrafo"
+        "description": "Editorial drop cap on the first paragraph of posts"
       }
     }
   }

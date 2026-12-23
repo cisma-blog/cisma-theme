@@ -1,5 +1,6 @@
 /* Design tokens: único lugar com valores crus. Componentes usam só os tokens semânticos. */
 :root {
+  color-scheme: light;
   /* --- Paleta bruta (só para os tokens abaixo) --- */
   --raw-ink: #2c2420;
   --raw-gray: #5e544e; /* contraste AA sobre o papel */
@@ -8,6 +9,7 @@
   --raw-red: #c03a4a; /* o vermelho do kit (#c43c4c), o mínimo mais escuro para AA também sobre --raw-paper-warm */
   --raw-red-deep: #8b2635;
   --raw-border: #d9cfc2;
+  --raw-border-control: #8a7e76; /* contraste ≥ 3:1 (SC 1.4.11) sobre papel e papel quente */
   --raw-cream: #ffecd2;
   --raw-green: #2d6a4f;
   --raw-white: #ffffff;
@@ -16,6 +18,7 @@
   --raw-night: #171311;
   --raw-night-soft: #221c19;
   --raw-night-border: #3b322c;
+  --raw-night-border-control: #786d65; /* contraste ≥ 3:1 (SC 1.4.11) sobre noite e noite suave */
   --raw-paper-dim: #ece3d8;
   --raw-gray-light: #b5a99d;
   --raw-red-light: #e36b78;
@@ -34,6 +37,7 @@
   --color-accent-strong: var(--raw-red-deep);   /* hover de botões */
   --color-text-secondary: var(--raw-gray);      /* metadados, legendas */
   --color-border: var(--raw-border);            /* divisórias */
+  --color-border-control: var(--raw-border-control); /* bordas de controles interativos (≥ 3:1) */
   --color-highlight: var(--raw-cream);          /* seleção */
   --color-status-success: var(--raw-green);
   --color-status-error: var(--raw-red-deep);
@@ -43,6 +47,7 @@
 
   /* --- Linhas, raios e sombras --- */
   --rule: 1px solid var(--color-border);        /* divisória fina */
+  --rule-control: 1px solid var(--color-border-control); /* borda de controle interativo */
   --rule-accent: 3px solid var(--color-accent); /* filete de destaque (citações, caixas) */
   --rule-strong: 1px solid var(--color-text-main); /* moldura forte (botão Inscrever-se) */
   --rule-heavy: 2px solid var(--color-text-main);  /* filete grosso: fim do post, cabeçalho de faixa */
@@ -53,7 +58,7 @@
 
   /* --- Tipografia --- */
   --font-display: 'Libre Caslon Display', 'Caslon Fallback', Georgia, serif;
-  --font-body: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --font-body: 'Source Serif 4 Variable', 'Source Serif 4', 'Source Serif Fallback', Georgia, serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-ui: 'Libre Franklin Variable', 'Franklin Fallback', system-ui, sans-serif;
 
@@ -91,6 +96,8 @@
      são contas feitas com estes valores: mudou aqui, refaça as contas lá. */
   --col-min: 18rem;        /* coluna mínima das grades fluidas de cards */
   --col-min-narrow: 14rem; /* idem, nas grades de colunas estreitas (quatro colunas, "Mais recentes" da Clássica) */
+  --col-min-list: 13rem;   /* coluna mínima da lista lateral das faixas */
+  --avatar-sm: 4.5rem;     /* avatar do autor no fim do post */
   --gutter: var(--space-6); /* margem lateral das páginas */
   --touch-target: 2.5rem;  /* área mínima de toque (40 px) */
   --image-focus: 50% 30%;  /* recorte das imagens: terço de cima, onde costumam ficar rostos e títulos */
@@ -109,8 +116,8 @@
   /* --- Camadas --- */
   --z-raised: 1;   /* acima do vizinho, no mesmo contexto de empilhamento */
   --z-bar: 100;
+  --z-progress: 120; /* acima do cabeçalho, abaixo da gaveta */
   --z-drawer: 150; /* gaveta e fundo escurecido, acima do cabeçalho */
-  --z-progress: 200;
 
   /* --- Movimento --- */
   --transition-fast: 0.15s ease;
@@ -118,17 +125,7 @@
   --transition-page: 0.25s ease-in-out;
   --transition-enter: 0.22s cubic-bezier(0.2, 0, 0, 1); /* entra desacelerando (gaveta) */
   --transition-exit: 0.18s cubic-bezier(0.4, 0, 1, 1);  /* sai acelerando, mais rápido que a entrada */
-}
-
-@media (max-width: 768px) {
-  :root {
-    --gutter: var(--space-4);
-    --mast-h: 10.5rem;
-    --logo-h: 2.25rem;
-    --logo-scale: 2.35;
-    --logo-drop: 1.2rem;
-    --sections-h: var(--touch-target); /* a linha é a própria área de toque dos links */
-  }
+  --text-page-title: clamp(2.5rem, 7vw, 4.5rem);
 }
 
 /* --- Texto: escala e entrelinha ---
@@ -164,21 +161,6 @@
   --paragraph-gap: calc(1.5rem * var(--leading-scale) * var(--text-scale));
 }
 
-@media (max-width: 768px) {
-  :root,
-  .article-header,
-  .article-content {
-    --text-base: calc(1.1rem * var(--text-scale));
-    --text-article: calc(1.25rem * var(--text-scale));
-    --text-lg: calc(1.2rem * var(--text-scale));
-    --text-xl: calc(1.4rem * var(--text-scale));
-    --text-2xl: calc(1.65rem * var(--text-scale));
-    --text-3xl: calc(2rem * var(--text-scale));
-    --text-4xl: calc(2.3rem * var(--text-scale));
-    --text-5xl: calc(2.6rem * var(--text-scale));
-  }
-}
-
 /* --- Home: tipografia que acompanha a escala de cada seção ---
    As seções da home e as colunas de texto dos destaques são contêineres (container-type: inline-size);
    em cqi, o texto encolhe junto com a coluna. Fora de um contêiner (o espaço entre as partes da própria
@@ -207,15 +189,56 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --color-accent: var(--raw-red-light);
+  --ghost-accent-color: var(--color-accent);
   --color-accent-strong: var(--raw-red-pale);
   --color-surface: var(--raw-night);
   --color-surface-soft: var(--raw-night-soft);
   --color-text-main: var(--raw-paper-dim);
   --color-text-secondary: var(--raw-gray-light);
   --color-border: var(--raw-night-border);
+  --color-border-control: var(--raw-night-border-control);
   --color-highlight: var(--raw-umber);
   --color-status-success: var(--raw-green-light);
   --color-status-error: var(--raw-red-pale);
   --color-btn-text: var(--raw-night); /* texto escuro sobre o vermelho claro: contraste AA */
   --shadow-bar: 0 1px 12px rgb(0 0 0 / 40%);
+}
+
+/* Tablet estreito: evita colisão do logo ampliado na capa com Entrar / Inscrever-se */
+@media (min-width: 769px) and (max-width: 1024px) {
+  :root {
+    --logo-scale: 2.5;
+  }
+}
+
+/* Mobile: tokens responsivos consolidados em um único bloco */
+@media (max-width: 768px) {
+  :root {
+    --gutter: var(--space-4);
+    --mast-h: 10.5rem;
+    --logo-h: min(2.25rem, 9.5vw);
+    --logo-scale: 2.35;
+    --logo-drop: 1.2rem;
+    --sections-h: var(--touch-target); /* a linha é a própria área de toque dos links */
+  }
+
+  :root,
+  .article-header,
+  .article-content {
+    --text-base: calc(1.1rem * var(--text-scale));
+    --text-article: calc(1.15rem * var(--text-scale));
+    --text-lg: calc(1.25rem * var(--text-scale));
+    --text-xl: calc(1.4rem * var(--text-scale));
+    --text-2xl: calc(1.65rem * var(--text-scale));
+    --text-3xl: calc(2rem * var(--text-scale));
+    --text-4xl: calc(2.3rem * var(--text-scale));
+    --text-5xl: calc(2.6rem * var(--text-scale));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0s;
+    --transition-base: 0s;
+  }
 }

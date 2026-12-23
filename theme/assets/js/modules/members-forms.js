@@ -5,7 +5,7 @@
  * pelo Portal, e espelham de volta o estado dele (loading, success, error).
  */
 let started = false;
-let watching = null; // { observer, finish } do envio em andamento
+let watching = null; // { observer, detach, finish, proxy } do envio em andamento
 
 const STATES = ['loading', 'success', 'error'];
 // Campos que o Portal lê no momento do envio, além do e-mail
@@ -23,20 +23,29 @@ function stopWatching() {
 /** Repete no formulário de origem as classes de estado do rodapé até o envio terminar. */
 function mirror(proxy, source, restore) {
     stopWatching();
+    let activeSource = source;
     const sync = () => {
-        STATES.forEach((c) => source.classList.toggle(c, proxy.classList.contains(c)));
+        if (activeSource) {
+            STATES.forEach((c) => activeSource.classList.toggle(c, proxy.classList.contains(c)));
+            const proxyErr = proxy.querySelector('[data-members-error]');
+            const sourceErr = activeSource.querySelector('[data-members-error]');
+            if (proxyErr && sourceErr && proxyErr.textContent) {
+                sourceErr.textContent = proxyErr.textContent;
+            }
+        }
         if (proxy.classList.contains('success') || proxy.classList.contains('error')) stopWatching();
     };
     const observer = new MutationObserver(sync);
     observer.observe(proxy, { attributes: true, attributeFilter: ['class'] });
     watching = {
         observer,
+        proxy,
+        detach: () => { activeSource = null; },
         finish: () => {
             observer.disconnect();
             restore();
         },
     };
-    sync();
 }
 
 /** Envia pelo formulário do rodapé com o e-mail, o nome, o tipo e os campos extras do formulário de origem. */
@@ -45,15 +54,30 @@ function relay(source, proxy) {
     if (proxy.classList.contains('loading')) return;
 
     const email = proxy.querySelector('input[data-members-email]');
-    const previous = { email: email.value, type: proxy.dataset.membersForm, redirect: proxy.dataset.membersAutoredirect };
+    if (!email) return;
+    const previous = {
+        email: email.value,
+        type: proxy.dataset.membersForm,
+        redirect: proxy.dataset.membersAutoredirect,
+        noValidate: proxy.noValidate,
+        states: STATES.filter((c) => proxy.classList.contains(c)),
+    };
+    // Limpa estado anterior do rodapé antes de iniciar o espelhamento
+    proxy.classList.remove('success', 'error');
     email.value = source.querySelector('input[data-members-email]')?.value ?? '';
 
     // O Portal lê nome, tipo, etiquetas e newsletters de forma síncrona no submit: os campos emprestados
-    // só precisam existir durante o requestSubmit()
+    // só precisam existir durante o envio
     const extras = document.createElement('div');
     extras.hidden = true;
     const name = source.querySelector('input[data-members-name]');
-    if (name) extras.append(Object.assign(name.cloneNode(), { value: name.value }));
+    if (name) {
+        const copy = document.createElement('input');
+        copy.type = 'hidden';
+        copy.value = name.value;
+        copy.setAttribute('data-members-name', '');
+        extras.append(copy);
+    }
     source.querySelectorAll(EXTRA_FIELDS).forEach((input) => {
         const copy = document.createElement('input');
         copy.type = 'hidden';
@@ -64,19 +88,26 @@ function relay(source, proxy) {
     });
     proxy.dataset.membersForm = source.dataset.membersForm || 'subscribe';
     if (source.dataset.membersAutoredirect) proxy.dataset.membersAutoredirect = source.dataset.membersAutoredirect;
+    proxy.noValidate = true; // o formulário de origem já passou pela validação nativa
     proxy.append(extras);
 
     mirror(proxy, source, () => {
         // Terminado o envio, o rodapé volta a ser o formulário que era
-        proxy.classList.remove('success', 'error');
+        proxy.classList.remove('loading', 'success', 'error');
+        previous.states.forEach((c) => proxy.classList.add(c));
         email.value = previous.email;
     });
     source.dataset.relayed = '';
     try {
-        proxy.requestSubmit();
+        if (typeof proxy.requestSubmit === 'function') proxy.requestSubmit();
+        else proxy.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    } catch (err) {
+        stopWatching();
+        throw err;
     } finally {
         delete source.dataset.relayed;
         extras.remove();
+        proxy.noValidate = previous.noValidate;
         proxy.dataset.membersForm = previous.type;
         if (previous.redirect === undefined) delete proxy.dataset.membersAutoredirect;
         else proxy.dataset.membersAutoredirect = previous.redirect;
@@ -100,11 +131,10 @@ function onSubmit(event) {
     window.location.hash = '#/portal/signup';
 }
 
-/** Envio repassado que nenhum listener do Portal tratou (Portal fora do ar): nada de GET nativo. */
-function onUnhandledProxySubmit(event) {
+/** Qualquer envio em form[data-members-form] não tratado pelo Portal (bloqueado/offline): nunca vaza e-mail via GET. */
+function onUnhandledSubmit(event) {
     const form = event.target;
-    if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('form[data-portal-owned]')) return;
-    if (!document.querySelector('form[data-relayed]')) return;
+    if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('form[data-members-form]')) return;
     event.preventDefault();
     form.classList.add('error');
 }
@@ -115,10 +145,12 @@ export function initMembersForms() {
     // Os do primeiro carregamento são do Portal (ele os liga quando inicia)
     document.querySelectorAll('form[data-members-form]').forEach((form) => { form.dataset.portalOwned = ''; });
     document.addEventListener('submit', onSubmit, true);
-    document.addEventListener('submit', onUnhandledProxySubmit);
+    document.addEventListener('submit', onUnhandledSubmit);
 }
 
-/** Nova visita do Swup: o formulário de origem sai da página, o espelhamento para. */
+/** Nova visita do Swup: desliga o espelhamento no formulário de origem, mas mantém cleanup do rodapé se em curso. */
 export function resetMembersForms() {
-    stopWatching();
+    if (!watching) return;
+    if (watching.proxy.classList.contains('loading')) watching.detach();
+    else stopWatching();
 }

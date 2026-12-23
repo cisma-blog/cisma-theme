@@ -1,0 +1,14 @@
+{{!-- Theme choice inside the Drawer: Light / Dark buttons synced by prefs-ui --}}
+<div class="choice-group">
+    <span class="choice-group__label">{{t "Theme"}}</span>
+    <div class="choice-group__row" role="group" aria-label="{{t "Theme"}}">
+        <button class="choice" type="button" data-theme-set="light" aria-pressed="true">
+            {{> "icons/sun"}}
+            {{t "Light"}}
+        </button>
+        <button class="choice" type="button" data-theme-set="dark" aria-pressed="false">
+            {{> "icons/moon"}}
+            {{t "Dark"}}
+        </button>
+    </div>
+</div>

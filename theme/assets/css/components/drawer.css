@@ -1,5 +1,6 @@
-/* Gaveta ☰: painel à esquerda sobre um fundo escurecido. Entra deslizando da esquerda e sai pelo mesmo
-   caminho, com o fundo esmaecendo; data-open vem do navigation.js, que só põe hidden depois da saída. */
+/* Drawer (partials/site/drawer.hbs): modal left panel over dimmed scrim with page scroll-lock */
+html[data-scroll-lock="true"] { overflow: hidden; }
+
 .drawer {
   position: fixed;
   inset: 0;
@@ -57,7 +58,7 @@
 
 .drawer__nav a:hover,
 .drawer__nav a[aria-current="page"],
-.drawer__nav a.is-editoria { color: var(--color-accent); }
+.drawer__nav a.is-section { color: var(--color-accent); }
 
 .drawer__nav--small {
   padding-top: var(--space-4);
@@ -72,6 +73,57 @@
 }
 
 .drawer__theme .choice { flex: 1; }
+
+/* Theme choice buttons (partials/site/theme-choice.hbs) */
+.choice-group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: var(--font-ui);
+}
+
+.choice-group__label {
+  display: block;
+  margin-bottom: var(--space-2);
+  padding: 0;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-secondary);
+}
+
+.choice-group__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  border: var(--rule-control);
+  border-radius: var(--radius-sm);
+  background: none;
+  font: inherit;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-main);
+  cursor: pointer;
+}
+
+.choice:hover:not([aria-pressed="true"]) { border-color: var(--color-accent); color: var(--color-accent); }
+
+.choice[aria-pressed="true"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-btn-text);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .drawer__scrim,

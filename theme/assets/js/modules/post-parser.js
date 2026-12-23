@@ -15,67 +15,164 @@ const DEFINITION = /^\s*\[\^?(\d+)\]:\s*/;
 const REFERENCE = /\[\^?(\d+)\]/g;
 const NOTES_HEADINGS = ['notas', 'notes'];
 const REFERENCES_HEADINGS = ['referências', 'bibliografia', 'references'];
+const SKIP_REF_ANCESTORS = 'a, code, pre, script, style, textarea, svg, noscript, .footnotes, .references, sup.footnote-ref';
 
 const headingText = (h) => h.textContent.trim().toLowerCase();
 
-/** Remove títulos "Notas" digitados à mão: a lista gerada já é a seção de notas. */
+/** Remove títulos "Notas" digitados à mão: a lista gerada já inclui seu próprio <h2>. */
 function removeNotesHeadings(content) {
-    content.querySelectorAll('h2, h3').forEach((h) => {
+    content.querySelectorAll(':scope > h2, :scope > h3').forEach((h) => {
         if (NOTES_HEADINGS.includes(headingText(h))) h.remove();
     });
 }
 
-/** Tira os parágrafos "[n]: ..." do texto e devolve { n: html }. */
+/** Remove o prefixo "[n]: " dos nós de texto iniciais preservando a árvore DOM interna. */
+function stripDefinitionPrefix(el, prefixLength) {
+    let remaining = prefixLength;
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const toRemove = [];
+    for (let node; remaining > 0 && (node = walker.nextNode()); ) {
+        const len = node.nodeValue.length;
+        if (len <= remaining) {
+            remaining -= len;
+            toRemove.push(node);
+        } else {
+            node.nodeValue = node.nodeValue.slice(remaining);
+            remaining = 0;
+        }
+    }
+    for (const node of toRemove) {
+        let cur = node;
+        while (cur && cur !== el) {
+            const parent = cur.parentNode;
+            cur.remove();
+            if (parent && parent !== el && !parent.childNodes.length) cur = parent;
+            else break;
+        }
+    }
+}
+
+/** Tira os parágrafos/itens "[n]: ..." do texto e devolve Map<id, DocumentFragment>. */
 function extractDefinitions(content) {
-    const notes = {};
-    content.querySelectorAll('p, li').forEach((el) => {
+    const notes = new Map();
+    const candidates = [...content.querySelectorAll('p, li')];
+    for (const el of candidates) {
+        if (!el.isConnected) continue;
+        if (el.tagName === 'P' && el.closest('li')) continue;
         const match = el.textContent.match(DEFINITION);
-        if (!match) return;
-        notes[match[1]] = el.innerHTML.replace(DEFINITION, ''); // innerHTML preserva links e itálico
+        if (!match) continue;
+        stripDefinitionPrefix(el, match[0].length);
+        const parent = el.parentElement;
+        if (el.textContent.trim()) {
+            const frag = document.createDocumentFragment();
+            frag.append(...el.childNodes);
+            notes.set(match[1], frag);
+        }
         el.remove();
-    });
+        if (parent && (parent.tagName === 'UL' || parent.tagName === 'OL') && !parent.children.length) {
+            parent.remove();
+        }
+    }
     return notes;
 }
 
+/** Substitui marcadores [n] apenas em nós de texto seguros (nunca em atributos, <code>, <script> ou <a>). */
 function linkReferences(content, notes) {
-    const html = content.innerHTML.replace(REFERENCE, (marker, id) => (notes[id]
-        ? `<sup class="footnote-ref"><a href="#fn-${id}" id="ref-${id}">${id}</a></sup>`
-        : marker));
-    if (html !== content.innerHTML) content.innerHTML = html;
+    if (!notes.size) return;
+    const seen = new Map();
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+    const textNodes = [];
+    for (let node; (node = walker.nextNode()); ) {
+        if (node.parentElement?.closest(SKIP_REF_ANCESTORS)) continue;
+        if (REFERENCE.test(node.nodeValue)) textNodes.push(node);
+        REFERENCE.lastIndex = 0;
+    }
+    for (const node of textNodes) {
+        const text = node.nodeValue;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        let changed = false;
+        for (const match of text.matchAll(REFERENCE)) {
+            const id = match[1];
+            if (!notes.has(id)) continue;
+            changed = true;
+            if (match.index > last) frag.append(text.slice(last, match.index));
+            const count = (seen.get(id) ?? 0) + 1;
+            seen.set(id, count);
+            const sup = document.createElement('sup');
+            sup.className = 'footnote-ref';
+            const a = document.createElement('a');
+            a.href = `#fn-${id}`;
+            a.id = count === 1 ? `ref-${id}` : `ref-${id}-${count}`;
+            a.setAttribute('aria-label', `Nota ${id}`);
+            a.textContent = id;
+            sup.append(a);
+            frag.append(sup);
+            last = match.index + match[0].length;
+        }
+        if (changed) {
+            if (last < text.length) frag.append(text.slice(last));
+            node.replaceWith(frag);
+        }
+    }
+}
+
+function createNotesHeading() {
+    const heading = document.createElement('h2');
+    heading.className = 'footnotes__title';
+    heading.textContent = 'Notas';
+    return heading;
 }
 
 function renderFootnotes(content, notes) {
-    const ids = Object.keys(notes).sort((a, b) => a - b);
-    if (!ids.length) return;
+    const ids = [...notes.keys()].sort((a, b) => Number(a) - Number(b));
+    if (!ids.length) {
+        // Notas nativas do Ghost: garante título semântico <h2>
+        content.querySelectorAll('.footnotes').forEach((section) => {
+            if (!section.querySelector('.footnotes__title, h2, h3')) {
+                section.prepend(createNotesHeading());
+            }
+        });
+        return;
+    }
     const list = document.createElement('ol');
     list.className = 'footnotes-list';
     for (const id of ids) {
         const li = document.createElement('li');
         li.id = `fn-${id}`;
-        li.innerHTML = `${notes[id]} <a href="#ref-${id}" class="footnote-backref" aria-label="Voltar ao texto">↩</a>`;
-        list.appendChild(li);
+        li.append(notes.get(id), ' ');
+        const back = document.createElement('a');
+        back.href = `#ref-${id}`;
+        back.className = 'footnote-backref';
+        back.setAttribute('aria-label', `Voltar à nota ${id} no texto`);
+        back.textContent = '↩';
+        li.append(back);
+        list.append(li);
     }
     const wrapper = document.createElement('div');
     wrapper.className = 'footnotes';
-    wrapper.appendChild(list);
-    content.appendChild(wrapper);
+    wrapper.append(createNotesHeading(), list);
+    content.append(wrapper);
 }
 
-/** Move o título de referências e tudo que vem depois (menos as notas) para o fim. */
+/** Move o título de referências de topo e seus itens seguintes para o bloco .references no fim. */
 function groupReferences(content) {
-    const heading = [...content.querySelectorAll('h2, h3')].reverse()
+    const heading = [...content.querySelectorAll(':scope > h2, :scope > h3')].reverse()
         .find((h) => REFERENCES_HEADINGS.includes(headingText(h)));
     if (!heading) return;
+    const stopTags = heading.tagName === 'H2' ? ['H2', 'HR'] : ['H2', 'H3', 'HR'];
     const block = document.createElement('div');
     block.className = 'references';
     let next = heading.nextElementSibling;
-    block.appendChild(heading);
+    block.append(heading);
     while (next) {
         const current = next;
         next = next.nextElementSibling;
-        if (!current.classList.contains('footnotes')) block.appendChild(current);
+        if (current.classList.contains('footnotes')) continue;
+        if (stopTags.includes(current.tagName) || current.classList.contains('kg-signup-card')) break;
+        block.append(current);
     }
-    content.appendChild(block);
+    content.append(block);
 }
 
 /* --- Crédito da fonte nas traduções ---
@@ -92,15 +189,17 @@ function moveSourceCredit(content) {
     if (hr < 0) return;
     const credit = children.slice(hr + 1);
     if (!credit.length || !credit.every((el) => el.tagName === 'P')) return;
-    if (credit.reduce((n, p) => n + p.textContent.trim().length, 0) >= SOURCE_MAX_CHARS) return;
+    const nonEmpty = credit.filter((p) => p.textContent.trim());
+    if (!nonEmpty.length) return;
+    if (nonEmpty.reduce((n, p) => n + p.textContent.trim().length, 0) >= SOURCE_MAX_CHARS) return;
 
     const source = document.createElement('p');
     source.className = 'article-source';
-    credit.forEach((p, i) => {
+    nonEmpty.forEach((p, i) => {
         if (i) source.append(' ');
         source.append(...p.childNodes); // mantém links e itálico
-        p.remove();
     });
+    credit.forEach((p) => p.remove());
     children[hr].remove();
     const byline = header.querySelector('.byline');
     if (byline) byline.after(source);
@@ -113,10 +212,14 @@ const END_MARK_GLYPH = '∗';
  * Marca de fim: decorativa, no fim do último parágrafo de texto, antes das notas e referências
  * (que ficam em blocos próprios). Idempotente: o Swup pode rodar initPage de novo no mesmo conteúdo.
  */
-export function addEndMark(container) {
+function addEndMark(container) {
     if (!container || container.querySelector('.end-mark')) return;
     const last = [...container.querySelectorAll(':scope > p')].reverse().find((p) => p.textContent.trim());
     if (!last) return;
+    while (last.lastChild && (last.lastChild.nodeName === 'BR'
+        || (last.lastChild.nodeType === Node.TEXT_NODE && !last.lastChild.nodeValue.trim()))) {
+        last.lastChild.remove();
+    }
     const mark = document.createElement('span');
     mark.className = 'end-mark';
     mark.setAttribute('aria-hidden', 'true');
@@ -127,16 +230,17 @@ export function addEndMark(container) {
     last.appendChild(mark);
 }
 
-export function initPostParser() {
-    const content = document.querySelector('.gh-content');
-    if (!content || content.dataset.cismaParsed) return; // idempotente (Swup)
+export function initPostParser(root = document) {
+    const content = root.querySelector('.gh-content');
+    if (!content || content.dataset.cismaParsed) return; // idempotent (Swup)
     content.dataset.cismaParsed = '1';
 
     removeNotesHeadings(content);
     const notes = extractDefinitions(content);
     linkReferences(content, notes);
+    moveSourceCredit(content); // before groupReferences and end mark
     renderFootnotes(content, notes);
     groupReferences(content);
-    moveSourceCredit(content); // antes da marca de fim, para ela fechar o texto e não o crédito
-    if (content.closest('article[data-editoria]')) addEndMark(content); // só post.hbs tem data-editoria; páginas não levam marca
+    const doc = content.ownerDocument;
+    if (doc?.body?.classList.contains('post-template')) addEndMark(content); // posts only; pages get no end mark
 }

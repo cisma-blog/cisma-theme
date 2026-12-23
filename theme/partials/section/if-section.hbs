@@ -1,0 +1,2 @@
+{{!-- Renders its block only when primary_tag is one of the 5 fixed editorial Sections. Single source of truth.
+      Usage: {{#> "section/if-section"}}…{{/section/if-section}} --}}{{~#if primary_tag}}{{#match "|brasil|mundo|esquerda|teoria-e-historia|cultura|" "~" (concat "|" primary_tag.slug "|")}}{{> @partial-block}}{{/match}}{{/if~}}

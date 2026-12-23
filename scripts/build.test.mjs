@@ -1,62 +1,88 @@
-// Testes do build: aviso do esbuild é erro, e a troca de theme/assets/built não deixa arquivo faltando.
+// Build pipeline unit tests exercising the deep buildTheme() interface against temp directories.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { compile, cssOptions, swapInto } from './build.mjs';
+import { fileURLToPath } from 'node:url';
+import { buildTheme } from './build.mjs';
 
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dir = mkdtempSync(path.join(tmpdir(), 'cisma-build-test-'));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 
-test('CSS com chave sobrando reprova o build', async () => {
+test('stray brace in CSS fails buildTheme() via esbuild warning escalation', async () => {
     const entry = path.join(dir, 'broken.css');
+    const outDir = path.join(dir, 'broken-out');
     writeFileSync(entry, 'a { color: red; } }\nb { color: blue; }\n');
     await assert.rejects(
-        compile({ ...cssOptions, logLevel: 'silent', entryPoints: [entry], outfile: path.join(dir, 'out/broken.css') }),
+        buildTheme({
+            cssEntry: entry,
+            mainEntry: null,
+            prefsEntry: null,
+            outDir,
+            preloadPath: null,
+            logLevel: 'silent',
+        }),
         /Unexpected "}"/,
     );
+    assert.ok(!existsSync(`${outDir}.next`));
 });
 
-test('CSS válido passa', async () => {
+test('buildTheme() swaps atomically, cleans stale files, and preserves CSS fallback content', async () => {
     const entry = path.join(dir, 'ok.css');
-    writeFileSync(entry, 'a { color: red; }\n');
-    await compile({ ...cssOptions, logLevel: 'silent', entryPoints: [entry], outfile: path.join(dir, 'out/ok.css') });
-    assert.ok(existsSync(path.join(dir, 'out/ok.css')));
-});
-
-test('swapInto troca os arquivos e apaga os que sobraram do build anterior', () => {
-    const out = path.join(dir, 'built');
-    const next = path.join(dir, 'built.next');
-    mkdirSync(path.join(out, 'fonts'), { recursive: true });
-    writeFileSync(path.join(out, 'screen.css'), 'velho');
-    writeFileSync(path.join(out, 'fonts/a-OLD.woff2'), 'velho');
-    mkdirSync(path.join(next, 'fonts'), { recursive: true });
-    writeFileSync(path.join(next, 'screen.css'), 'novo');
-    writeFileSync(path.join(next, 'fonts/a-NEW.woff2'), 'novo');
-
-    swapInto(next, out);
-
-    assert.equal(readFileSync(path.join(out, 'screen.css'), 'utf8'), 'novo');
-    assert.ok(existsSync(path.join(out, 'fonts/a-NEW.woff2')));
-    assert.ok(!existsSync(path.join(out, 'fonts/a-OLD.woff2')));
-    assert.ok(!existsSync(next));
-});
-
-test('swapInto cria a pasta de destino quando ela não existe', () => {
-    const out = path.join(dir, 'fresh');
-    const next = path.join(dir, 'fresh.next');
-    mkdirSync(next, { recursive: true });
-    writeFileSync(path.join(next, 'main.js'), 'x');
-    swapInto(next, out);
-    assert.ok(existsSync(path.join(out, 'main.js')));
-});
-
-test('o minificador mantém o content de reserva antes do content com texto alternativo', async () => {
-    const entry = path.join(dir, 'fallback.css');
+    const outDir = path.join(dir, 'swap-out');
+    mkdirSync(path.join(outDir, 'fonts'), { recursive: true });
+    writeFileSync(path.join(outDir, 'fonts/stale-OLD.woff2'), 'old');
     writeFileSync(entry, 'hr::before { content: "∗ ∗ ∗"; content: "∗ ∗ ∗" / ""; }\n');
-    const outfile = path.join(dir, 'out/fallback.css');
-    await compile({ ...cssOptions, logLevel: 'silent', entryPoints: [entry], outfile });
-    const css = readFileSync(outfile, 'utf8');
+
+    await buildTheme({
+        cssEntry: entry,
+        mainEntry: null,
+        prefsEntry: null,
+        outDir,
+        preloadPath: null,
+        logLevel: 'silent',
+    });
+
+    const css = readFileSync(path.join(outDir, 'screen.css'), 'utf8');
     assert.match(css, /content:\s*"[^"]+";\s*content:\s*"[^"]+"\s*\/\s*""/);
+    assert.ok(!existsSync(path.join(outDir, 'fonts/stale-OLD.woff2')));
+    assert.ok(!existsSync(`${outDir}.next`));
+    assert.ok(!existsSync(path.join(outDir, 'screen.css.map')));
+});
+
+test('real theme build imports every CSS file, strips non-Latin/woff/maps, and writes font-preload.hbs', async () => {
+    const outDir = path.join(dir, 'real-built');
+    const preloadPath = path.join(dir, 'font-preload.hbs');
+    const { metafile } = await buildTheme({
+        rootDir: repoRoot,
+        outDir,
+        preloadPath,
+        logLevel: 'silent',
+    });
+
+    // Every CSS file under base/, components/, and layouts/ must appear in esbuild metafile inputs
+    const cssDir = path.join(repoRoot, 'theme/assets/css');
+    const inputs = new Set(Object.keys(metafile.inputs).map((f) => path.resolve(f)));
+    const missing = [];
+    for (const folder of ['base', 'components', 'layouts']) {
+        for (const file of readdirSync(path.join(cssDir, folder)).filter((f) => f.endsWith('.css')).sort()) {
+            const abs = path.join(cssDir, folder, file);
+            if (!inputs.has(abs)) missing.push(`${folder}/${file}`);
+        }
+    }
+    assert.deepEqual(missing, []);
+
+    // Font diet & production hygiene: zero cyrillic/greek/vietnamese, zero .woff, zero .map
+    const builtFiles = readdirSync(outDir, { recursive: true }).map(String);
+    assert.deepEqual(builtFiles.filter((f) => /(cyrillic|greek|vietnamese)/i.test(f)), []);
+    assert.deepEqual(builtFiles.filter((f) => f.endsWith('.woff')), []);
+    assert.deepEqual(builtFiles.filter((f) => f.endsWith('.map')), []);
+
+    // font-preload.hbs generated and points to files that exist in outDir
+    const preload = readFileSync(preloadPath, 'utf8');
+    const hrefs = [...preload.matchAll(/built\/(fonts\/[^"]+\.woff2)/g)].map((m) => m[1]);
+    assert.equal(hrefs.length, 3);
+    for (const rel of hrefs) assert.ok(existsSync(path.join(outDir, rel)), rel);
 });

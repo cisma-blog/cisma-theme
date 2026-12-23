@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+{{!-- Standalone 5xx error page (no {{!< default}} and no {{#get}} so DB failures still render cleanly) --}}
+<html lang="{{@site.locale}}" data-header="reading">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{statusCode}} — {{@site.title}}</title>
+    <script src="{{asset "built/prefs.js"}}"></script>
+    <link rel="stylesheet" type="text/css" href="{{asset "built/screen.css"}}" />
+</head>
+<body class="error-template">
+    <main class="error-page error-page--standalone">
+        <a class="error-page__brand" href="{{@site.url}}" aria-label="{{t "{title}, home page" title=@site.title}}" translate="no">
+            {{> "site/logo"}}
+        </a>
+        <p class="error-page__code">{{statusCode}}</p>
+        <h1 class="error-page__title">{{t "Something went wrong"}}</h1>
+        <p class="error-page__message">{{t "We could not load this page right now. Please try again shortly."}}</p>
+        <div class="error-page__actions">
+            <a class="error-page__link error-page__link--primary" href="{{@site.url}}">{{t "Back to home page →"}}</a>
+        </div>
+    </main>
+</body>
+</html>

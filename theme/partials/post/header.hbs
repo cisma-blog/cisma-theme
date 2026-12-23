@@ -1,0 +1,35 @@
+{{!-- Article header (posts and pages): section label, title, dek, byline, and wide hero figure with caption --}}
+<header class="article-header">
+    {{^is "page"}}{{> "section/label" class="article-section"}}{{/is}}
+
+    <h1 class="article-title">{{title}}</h1>
+
+    {{#if custom_excerpt}}
+        <p class="article-dek">{{custom_excerpt}}</p>
+    {{/if}}
+
+    {{^is "page"}}{{> "post/byline"}}{{/is}}
+    {{^is "page"}}
+        {{#foreach tags visibility="internal"}}
+            {{#match name "~^" "#fonte-"}}{{#if description}}<p class="article-source">{{description}}</p>{{/if}}{{/match}}
+        {{/foreach}}
+    {{/is}}
+</header>
+
+{{#if feature_image}}
+<figure class="article-hero">
+    <img
+        srcset="{{img_url feature_image size="m"}} 600w,
+                {{img_url feature_image size="l"}} 1000w,
+                {{img_url feature_image size="xl"}} 2000w"
+        sizes="(max-width: 768px) 100vw, 68rem"
+        src="{{img_url feature_image size="l"}}"
+        width="1200" height="800"
+        alt="{{feature_image_alt}}"
+        fetchpriority="high"
+    />
+    {{#if feature_image_caption}}
+        <figcaption>{{feature_image_caption}}</figcaption>
+    {{/if}}
+</figure>
+{{/if}}

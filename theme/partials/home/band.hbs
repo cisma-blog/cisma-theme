@@ -1,0 +1,36 @@
+{{!-- Homepage Section Band. Params: slug (section tag slug), format (Admin band_N_layout), exclude (comma-separated
+      post IDs already rendered in the Opening). Layouts: "Lead with list" → lead-list (1 lead + 4 list),
+      "Three with image" → three (3 image cards with dek), "Titles only" → titles (6 title cards with dek). --}}
+{{#if slug}}
+{{#get "posts" filter="primary_tag:{{slug}}+id:-[{{exclude}}]" limit="6" include="tags,authors" as |band|}}
+    {{#if band}}
+    <section class="band band--{{#match ../format "=" "Titles only"}}titles{{else match ../format "=" "Three with image"}}three{{else}}lead-list{{/match}}" aria-labelledby="band-{{../slug}}">
+        {{#foreach band limit="1"}}
+        <header class="band__head">
+            <h2 class="band__title" id="band-{{../../slug}}"><a href="{{primary_tag.url}}">{{primary_tag.name}}</a></h2>
+            <a class="band__more" href="{{primary_tag.url}}">{{t "See all →"}}</a>
+        </header>
+        {{/foreach}}
+
+        {{#match ../format "=" "Titles only"}}
+        <div class="band__grid">
+            {{#foreach band limit="6"}}{{> "feed/card" variant="title" dek=true}}{{/foreach}}
+        </div>
+        {{else match ../format "=" "Three with image"}}
+        <div class="band__grid">
+            {{#foreach band limit="3"}}{{> "feed/card" variant="image" dek=true sizes="(max-width: 768px) 100vw, 32rem"}}{{/foreach}}
+        </div>
+        {{else}}
+        <div class="band__grid">
+            {{#foreach band limit="1"}}{{> "feed/card" variant="lead" sizes="(max-width: 768px) 100vw, 44rem"}}{{/foreach}}
+            {{#if band.[1]}}
+            <div class="band__list">
+                {{#foreach band from="2" to="5"}}{{> "feed/card" variant="list" sizes="9rem"}}{{/foreach}}
+            </div>
+            {{/if}}
+        </div>
+        {{/match}}
+    </section>
+    {{/if}}
+{{/get}}
+{{/if}}

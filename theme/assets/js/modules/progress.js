@@ -5,6 +5,7 @@
 
 let bar = null;
 let article = null;
+let resizeObserver = null;
 let ticking = false;
 
 function update() {
@@ -13,14 +14,17 @@ function update() {
     const rect = article.getBoundingClientRect();
     const winH = window.innerHeight;
     const top = rect.top + window.scrollY;
-    const start = top - winH;
-    const end = top + rect.height - winH;
+    const start = Math.max(0, top - winH);
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - winH);
+    const end = Math.min(maxScroll, top + rect.height - winH);
     const p = end > start ? (window.scrollY - start) / (end - start) : 0;
     bar.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`;
 }
 
 function schedule() {
-    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    if (!article || ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
 }
 
 export function initProgress() {
@@ -34,8 +38,14 @@ export function initProgress() {
 /** Chamado a cada página: aponta para o novo artigo (ou esconde a barra). */
 export function refreshProgress() {
     if (!bar) return;
+    resizeObserver?.disconnect();
+    resizeObserver = null;
     article = document.querySelector('body.post-template .article-content');
     bar.hidden = !article;
     bar.style.transform = 'scaleX(0)';
+    if (article && typeof ResizeObserver === 'function') {
+        resizeObserver = new ResizeObserver(schedule);
+        resizeObserver.observe(article);
+    }
     schedule();
 }

@@ -1,21 +1,51 @@
 /**
- * Swup (navegação sem recarregar a página).
+ * Swup soft navigation controller.
  *
- * - Head plugin: sincroniza <head> (title, meta, canonical, JSON-LD, CSS novo)
- * - Body class plugin: mantém {{body_class}} certo (post-template, tag-template...)
- * - Deploy novo: se o ?v= dos assets da página de destino for diferente do
- *   atual, faz um carregamento completo, para não misturar CSS/JS de versões.
- * - Scripts dentro do conteúdo (embeds, cards HTML) são reexecutados; o
- *   cards.min.js do Ghost é reinjetado quando há cards que dependem dele.
+ * - SwupHeadPlugin: syncs <head> (title, meta, canonical, JSON-LD, stylesheets)
+ * - SwupBodyClassPlugin: keeps {{body_class}} synced (post-template, tag-template, etc.)
+ * - htmlAttributesPlugin: syncs allowlisted <html> server attributes (data-header) without
+ *   touching client-owned state (data-theme, style, class)
+ * - Deploy bust: if incoming built/screen.css ?v= differs from loaded version, aborts Swup and reloads.
  */
 import Swup from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import SwupBodyClassPlugin from '@swup/body-class-plugin';
 
-const CARD_JS_SELECTOR = '.kg-toggle-card, .kg-audio-card, .kg-video-card, .kg-product-card, .kg-gallery-card';
+const CARD_JS_SELECTOR = '.kg-toggle-card, .kg-audio-card, .kg-video-card, .kg-gallery-card';
+const JS_MIME = /^(text\/javascript|module|application\/javascript)$/i;
 
-/** Versão dos assets do tema (?v= do built/screen.css) num documento. */
-export function assetVersion(doc) {
+let reinitInFlight = false;
+
+/** Sync allowlisted attributes from incomingDoc's <html> onto targetDoc's <html>. */
+export function syncHtmlAttributes(targetDoc, incomingDoc, attrs = ['data-header']) {
+    const target = targetDoc?.documentElement;
+    const incoming = incomingDoc?.documentElement;
+    if (!target || !incoming) return;
+    for (const name of attrs) {
+        if (incoming.hasAttribute(name)) target.setAttribute(name, incoming.getAttribute(name));
+        else target.removeAttribute(name);
+    }
+}
+
+function htmlAttributesPlugin(attrs = ['data-header']) {
+    let unregister = null;
+    return {
+        name: 'HtmlAttributesPlugin',
+        isSwupPlugin: true,
+        mount() {
+            unregister = this.swup.hooks.on('content:replace', (visit) => {
+                if (visit.to.document) syncHtmlAttributes(document, visit.to.document, attrs);
+            });
+        },
+        unmount() {
+            unregister?.();
+            unregister = null;
+        },
+    };
+}
+
+/** Theme asset version (?v= on built/screen.css) from a parsed document. */
+function assetVersion(doc) {
     const link = doc.querySelector('link[rel="stylesheet"][href*="/built/screen.css"]');
     if (!link) return null;
     try {
@@ -25,24 +55,48 @@ export function assetVersion(doc) {
     }
 }
 
-function rerunScripts(container) {
-    container.querySelectorAll('script').forEach((old) => {
-        const type = (old.getAttribute('type') || '').trim();
-        if (type && !/^(text\/javascript|module|application\/javascript)$/i.test(type)) return; // JSON-LD etc.
+async function rerunScripts(container) {
+    const scripts = [...container.querySelectorAll('script')];
+    for (const old of scripts) {
+        if (!old.isConnected) continue;
+        const rawType = (old.getAttribute('type') || '').split(';')[0].trim();
+        if (rawType && !JS_MIME.test(rawType)) continue; // JSON-LD etc.
         const s = document.createElement('script');
         for (const { name, value } of old.attributes) s.setAttribute(name, value);
-        s.textContent = old.textContent;
-        old.replaceWith(s);
-    });
+        if (old.src && !old.hasAttribute('async')) {
+            s.async = false;
+            const done = new Promise((resolve) => {
+                s.addEventListener('load', resolve, { once: true });
+                s.addEventListener('error', resolve, { once: true });
+            });
+            old.replaceWith(s);
+            await done;
+        } else {
+            s.textContent = old.textContent;
+            old.replaceWith(s);
+        }
+    }
 }
 
 function reinitGhostCards(container) {
-    if (!container.querySelector(CARD_JS_SELECTOR)) return;
+    if (reinitInFlight || !container.querySelector(CARD_JS_SELECTOR)) return;
     const current = document.querySelector('script[src*="/public/cards.min.js"]');
     if (!current) return;
+    let src;
+    try {
+        const u = new URL(current.src, window.location.origin);
+        if (u.origin !== window.location.origin) return;
+        src = u.href;
+    } catch {
+        return;
+    }
     const s = document.createElement('script');
-    s.src = current.src;
+    s.src = src;
     s.dataset.cismaReinit = '';
+    reinitInFlight = true;
+    const finish = () => { reinitInFlight = false; };
+    s.addEventListener('load', finish, { once: true });
+    s.addEventListener('error', finish, { once: true });
     document.querySelectorAll('script[data-cisma-reinit]').forEach((el) => el.remove());
     document.body.appendChild(s);
 }
@@ -55,35 +109,53 @@ export function initSwup({ onVisitStart, onContentReplace } = {}) {
         animationSelector: '[class*="transition-"]',
         ignoreVisit: (url, { el } = {}) =>
             Boolean(el?.closest('[data-no-swup]')) ||
+            url.startsWith('//') ||
             url.includes('#') ||
-            url.includes('/portal') ||
-            url.includes('/ghost/') ||
-            /\.(rss|xml|json|zip|pdf)(\?|$)/.test(url),
+            /^\/(portal|ghost)(\/|$)/i.test(url) ||
+            /\/rss\/?(\?|$)/i.test(url) ||
+            /^\/content\/(files|images|media)\//i.test(url) ||
+            /\.(rss|xml|json|zip|pdf|svg|png|jpe?g|webp|gif|mp3|mp4|csv|docx?|epub)(\?|#|$)/i.test(url),
         plugins: [
-            new SwupHeadPlugin({ persistAssets: true, awaitAssets: true }),
+            new SwupHeadPlugin({
+                persistTags: 'link[rel=stylesheet], script[src], style[data-cisma-persist]',
+                awaitAssets: true,
+            }),
             new SwupBodyClassPlugin(),
+            htmlAttributesPlugin(['data-header']),
         ],
     });
 
     swup.hooks.on('visit:start', () => onVisitStart?.());
 
-    // Tema atualizado no servidor desde que esta aba abriu → recarregar de verdade
-    swup.hooks.on('page:load', (visit, { page }) => {
-        if (!loadedVersion || !page?.html) return;
+    // Theme updated on server since tab opened → perform full reload
+    swup.hooks.on('page:load', (visit, { page, cache }) => {
+        if (cache || !loadedVersion || !page?.html) return;
         const next = assetVersion(new DOMParser().parseFromString(page.html, 'text/html'));
         if (next && next !== loadedVersion) {
-            window.location.assign(visit.to.url);
-            return new Promise(() => {}); // segura o Swup enquanto o navegador navega
+            try {
+                const dest = new URL(visit.to.url + (visit.to.hash || ''), window.location.origin);
+                if (dest.origin === window.location.origin) {
+                    visit.abort();
+                    window.location.replace(dest.href);
+                }
+            } catch { /* ignore malformed destination */ }
         }
     });
 
-    swup.hooks.on('content:replace', () => {
-        window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    swup.hooks.on('content:replace', (visit) => {
+        if (visit.scroll.reset) window.scrollTo(0, 0);
         const container = document.getElementById('swup');
         if (container) {
             onContentReplace?.();
             rerunScripts(container);
             reinitGhostCards(container);
+            container.focus({ preventScroll: true });
+            const announcer = document.getElementById('route-announcer');
+            if (announcer) {
+                const label = container.querySelector('h1')?.textContent?.trim() || document.title;
+                announcer.textContent = '';
+                requestAnimationFrame(() => { announcer.textContent = label; });
+            }
         }
     });
 

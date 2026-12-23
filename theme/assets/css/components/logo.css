@@ -1,4 +1,4 @@
-/* Logo (partials/logo.hbs): o corte do c em destaque, as letras na cor do texto (papel no tema escuro) */
+/* Wordmark SVG (partials/site/logo.hbs): "c" cut in accent color, letters in text color */
 .logo { fill: currentColor; }
-.logo__corte { fill: var(--color-accent); }
-.logo__tinta { fill: currentColor; }
+.logo__cut { fill: var(--color-accent); }
+.logo__ink { fill: currentColor; }

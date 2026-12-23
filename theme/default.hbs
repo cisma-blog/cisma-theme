@@ -1,8 +1,7 @@
 <!DOCTYPE html>
-{{!-- Modo do cabeçalho já no servidor (sem flash); o header.js repete a regra a cada navegação.
-     "textos" é o contexto da rota /textos/ (routes.yaml).
-     data-theme-default: o tema inicial do Admin, que o prefs.js usa enquanto o leitor não escolhe um --}}
-<html lang="{{@site.locale}}" data-theme-default="{{#match @custom.tema_inicial "Claro"}}light{{else match @custom.tema_inicial "Escuro"}}dark{{else}}system{{/match}}" data-header="{{#is "index, home, tag, textos"}}masthead{{else}}{{#is "page"}}{{#page}}{{#match slug "sobre"}}masthead{{else}}reading{{/match}}{{/page}}{{else}}reading{{/is}}{{/is}}">
+{{!-- Header mode is declared by each template via {{#contentFor "header_mode"}} (default: reading).
+     data-theme-default: initial Admin theme used by prefs.js until the reader picks one. --}}
+<html lang="{{@site.locale}}" data-theme-default="{{#match @custom.initial_theme "=" "Light"}}light{{else match @custom.initial_theme "=" "Dark"}}dark{{else}}system{{/match}}" data-header="{{#block "header_mode"}}reading{{/block}}">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,38 +10,44 @@
 
     <script src="{{asset "built/prefs.js"}}"></script>
     {{> "font-preload"}}
+
+    {{!-- Before ghost_head: in the defer queue, main.js executes first without waiting for jsDelivr Portal/Search --}}
+    <script defer src="{{asset "built/main.js"}}"></script>
+
+    {{!-- ghost_head only emits rel="icon"; iOS home screen uses 180px apple-touch-icon --}}
+    {{#if @site.icon}}<link rel="apple-touch-icon" href="{{img_url @site.icon size="icon" absolute="true"}}" />{{/if}}
+
+    {{!-- Before screen.css: ensures theme styles win over /public/cards.min.css at equal specificity --}}
+    {{ghost_head}}
+
     <link rel="stylesheet" type="text/css" href="{{asset "built/screen.css"}}" />
 
-    {{!-- Cor de destaque do Ghost Admin (Settings → Brand) sobre o token semântico; as demais cores são só tokens --}}
-    <style>
+    {{!-- Ghost Admin accent color (Settings → Brand) on the semantic token; dark mode overrides by specificity --}}
+    {{#if @site.accent_color}}
+    <style data-cisma-persist>
         :root { --color-accent: {{@site.accent_color}}; }
     </style>
-
-    {{!-- O ghost_head só põe o rel="icon"; o iPhone (tela inicial) pede o apple-touch-icon, em 180 px --}}
-    {{#if @site.icon}}<link rel="apple-touch-icon" href="{{img_url @site.icon size="icone" absolute="true"}}" />{{/if}}
-
-    {{ghost_head}}
+    {{/if}}
 </head>
 <body class="{{body_class}}">
-    
     <div class="site-wrapper">
-        {{!-- Fora de #swup: fica sempre no layout; o JS mostra só em posts --}}
-        {{#if @custom.barra_de_progresso}}
-            <div class="reading-progress" id="reading-progress" {{^is "post"}}hidden{{/is}}></div>
+        {{!-- Outside #swup: persistent across soft navigations; JS shows only on posts --}}
+        {{#if @custom.reading_progress}}
+            <div class="reading-progress" id="reading-progress" aria-hidden="true" {{^is "post"}}hidden{{/is}}></div>
         {{/if}}
 
-        {{> "site-header"}}
+        {{> "site/header"}}
 
-        <main class="main-content transition-fade" id="swup">
+        <main class="main-content transition-fade" id="swup" tabindex="-1">
             {{{body}}}
         </main>
 
-        {{> "site-footer"}}
+        {{> "site/footer"}}
 
-        {{> "reading-tools"}}
+        {{> "site/reading-tools"}}
+
+        <div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>
     </div>
-
-    <script defer src="{{asset "built/main.js"}}"></script>
 
     {{ghost_foot}}
 </body>

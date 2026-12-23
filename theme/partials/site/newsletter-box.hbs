@@ -1,0 +1,22 @@
+{{!-- Newsletter signup box (Ghost Members). Heading comes from Admin signup_heading (with i18n fallback). --}}
+<div class="newsletter-box">
+    <h2 class="newsletter-box__title">{{#if @custom.signup_heading}}{{@custom.signup_heading}}{{else}}{{t "Get Cisma in your inbox"}}{{/if}}</h2>
+    <p class="newsletter-box__text">{{t "Subscribe to receive new articles in your inbox."}}</p>
+
+    <form data-members-form="subscribe" method="post" class="newsletter-form">
+        <div class="newsletter-form-group">
+            <input data-members-email type="email" name="email" aria-label="{{t "Your email"}}" spellcheck="false" placeholder="{{t "your@email.com"}}" required autocomplete="email" />
+            <button type="submit">
+                <span class="button-text">{{t "Subscribe"}}</span>
+                <span class="button-loader" aria-hidden="true">…</span>
+            </button>
+        </div>
+
+        <div class="message-success" role="status" aria-live="polite">
+            <strong>{{t "Almost there!"}}</strong> {{t "Check your inbox to confirm your subscription."}}
+        </div>
+        <div class="message-error" role="alert" aria-live="assertive">
+            <span data-members-error>{{t "Something went wrong. Please try again with a valid email."}}</span>
+        </div>
+    </form>
+</div>

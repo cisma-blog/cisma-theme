@@ -12,7 +12,11 @@
 
 .byline__by { font-weight: 600; color: var(--color-text-main); }
 .byline__by a,
-.byline__tr a { color: inherit; }
+.byline__tr a {
+  color: inherit;
+  padding-block: var(--space-2);
+  margin-block: calc(-1 * var(--space-2));
+}
 .byline__by a:hover,
 .byline__tr a:hover { color: var(--color-accent); }
 
@@ -22,5 +26,6 @@
 .byline__item > :last-child { white-space: normal; }
 .byline__sep { margin-inline: var(--space-1); color: var(--color-border); }
 
-/* Vários autores originais: "A e B" */
-.byline__orig + .byline__orig::before { content: " e "; font-weight: 400; }
+/* Vários autores originais: "A e B" ou "A, B e C" */
+.byline__orig + .byline__orig::before { content: ", "; font-weight: 400; }
+.byline__orig + .byline__orig:last-child::before { content: " e "; font-weight: 400; }

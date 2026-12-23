@@ -1,50 +1,42 @@
 # Roadmap - Cisma Theme
 
-## Histórico de Versões
+## Version History
 
-### v1.0.0 (Primeira versão)
-*   **Marca:** logo "c fraturado" em SVG inline no cabeçalho e no rodapé, kit em `Ghost Admin settings` (favicon, ícones de aplicativo, apple-touch-icon); marca de fim de texto com o corte vermelho do c.
-*   **Tipografia:** Libre Caslon Display nos títulos, Source Serif 4 no texto, Libre Franklin nos rótulos, servidas pelo próprio tema (sem Google Fonts). Fontes de reserva com métricas ajustadas, sem pulo de layout.
-*   **Cabeçalho único:** da capa (logo grande, lema e data) à barra compacta conforme a rolagem, só com `transform` e `opacity`; linha de editorias com a atual marcada.
-*   **Gaveta ☰:** editorias, Sobre e tema Claro | Escuro, com animação de entrada e saída, Esc e foco devolvido.
-*   **Editorias:** Brasil, Mundo, Esquerda, Teoria e história, Cultura, sempre a primeira tag; tags em `/categoria/<slug>/` (`routes.yaml`), endereços antigos redirecionados (`redirects.yaml`); arquivo de todos os textos em `/textos/`. Na editoria, um destaque largo acima da lista.
-*   **Home com modos:** abertura Tela cheia ou Clássica, imagem Preencher ou Inteira, destaque mais recente ou marcado; cinco faixas de editoria, cada uma com formato escolhido no Admin (Destaque com lista, Três com imagem, Só títulos), cabendo numa tela, sem post repetido.
-*   **Grades que fecham a linha** (editoria, autor e "Todos os textos"), com qualquer número de textos.
-*   **Post:** cabeçalho editorial centralizado, crédito da imagem, capitular, olho, divisória "∗ ∗ ∗", notas de rodapé, tags do texto, autor, "Mais em {editoria}" e inscrição.
-*   **Tradução:** "Por {original} · Tradução de {tradutor}" a partir de uma tag interna `#original-*`; o crédito da fonte sobe para o cabeçalho.
-*   **Painel Aa** em régua editorial: tamanho, margens e espaçamento em passos − / +, guardados num cookie do próprio site e aplicados antes da primeira pintura.
-*   **Tema:** Claro e Escuro, claro de início; o inicial é escolhido no Admin, a escolha do leitor prevalece.
-*   **Navegação sem recarregar (Swup)**; CSS e JS em um bundle único carimbado com o commit, e uma aba aberta durante um deploy recarrega sozinha.
-*   **Acessibilidade e contraste:** contraste AA dos tokens nos dois temas testado no `npm test`; alvos de toque de 40 px; um `<h1>` por página; `prefers-reduced-motion`; foco visível.
-*   **Admin:** 19 configurações, com nomes em português. Só a cor de destaque vem de *Brand*; as demais cores são do tema. Guia em `docs/MODOS.md`; desenho em `DESIGN.md`.
-*   **Qualidade:** build atômico que falha com qualquer aviso de CSS; testes e2e (Playwright) em desktop e celular; gscan no CI; deploy na `main` e GitHub Release por versão.
+### v1.1.0 (Architecture, Accessibility, Security, i18n & Performance)
+*   **Cold-load & Swup reliability:** `built/main.js` moved ahead of `{{ghost_head}}` so the **Masthead** scroll animation never stalls behind jsDelivr scripts; `Swup` respects Back/Forward scroll restoration, Safari 15 compatibility, and allowlisted `html[data-header]` sync (`htmlAttributesPlugin`).
+*   **Security & JS hardening:** replaced `innerHTML` footnote parsing with a `TreeWalker` (eliminating DOM mXSS and preserving Koenig card listeners); hardened newsletter proxy submission (Safari 15 `requestSubmit` fallback, zero `?email=` PII leak when Portal is blocked, mid-flight Swup cleanup); hardened CI/CD (`deploy.yml` `main` guards, SHA-256 verification, SemVer gate, Dependabot cooldown).
+*   **WCAG 2.1 AA Accessibility & Koenig Dark Mode:** `#swup` focus + `#route-announcer` live region on soft navigation; fixed forward-Tab order and `aria-disabled` in the **Reading Panel**; 3:1 control-border contrast (`--color-border-control`) across all 36 verified contrast pairs; `{{ghost_head}}` ordered ahead of `screen.css` with scoped `.article-content` prose rules and full Koenig dark mode; responsive clamps for short laptops (`1280×600`, `1366×620`), `320px` mobile, and tablet viewports; `100cqi` overflow elimination.
+*   **English Onomastics & Ghost 6 Template Hierarchy:** full English codebase, `GLOSSARY.md`, `theme/home.hbs` + `theme/index.hbs`, `{{#block}}`/`{{#contentFor}}`, `theme/archive.hbs`, semantic `theme/partials/{site,home,post,feed,section,icons}/`, deep `post/author-avatar.hbs`, 19 English `config.custom` keys, and [ADR 0001](./adr/0001-explicit-partial-seams.md) documenting the empirically verified Ghost 6.84.0 concurrency seam.
+*   **Deep JS & Build Architecture:** unified `overlay.js` (with Drawer scroll-lock and full-body `inert`), 2-export `prefs-core.js` seam (`applyPrefs` + `createPrefs`), shrunk `home/opening.hbs` (7 → 1–2 params) with empty states across templates, deep `buildTheme()` pipeline (`compile → swapInto → writeFontPreload`, explicit allowlist `-qrX` zip, ~59% zip font diet → 618 KB, 3 above-the-fold font preloads).
+*   **Error Templates & Native Ghost 6 i18n:** branded `theme/error-404.hbs` and standalone `theme/error.hbs`; native `theme/locales/{pt-BR,pt,en}.json` with `{{t "..."}}` across all templates and static key-parity testing.
 
----
-
-## Próximos Passos (Backlog Estratégico)
-
-### 1. Internacionalização (i18n)
-*   **Objetivo:** Tornar o tema agnóstico de idioma.
-*   **Estratégia:** Utilizar a API nativa de tradução do Ghost (`{{t "String"}}`) e criar arquivos JSON em `locales/` (en.json, pt.json, es.json). Isso permite que o usuário mude a língua do site inteiro com um clique no Admin.
-
-### 2. Posts Relacionados Inteligentes
-*   **Objetivo:** Melhorar a relevância das sugestões.
-*   **Problema:** A lógica atual (`tags:[...]`) é boa, mas o Ghost não ordena por relevância (número de tags em comum).
-*   **Estratégia:** Avaliar o uso da **Content API** no cliente (JS) para buscar posts, calcular intersecção de tags e renderizar os cards dinamicamente via JS, permitindo uma recomendação muito mais precisa do que o helper estático do Handlebars permite.
-
-### 3. Otimização de Performance (Core Web Vitals)
-*   **Objetivo:** Score 100/100 no Lighthouse.
-*   **Ação:** `link rel="preload"` para a fonte do texto e a imagem LCP. Avaliar servir Portal e busca do próprio servidor (hoje vêm do jsDelivr, pelo core do Ghost).
-
-### 4. Acessibilidade (a11y)
-*   **Objetivo:** Inclusão total.
-*   **Ação:** Auditoria de navegação por teclado (focus states visíveis) e contraste de cores em modo Dark/Light.
-
-### 5. Manipulação de Estilo do Portal
-*   **Objetivo:** Personalização do estilo do Portal do Ghost, para que combine com o tema
-*   **Estratégia:** Adicionar CSS customizado para o Portal, garantindo que fontes, cores e espaçamentos estejam alinhados com o design do tema Cisma.
-
-### 6. Servidor
+### v1.0.0 (Initial Release)
+*   **Brand:** inline fractured-`c` SVG logo in the **Header** and footer, full asset kit in `Ghost Admin settings` (favicon, app icons, `apple-touch-icon`); post end mark using the red `c` slice.
+*   **Typography:** Libre Caslon Display for titles, Source Serif 4 for body copy, Libre Franklin for UI labels, self-hosted by the theme (no Google Fonts). Metric-adjusted fallback fonts prevent layout shift.
+*   **Single Header:** transitions smoothly from **Masthead** (large logo, tagline, and date) to **Compact Bar** on scroll using only `transform` and `opacity`; **Section** strip highlights the active **Section**.
+*   **Drawer (`☰`):** **Sections**, About, and Light | Dark theme toggle with enter/exit transitions, `Escape` support, and focus restoration.
+*   **Sections:** Brasil, Mundo, Esquerda, Teoria e história, Cultura—always the post's primary tag; tags routed to `/categoria/<slug>/` (`routes.yaml`), legacy paths redirected (`redirects.yaml`); chronological **Archive** at `/textos/`. **Section** pages open with a full-width lead post above the feed.
+*   **Homepage modes:** `Full screen` or `Classic` **Opening**, `Fill` or `Full image` fit, `Latest` or `Featured` lead post; five **Section Bands** with Admin-selected layouts (`Lead with list`, `Three with image`, `Titles only`), each fitting within one viewport with zero repeated posts.
+*   **Balanced grids** across **Section**, author, and **Archive** pages for any post count.
+*   **Post layout:** centered editorial header, image caption credit, drop cap, pull quote, `"∗ ∗ ∗"` divider, bidirectional footnotes, secondary tags, author box, `"Mais em {Section}"`, and newsletter signup.
+*   **Translations:** `"Por {original} · Tradução de {translator}"` driven by an internal `#original-*` tag, hoisting the source credit into the article header.
+*   **Reading Panel ("Aa"):** ruler-style controls for font scale, margins, and line spacing in `−` / `+` steps, persisted in a first-party cookie (`cisma_leitura`) and applied before first paint.
+*   **Themes:** Light and Dark, defaulting to Light; initial theme configurable in Admin, with reader preference taking precedence.
+*   **Reload-free navigation (Swup):** single CSS and JS bundles stamped with the commit SHA; open tabs automatically reload after a deploy updates asset hashes.
+*   **Accessibility and contrast:** AA contrast across both themes verified by `npm test`; 40 px touch targets; single `<h1>` per page; `prefers-reduced-motion` support; visible focus rings.
+*   **Admin:** 19 `config.custom` settings. Only the accent color comes from *Brand*; all other colors are theme tokens. Modes guide in `docs/MODES.md`; design system in `DESIGN.md`.
+*   **Quality:** atomic build that fails on any CSS warning; Playwright E2E suite on desktop and mobile; `gscan` in CI; automated deploy on `main` and GitHub Releases per version.
 
 ---
-*Atualizado em: 18 de dezembro de 2026*
+
+## Next Steps (Strategic Backlog)
+
+### 1. Smarter Related Posts
+*   **Goal:** Improve relevance of `"Mais em ..."` / related recommendations.
+*   **Strategy:** Evaluate scoring tag overlap via Ghost's Content API on the client when static `primary_tag` ordering is insufficient.
+
+### 2. Ghost Portal Styling
+*   **Goal:** Align Ghost Portal modals visually with the Cisma design system.
+
+---
+*Updated: December 2026*

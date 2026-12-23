@@ -1,0 +1,9 @@
+{{!-- Chronological Archive: "Todos os textos" h1 (with page number on page 2+), configured feed layout, and pagination.
+      Shared by archive.hbs (/textos/) and index.hbs (/page/2+). --}}
+<header class="archive-header">
+    <h1 class="archive-header__title">{{t "All articles"}}{{#match pagination.page ">" 1}} <span class="archive-header__page">{{t "· page {page}" page=pagination.page}}</span>{{/match}}</h1>
+</header>
+
+{{> "feed/post-feed" layout=@custom.feed_layout heading="h2"}}
+
+{{> "feed/pagination" pagination}}

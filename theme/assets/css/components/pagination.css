@@ -17,7 +17,7 @@
   min-width: 7.5rem;
   min-height: var(--touch-target);
   padding: var(--space-3) var(--space-6);
-  border: var(--rule);
+  border: var(--rule-control);
   font-family: var(--font-ui);
   font-size: var(--text-sm);
   font-weight: 500;
