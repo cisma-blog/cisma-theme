@@ -1,11 +1,21 @@
 {{!< default}}
 
-{{!-- Post template: editorial header, prose, secondary tags, author box, "Read also", and signup.
+{{!-- Post template: editorial header (with optional SSR #fonte-* credit), prose, secondary tags, author box,
+      ABNT citation control, "Read also", and signup.
       data-section-url is emitted only when primary_tag is one of the 5 sections (partials/section/if-section.hbs);
       header.js reads it to highlight the active section. data-translation marks posts with an internal #original-* tag
-      so post-parser.js hoists the source credit into the header. --}}
+      so post-parser.js hoists legacy source credits when no #fonte-* tag is present.
+      Internal #fediverse-* tags with description "@user@domain" emit SSR <meta name="fediverse:creator"> via head_meta.
+      data-cite-original emits pipe-delimited original authors; citation.js falls back to data-cite-authors as translator. --}}
 {{#post}}
-{{#if feature_image}}{{#contentFor "preload"}}<link rel="preload" as="image" imagesrcset="{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 1000w, {{img_url feature_image size="xl"}} 2000w" imagesizes="(max-width: 768px) 100vw, 68rem" fetchpriority="high" />{{/contentFor}}{{/if}}
+{{#match (tags visibility="internal" autolink="false") "~" "#fediverse-"}}
+{{#contentFor "head_meta"}}
+{{#foreach tags visibility="internal"}}
+    {{#match name "~^" "#fediverse-"}}{{#match description "~^" "@"}}{{#match description "~" "."}}<meta name="fediverse:creator" content="{{description}}" />{{/match}}{{/match}}{{/match}}
+{{/foreach}}
+{{/contentFor}}
+{{/match}}
+{{> "media/preload" sizes="(max-width: 768px) 100vw, 68rem"}}
 <article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#match (tags visibility="internal" autolink="false") "~" "#original-"}} data-translation{{/match}}>
     {{> "post/header"}}
 
@@ -43,7 +53,6 @@
             data-cite-site="{{@site.title}}"
             {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
                 data-cite-original="{{#foreach tags visibility="internal"}}{{#match name "~^" "#original-"}}{{#if description}}{{description}}|{{/if}}{{/match}}{{/foreach}}"
-                data-cite-translator="{{#foreach authors}}{{#unless @first}}; {{/unless}}{{name}}{{/foreach}}"
             {{/match}}
             data-cite-copied="{{t "Copied"}}"
             data-cite-error="{{t "Copy failed"}}">

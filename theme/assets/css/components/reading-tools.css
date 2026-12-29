@@ -10,6 +10,7 @@
 
 body:is(.post-template, .page-template) .reading-tools { display: block; }
 
+/* --- Toggle --- */
 .reading-tools__toggle {
   display: grid;
   place-items: center;
@@ -33,40 +34,19 @@ body:is(.post-template, .page-template) .reading-tools { display: block; }
 .reading-tools__toggle:focus-visible { outline-offset: 3px; }
 
 /* --- Reading Panel: editorial rule layout ---
-   Italic serif heading; each control sits in one row (label left, − value + pill right) separated
-   by hairlines; footer holds "Reset defaults" and Light/Dark switch. Enters rising and fading
-   (transform and opacity, matching Drawer); data-open and hidden are managed by js/modules/overlay.js. */
+   Shared overlay shell, surface, transitions, and reduced-motion live in components/controls.css;
+   data-open and hidden are managed by js/modules/overlay.js. */
 .reading-tools__panel {
   position: absolute;
   right: 0;
   bottom: calc(100% + var(--space-3));
-  z-index: var(--z-drawer);
   display: grid;
   gap: 0;
   width: min(20rem, calc(100vw - 2 * var(--space-4)));
   min-width: 0;
   max-height: calc(100svh - 6rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: var(--space-4) var(--space-4) var(--space-2);
-  border: var(--rule-control);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-bar);
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
-  opacity: 0;
   transform: translateY(var(--space-2));
-  transition: opacity var(--transition-exit), transform var(--transition-exit);
-}
-
-.reading-tools__panel[hidden] { display: none; }
-html[data-theme="dark"] .reading-tools__panel { background: var(--color-surface-soft); }
-
-.reading-tools__panel[data-open="true"] {
-  opacity: 1;
-  transform: none;
-  transition: opacity var(--transition-enter), transform var(--transition-enter);
 }
 
 .reading-tools__title {
@@ -79,6 +59,7 @@ html[data-theme="dark"] .reading-tools__panel { background: var(--color-surface-
   color: var(--color-text-main);
 }
 
+/* --- Controls --- */
 .reading-row,
 .reading-tools__foot {
   display: flex;
@@ -120,7 +101,7 @@ html[data-theme="dark"] .reading-tools__panel { background: var(--color-surface-
   font-size: var(--text-md);
 }
 
-.reading-pill__btn[aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.reading-pill__btn[aria-disabled="true"] { opacity: 0.45; cursor: default; } /* SC 1.4.3 exempts inactive controls */
 
 .reading-pill__value {
   min-width: 3.25rem;
@@ -156,11 +137,6 @@ html[data-theme="dark"] .reading-tools__panel { background: var(--color-surface-
 .reading-pill__btn:hover:not([aria-disabled="true"]),
 .reading-tools__reset:hover,
 .reading-tools__theme-btn:hover { color: var(--color-accent); }
-
-@media (prefers-reduced-motion: reduce) {
-  .reading-tools__panel,
-  .reading-tools__panel[data-open="true"] { transition: none; }
-}
 
 @media (max-width: 768px) {
   .reading-tools { right: var(--space-4); bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px)); }

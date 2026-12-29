@@ -91,3 +91,78 @@ test('date format locale key exists in all 3 locales with English override', () 
     assert.equal(pt[key], 'D [de] MMMM [de] YYYY');
     assert.equal(en[key], 'MMMM D, YYYY');
 });
+
+test('template DRY and Ghost runtime safety contracts hold', () => {
+    const ifSection = readFileSync(path.join(themeDir, 'partials/section/if-section.hbs'), 'utf8');
+    const ifSectionBody = ifSection.replace(/\{\{!--[\s\S]*?--\}\}/g, '');
+    assert.equal(/[\r\n]/.test(ifSectionBody), false, 'partials/section/if-section.hbs body must stay strictly newline-free');
+    assert.equal(/[\r\n]$/.test(ifSection), false, 'partials/section/if-section.hbs must not end with a newline');
+
+    const card = readFileSync(path.join(themeDir, 'partials/feed/card.hbs'), 'utf8');
+    assert.equal(card.includes('data-primary-tag'), false, 'unused data-primary-tag must not be emitted on cards');
+
+    const post = readFileSync(path.join(themeDir, 'post.hbs'), 'utf8');
+    assert.equal(post.includes('data-cite-translator'), false, 'duplicate data-cite-translator must not be emitted on posts');
+
+    const relatedFetch = readFileSync(path.join(themeDir, 'partials/post/related-fetch.hbs'), 'utf8');
+    assert.equal(/\{\{#\*inline/.test(relatedFetch), false, 'related-fetch.hbs must be a registered partial, not inline');
+
+    const relatedQuery = readFileSync(path.join(themeDir, 'partials/post/related-query.hbs'), 'utf8');
+    assert.equal(/\{\{#get\s+"posts"/.test(relatedQuery), false, 'related-query.hbs must delegate {{#get "posts"}} to post/related-fetch');
+});
+
+test('prefs-core.js theme-color hexes match variables.css tokens and default.hbs/error.hbs meta tags', () => {
+    const varsCss = readFileSync(path.join(themeDir, 'assets/css/base/variables.css'), 'utf8');
+    const rawNight = varsCss.match(/--raw-night:\s*(#[0-9a-f]{6})\b/i)?.[1]?.toLowerCase();
+    const rawPaper = varsCss.match(/--raw-paper:\s*(#[0-9a-f]{6})\b/i)?.[1]?.toLowerCase();
+    assert.ok(rawNight, 'missing --raw-night in base/variables.css');
+    assert.ok(rawPaper, 'missing --raw-paper in base/variables.css');
+
+    const prefsCore = readFileSync(path.join(themeDir, 'assets/js/modules/prefs-core.js'), 'utf8');
+    const match = prefsCore.match(/theme === 'dark'\s*\?\s*'(#[0-9a-f]{6})'\s*:\s*'(#[0-9a-f]{6})'/i);
+    assert.ok(match, 'missing theme-color ternary in prefs-core.js');
+    assert.equal(match[1].toLowerCase(), rawNight, 'prefs-core.js dark theme-color must match --raw-night');
+    assert.equal(match[2].toLowerCase(), rawPaper, 'prefs-core.js light theme-color must match --raw-paper');
+
+    for (const tpl of ['default.hbs', 'error.hbs']) {
+        const src = readFileSync(path.join(themeDir, tpl), 'utf8');
+        const meta = src.match(/<meta\s+name="theme-color"\s+content="(#[0-9a-f]{6})"\s*\/?>/i)?.[1]?.toLowerCase();
+        assert.equal(meta, rawPaper, `${tpl} theme-color meta must match --raw-paper`);
+    }
+});
+
+test('Fediverse Phase 1 discovery seams stay SSR-only, guarded, and preserve head ordering', () => {
+    const defaultHbs = readFileSync(path.join(themeDir, 'default.hbs'), 'utf8');
+    const iFontPreload = defaultHbs.indexOf('{{> "font-preload"}}');
+    const iHeadMeta = defaultHbs.indexOf('{{{block "head_meta"}}}');
+    const iPreload = defaultHbs.indexOf('{{{block "preload"}}}');
+    assert.ok(
+        iFontPreload > 0 && iFontPreload < iHeadMeta && iHeadMeta < iPreload,
+        `head_meta slot must sit between font-preload and preload block: font=${iFontPreload} headMeta=${iHeadMeta} preload=${iPreload}`,
+    );
+
+    for (const rel of ['partials/site/footer.hbs', 'partials/site/drawer.hbs', 'author.hbs']) {
+        const src = readFileSync(path.join(themeDir, rel), 'utf8');
+        assert.match(src, /social_url\s+type="mastodon"/, `${rel} must use {{social_url type="mastodon"}}`);
+        assert.match(src, /rel="me noopener"/, `${rel} must mark Mastodon links rel="me noopener"`);
+        assert.match(src, /"~\^"\s+"https:\/\/"/, `${rel} must guard Mastodon URLs with https://`);
+        assert.match(src, /\{\{t "Mastodon"\}\}/, `${rel} must use {{t "Mastodon"}}`);
+    }
+
+    const postHbs = readFileSync(path.join(themeDir, 'post.hbs'), 'utf8');
+    assert.match(postHbs, /\{\{#contentFor "head_meta"\}\}[\s\S]*<meta name="fediverse:creator" content="\{\{description\}\}" \/>[\s\S]*\{\{\/contentFor\}\}/);
+    assert.match(postHbs, /#fediverse-/);
+
+    const jsDir = path.join(themeDir, 'assets/js');
+    const checkNoFediverseJs = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) checkNoFediverseJs(full);
+            else if (entry.name.endsWith('.js')) {
+                const src = readFileSync(full, 'utf8');
+                assert.equal(/fediverse|mastodon/i.test(src), false, `${entry.name} must stay free of Fediverse client JS`);
+            }
+        }
+    };
+    checkNoFediverseJs(jsDir);
+});

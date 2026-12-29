@@ -10,6 +10,7 @@ const NAV_LINKS = '.hd__sections a, .drawer__nav a, .site-footer__nav a';
 let cachedLang = null;
 let dateFormat = null;
 
+// Cache formatter by html[lang] so refreshes reuse it while staying reactive to language changes
 function getDateFormat() {
     const lang = document.documentElement.lang || 'pt-BR';
     if (!dateFormat || lang !== cachedLang) {
@@ -27,6 +28,7 @@ let travel = 0;
 let queued = false;
 
 /* --- Progress --- */
+// Derive travel from live DOM geometry so responsive --mast-h/--bar-h changes stay exact
 function measure() {
     travel = sections.offsetTop - row.offsetHeight;
 }
@@ -38,6 +40,11 @@ function progress() {
 
 function update() {
     queued = false;
+    if (document.documentElement.dataset.header !== 'masthead') {
+        document.documentElement.style.removeProperty('--p');
+        if (meta) meta.setAttribute('aria-hidden', 'true');
+        return;
+    }
     const p = progress();
     document.documentElement.style.setProperty('--p', p.toFixed(4));
     // Hide faded masthead meta from assistive tech once opacity hits 0
@@ -48,7 +55,7 @@ function update() {
 }
 
 function schedule() {
-    if (queued) return;
+    if (queued || document.documentElement.dataset.header !== 'masthead') return;
     queued = true;
     requestAnimationFrame(update);
 }
@@ -59,6 +66,7 @@ function onResize() {
 }
 
 /* --- Active section & current link --- */
+// Reject cross-origin and hash URLs so external/Portal links are never marked current; normalize trailing slashes
 function sameOriginPath(href, baseUrl) {
     if (!href) return null;
     try {

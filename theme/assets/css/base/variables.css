@@ -3,7 +3,7 @@
   color-scheme: light;
   /* --- Raw palette (referenced only by semantic tokens below) --- */
   --raw-ink: #2c2420;
-  --raw-gray: #5e544e; /* AA contrast on paper */
+  --raw-gray: #5e544e; /* AA contrast on paper and warm paper */
   --raw-paper: #faf6f1;
   --raw-paper-warm: #f3ebe0;
   --raw-red: #c03a4a; /* brand red (#c43c4c), darkened minimally for AA on --raw-paper-warm */
@@ -14,7 +14,7 @@
   --raw-green: #2d6a4f;
   --raw-white: #ffffff;
   --raw-veil: rgb(0 0 0 / 35%);
-  /* dark theme */
+  /* --- Dark raw palette --- */
   --raw-night: #171311;
   --raw-night-soft: #221c19;
   --raw-night-border: #3b322c;
@@ -31,6 +31,7 @@
   --color-accent: var(--raw-red);               /* links, labels, buttons */
   --color-surface: var(--raw-paper);            /* background */
   --color-surface-soft: var(--raw-paper-warm);  /* footer, boxes */
+  --color-surface-elevated: var(--raw-paper);   /* floating panels and popovers */
   --color-text-main: var(--raw-ink);            /* text */
 
   /* Derived */
@@ -70,6 +71,7 @@
   --tracking-caps: 0.08em;   /* uppercase UI text: nav, buttons, authors */
   --tracking-label: 0.15em;  /* uppercase labels: section, footnotes, references */
   --tracking-ornament: 0.6em; /* divider "∗ ∗ ∗" */
+  --text-page-title: clamp(2.5rem, 7vw, 4.5rem);
 
   /* --- Spacing --- */
   --space-1: 0.25rem;
@@ -92,8 +94,8 @@
   --page-w: min(100% - 2 * var(--gutter), var(--page-max));
   /* Homepage Opening: 88% of viewport (6% side margins) up to 88rem, never narrower than site column */
   --opening-w: max(var(--page-w), min(88%, 88rem));
-  /* Minimum column widths for card grids. Container query thresholds in base/grids.css are derived
-     from these values: keep them in sync when updating here. */
+  /* Minimum column widths for card grids. Container query thresholds in components/post-feed.css
+     are derived from these values: keep them in sync when updating here. */
   --col-min: 18rem;        /* minimum column for fluid card grids */
   --col-min-narrow: 14rem; /* minimum column for narrow grids (four columns, Classic "Latest") */
   --col-min-list: 13rem;   /* minimum column for band side lists */
@@ -108,7 +110,7 @@
   --mast-h: 15rem;     /* Masthead height above sections row */
   --logo-h: 2.25rem;   /* compact bar logo height: >= 0.5rem vertical clearance */
   --logo-scale: 4.15;  /* Masthead logo scale factor */
-  --logo-footer-h: 2rem; /* footer logo height */
+  --logo-footer-h: 2rem; /* footer and error page logo height */
   --logo-drop: 2rem;   /* Masthead logo vertical offset */
   --travel: calc(var(--mast-h) - var(--bar-h)); /* scroll distance to compact bar */
   --header-height: calc(var(--bar-h) + var(--sections-h)); /* scroll-margin target (anchors, footnotes) */
@@ -117,7 +119,7 @@
   --z-raised: 1;   /* above sibling inside the same stacking context */
   --z-bar: 100;
   --z-progress: 120; /* above Header, below Drawer */
-  --z-drawer: 150; /* Drawer and scrim, above Header */
+  --z-drawer: 150; /* Drawer, scrim, Reading Panel, footnote popover, and skip link */
 
   /* --- Motion --- */
   --transition-fast: 0.15s ease;
@@ -125,13 +127,12 @@
   --transition-page: 0.25s ease-in-out;
   --transition-enter: 0.22s cubic-bezier(0.2, 0, 0, 1); /* decelerating entrance (Drawer) */
   --transition-exit: 0.18s cubic-bezier(0.4, 0, 1, 1);  /* accelerating exit, faster than entrance */
-  --text-page-title: clamp(2.5rem, 7vw, 4.5rem);
 }
 
-/* --- Text scale and line height ---
+/* --- Text scale, measure, and line height ---
    Defined on :root and re-applied on article header/content: outside articles the scales equal 1;
-   inside articles they follow the reader's Reading Panel (--font-scale and --space-scale set on
-   <html> by prefs.js) so the whole article scales together. */
+   inside articles they follow the reader's Reading Panel (--font-scale, --measure-scale,
+   --gutter-scale, and --space-scale set on <html> by prefs.js) so the article scales together. */
 :root { --text-scale: 1; --leading-scale: 1; }
 .article-header,
 .article-content { --text-scale: var(--font-scale, 1); --leading-scale: var(--space-scale, 1); }
@@ -188,10 +189,11 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --color-accent: var(--raw-red-light);
-  --ghost-accent-color: var(--color-accent);
+  --ghost-accent-color: var(--color-accent); /* dark-only: light mode inherits Admin's inline :root value so Koenig cards keep AA in dark mode */
   --color-accent-strong: var(--raw-red-pale);
   --color-surface: var(--raw-night);
   --color-surface-soft: var(--raw-night-soft);
+  --color-surface-elevated: var(--raw-night-soft);
   --color-text-main: var(--raw-paper-dim);
   --color-text-secondary: var(--raw-gray-light);
   --color-border: var(--raw-night-border);

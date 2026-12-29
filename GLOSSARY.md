@@ -21,7 +21,7 @@ The modal navigation overlay opened from the menu button, presenting **Sections*
 _Avoid_: Gaveta, sidebar, mobile menu
 
 **Reading Panel**:
-The non-modal floating overlay ("Aa") on reading pages that adjusts article font scale, margins, line spacing, and theme.
+The non-modal floating overlay ("Aa") on reading pages that adjusts article font scale, width, line spacing, and theme.
 _Avoid_: Popover, options panel, Aa menu
 
 **Opening**:
@@ -37,5 +37,5 @@ The chronological listing of all published posts at `/textos/` and on page 2+ of
 _Avoid_: Arquivo, all-posts
 
 **Translation**:
-A post carrying an internal `#original-*` tag whose description names the original author, attributing the Ghost author as translator and hoisting the source credit into the article header.
+A post carrying an internal `#original-*` tag whose description names the original author, attributing the Ghost author as translator and displaying the source credit in the article header (rendered server-side from an optional internal `#fonte-*` tag, with legacy client-side hoisting fallback).
 _Avoid_: Tradução, translated post

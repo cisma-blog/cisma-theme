@@ -1,7 +1,7 @@
 // Unit tests for ABNT NBR 6023 citation formatting (theme/assets/js/modules/citation.js).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatAbntCitation } from '../../theme/assets/js/modules/citation.js';
+import { formatAbntCitation, initCitation } from '../../theme/assets/js/modules/citation.js';
 
 const BASE = {
     title: 'Notas sobre a identidade',
@@ -139,4 +139,55 @@ test('omits translation credit when originalAuthor is empty or whitespace-only',
             `originalAuthor=${JSON.stringify(originalAuthor)}`,
         );
     }
+});
+
+test('rejects invalid calendar dates and accepts valid leap-day dates', () => {
+    for (const bad of ['2026-02-31', '2026-04-31', '2025-02-29']) {
+        const out = formatAbntCitation({ ...BASE, authors: 'Ana Lima', publishedIso: bad });
+        assert.equal(
+            out,
+            'LIMA, Ana. Notas sobre a identidade. Cisma. Disponível em: <https://cisma.blog/notas-sobre-a-identidade/>. Acesso em: 23 dez. 2026.',
+            `publishedIso=${bad}`,
+        );
+    }
+    const leap = formatAbntCitation({ ...BASE, authors: 'Ana Lima', publishedIso: '2024-02-29' });
+    assert.ok(leap.includes('Cisma, 29 fev. 2024.'), leap);
+});
+
+test('initCitation falls back to data-cite-authors when data-cite-translator is omitted on a translated post', async () => {
+    const handlers = {};
+    let copiedText = '';
+    const button = {
+        dataset: {},
+        addEventListener: (event, fn) => { handlers[event] = fn; },
+    };
+    const status = { dataset: {}, textContent: '' };
+    const doc = {
+        documentElement: { lang: 'pt-BR' },
+        defaultView: {
+            location: { href: BASE.url },
+            navigator: { clipboard: { writeText: async (text) => { copiedText = text; } } },
+        },
+    };
+    const container = {
+        dataset: {
+            citeTitle: BASE.title,
+            citeAuthors: 'Ana Lima',
+            citeDate: BASE.publishedIso,
+            citeUrl: BASE.url,
+            citeSite: BASE.publication,
+            citeOriginal: 'Autor Original|',
+            citeCopied: 'Copiado',
+            citeError: 'Erro',
+        },
+        ownerDocument: doc,
+        querySelector: (sel) => (sel === '[data-cite-copy]' ? button : sel === '[role="status"]' ? status : null),
+    };
+    const root = { querySelectorAll: () => [container] };
+
+    initCitation(root);
+    await handlers.click();
+
+    assert.match(copiedText, /^ORIGINAL, Autor\. Notas sobre a identidade\. Tradução de Ana Lima\. Cisma, 03 maio 2026\./);
+    assert.equal(status.textContent, 'Copiado');
 });

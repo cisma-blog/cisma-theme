@@ -31,7 +31,7 @@ function onControlClick(e) {
     render(store.step(step.dataset.step, Number(step.dataset.dir)));
 }
 
-/** Sync all preference controls with current saved preferences. */
+/** Sync all preference controls when the Reading Panel opens or preferences change outside it. */
 export function refreshPrefsUI() {
     if (!store) store = createPrefs();
     render(store.read());
@@ -46,10 +46,10 @@ export function initPrefsUI() {
         document.getElementById(id)?.addEventListener('click', onControlClick);
     }
 
+    // OS scheme changes only alter the active theme when Admin defaults to system and the reader has no explicit choice
     const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
     const onSchemeChange = () => render(store.sync());
-    if (mq?.addEventListener) mq.addEventListener('change', onSchemeChange);
-    else mq?.addListener?.(onSchemeChange);
+    mq?.addEventListener?.('change', onSchemeChange);
 
     render(store.read());
 }

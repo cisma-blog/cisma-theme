@@ -5,8 +5,9 @@
  *   [1]: definition (paragraph or item)  → .footnotes list at the end of the post
  *   ## Referências / Bibliografia / References → .references block after footnotes
  *
- * Also hoists translation source credits into the article header and appends the end mark
- * (the logo's "c" cut) to the final body paragraph of posts.
+ * Also hoists legacy translation source credits into the article header, appends the end mark
+ * (the logo's "c" cut) to the final body paragraph of posts, and makes tables and code blocks
+ * keyboard-scrollable.
  *
  * Known limit: a literal "[n]" outside a note is also linked if note n exists.
  */
@@ -37,12 +38,39 @@ function getMessages(doc = document) {
     return lang.startsWith('en') ? MESSAGES.en : MESSAGES.pt;
 }
 
-const headingText = (h) => h.textContent.trim().toLowerCase();
+/** Parse a leading "[n]: " or "[^n]: " footnote definition marker; returns { id, prefixLength } or null. */
+export function parseFootnoteDefinition(text) {
+    if (typeof text !== 'string') return null;
+    const match = text.match(DEFINITION);
+    return match ? { id: match[1], prefixLength: match[0].length } : null;
+}
 
+/** Return known footnote reference matches ([{ id, index, length }]) without mutating shared regex state. */
+export function findFootnoteRefs(text, knownIds) {
+    if (typeof text !== 'string' || !knownIds?.has) return [];
+    const refs = [];
+    for (const match of text.matchAll(REFERENCE)) {
+        const id = match[1];
+        if (!knownIds.has(id)) continue;
+        refs.push({ id, index: match.index, length: match[0].length });
+    }
+    return refs;
+}
+
+/** Classify a heading as 'notes', 'references', or null (case- and whitespace-insensitive). */
+export function classifyHeading(text) {
+    if (typeof text !== 'string') return null;
+    const normalized = text.trim().toLowerCase();
+    if (NOTES_HEADINGS.includes(normalized)) return 'notes';
+    if (REFERENCES_HEADINGS.includes(normalized)) return 'references';
+    return null;
+}
+
+/* --- Footnotes --- */
 /** Remove hand-typed "Notas"/"Notes" headings: the generated list renders its own <h2>. */
 function removeNotesHeadings(content) {
     content.querySelectorAll(':scope > h2, :scope > h3').forEach((h) => {
-        if (NOTES_HEADINGS.includes(headingText(h))) h.remove();
+        if (classifyHeading(h.textContent) === 'notes') h.remove();
     });
 }
 
@@ -78,15 +106,16 @@ function extractDefinitions(content) {
     const candidates = [...content.querySelectorAll('p, li')];
     for (const el of candidates) {
         if (!el.isConnected) continue;
+        // Loose Markdown lists wrap text inside <li><p>...</p></li>; process the parent <li> once
         if (el.tagName === 'P' && el.closest('li')) continue;
-        const match = el.textContent.match(DEFINITION);
-        if (!match) continue;
-        stripDefinitionPrefix(el, match[0].length);
+        const def = parseFootnoteDefinition(el.textContent);
+        if (!def) continue;
+        stripDefinitionPrefix(el, def.prefixLength);
         const parent = el.parentElement;
         if (el.textContent.trim()) {
             const frag = document.createDocumentFragment();
             frag.append(...el.childNodes);
-            notes.set(match[1], frag);
+            notes.set(def.id, frag);
         }
         el.remove();
         if (parent && (parent.tagName === 'UL' || parent.tagName === 'OL') && !parent.children.length) {
@@ -96,7 +125,8 @@ function extractDefinitions(content) {
     return notes;
 }
 
-/** Replace [n] markers only inside safe text nodes (never in attributes, <code>, <script>, or <a>). */
+/** Replace [n] markers only inside safe text nodes outside SKIP_REF_ANCESTORS
+ *  (links, code/pre, scripts/styles, form/SVG/noscript, existing notes/references, and linked refs). */
 function linkReferences(content, notes, messages) {
     if (!notes.size) return;
     const seen = new Map();
@@ -104,37 +134,31 @@ function linkReferences(content, notes, messages) {
     const textNodes = [];
     for (let node; (node = walker.nextNode()); ) {
         if (node.parentElement?.closest(SKIP_REF_ANCESTORS)) continue;
-        if (REFERENCE.test(node.nodeValue)) textNodes.push(node);
-        REFERENCE.lastIndex = 0;
+        const refs = findFootnoteRefs(node.nodeValue, notes);
+        if (refs.length) textNodes.push({ node, refs });
     }
-    for (const node of textNodes) {
+    for (const { node, refs } of textNodes) {
         const text = node.nodeValue;
         const frag = document.createDocumentFragment();
         let last = 0;
-        let changed = false;
-        for (const match of text.matchAll(REFERENCE)) {
-            const id = match[1];
-            if (!notes.has(id)) continue;
-            changed = true;
-            if (match.index > last) frag.append(text.slice(last, match.index));
-            const count = (seen.get(id) ?? 0) + 1;
-            seen.set(id, count);
+        for (const ref of refs) {
+            if (ref.index > last) frag.append(text.slice(last, ref.index));
+            const count = (seen.get(ref.id) ?? 0) + 1;
+            seen.set(ref.id, count);
             const sup = document.createElement('sup');
             sup.className = 'footnote-ref';
             const a = document.createElement('a');
-            a.href = `#fn-${id}`;
-            a.id = count === 1 ? `ref-${id}` : `ref-${id}-${count}`;
-            a.dataset.footnoteId = id;
-            a.setAttribute('aria-label', messages.noteLabel(id));
-            a.textContent = id;
+            a.href = `#fn-${ref.id}`;
+            a.id = count === 1 ? `ref-${ref.id}` : `ref-${ref.id}-${count}`;
+            a.dataset.footnoteId = ref.id;
+            a.setAttribute('aria-label', messages.noteLabel(ref.id));
+            a.textContent = ref.id;
             sup.append(a);
             frag.append(sup);
-            last = match.index + match[0].length;
+            last = ref.index + ref.length;
         }
-        if (changed) {
-            if (last < text.length) frag.append(text.slice(last));
-            node.replaceWith(frag);
-        }
+        if (last < text.length) frag.append(text.slice(last));
+        node.replaceWith(frag);
     }
 }
 
@@ -148,7 +172,7 @@ function createNotesHeading(messages) {
 function renderFootnotes(content, notes, messages) {
     const ids = [...notes.keys()].sort((a, b) => Number(a) - Number(b));
     if (!ids.length) {
-        // Native Ghost footnotes: ensure a semantic <h2> heading and data-footnote-id hooks
+        // Native Ghost footnotes omit an <h2> (CSS ::before covers no-JS fallback) and data-footnote-id hooks
         content.querySelectorAll('.footnotes').forEach((section) => {
             if (!section.querySelector('.footnotes__title, h2, h3')) {
                 section.prepend(createNotesHeading(messages));
@@ -183,10 +207,11 @@ function renderFootnotes(content, notes, messages) {
     content.append(wrapper);
 }
 
+/* --- References --- */
 /** Group the last top-level references heading and its following items into a trailing .references block. */
 function groupReferences(content) {
     const heading = [...content.querySelectorAll(':scope > h2, :scope > h3')].reverse()
-        .find((h) => REFERENCES_HEADINGS.includes(headingText(h)));
+        .find((h) => classifyHeading(h.textContent) === 'references');
     if (!heading) return;
     const stopTags = heading.tagName === 'H2' ? ['H2', 'HR'] : ['H2', 'H3', 'HR'];
     const block = document.createElement('div');
@@ -204,7 +229,7 @@ function groupReferences(content) {
 }
 
 /* --- Translation source credit ---
-   Translations end with a divider and a short credit paragraph ("Publicado em … no dia …").
+   Legacy translations without #fonte-* end with a divider and a short credit paragraph ("Published in ... on ...").
    Editorial layout places this credit under the byline rather than at the end of the text,
    so it moves to the header and removes the divider. Known limit: without JS, it stays at the end. */
 const SOURCE_MAX_CHARS = 280;
@@ -234,11 +259,12 @@ function moveSourceCredit(content) {
     else header.append(source);
 }
 
+/* --- End mark --- */
 const END_MARK_GLYPH = '∗';
 
 /**
  * End mark: decorative, placed after the last body paragraph (before footnotes and references).
- * Idempotent: Swup may invoke initPage again on the same content.
+ * Belt-and-suspenders guard in case addEndMark is called outside initPostParser's dataset.cismaParsed check.
  */
 function addEndMark(container) {
     if (!container || container.querySelector('.end-mark')) return;
@@ -258,6 +284,7 @@ function addEndMark(container) {
     last.appendChild(mark);
 }
 
+/* --- Table & code accessibility --- */
 /** Wrap content tables in a keyboard-scrollable region while keeping table display semantics. */
 function wrapTables(content, messages) {
     content.querySelectorAll('table').forEach((table) => {
@@ -280,6 +307,17 @@ function enhanceCodeBlocks(content) {
     });
 }
 
+/* --- Pipeline --- */
+/**
+ * Ordering invariant:
+ * 1. removeNotesHeadings clears author-typed headings before generated footnotes emit their own <h2>.
+ * 2. extractDefinitions runs before linkReferences so [n] links only to known note IDs.
+ * 3. moveSourceCredit runs before renderFootnotes/groupReferences/addEndMark so it sees trailing
+ *    <hr> + <p> credit nodes before generated blocks are appended.
+ * 4. renderFootnotes precedes groupReferences so .references always lands after .footnotes.
+ * 5. wrapTables/enhanceCodeBlocks run after DOM moves so final content elements are wrapped.
+ * 6. addEndMark runs last on posts only, after definitions and source credit are stripped.
+ */
 export function initPostParser(root = document) {
     const content = root.querySelector('.gh-content');
     if (!content || content.dataset.cismaParsed) return; // idempotent (Swup)
@@ -291,7 +329,7 @@ export function initPostParser(root = document) {
     removeNotesHeadings(content);
     const notes = extractDefinitions(content);
     linkReferences(content, notes, messages);
-    moveSourceCredit(content); // before groupReferences and end mark
+    moveSourceCredit(content);
     renderFootnotes(content, notes, messages);
     groupReferences(content);
     wrapTables(content, messages);

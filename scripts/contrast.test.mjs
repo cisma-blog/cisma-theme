@@ -55,8 +55,10 @@ test('check reports failing text and UI control pairs', () => {
     assert.ok(UI_PAIRS.some(([fg, bg]) => fg === 'color-border-control' && bg === 'color-surface'));
 });
 
-test('parseCliOverrides accepts valid --accent=#hex and rejects malformed flags', () => {
+test('parseCliOverrides accepts valid --accent=#hex and rejects malformed or unknown flags', () => {
     assert.deepEqual(parseCliOverrides(['--accent=#864343']), { 'color-accent': '#864343' });
     assert.throws(() => parseCliOverrides(['--accent=864343']), /invalid CLI argument/);
     assert.throws(() => parseCliOverrides(['--foo']), /invalid CLI argument/);
+    assert.throws(() => parseCliOverrides(['--color-accent=#864343']), /unknown color token/i);
+    assert.throws(() => parseCliOverrides(['--nonexistent=#111111']), /unknown color token/i);
 });

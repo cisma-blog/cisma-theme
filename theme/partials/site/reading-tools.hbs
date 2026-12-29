@@ -1,33 +1,22 @@
 {{!-- Floating "Aa" Reading Panel (shown on posts and pages): adjusts font scale, width, line spacing,
       reset to defaults, and Light/Dark theme (synced with Drawer by prefs-ui). Lives outside #swup. --}}
+{{#*inline "reading_row"}}
+        <div class="reading-row" role="group" aria-labelledby="{{id}}">
+            <span class="reading-row__label" id="{{id}}">{{label}}</span>
+            <div class="reading-pill">
+                <button class="reading-pill__btn" type="button" data-step="{{step}}" data-dir="-1" aria-label="{{dec}}">−</button>
+                <output class="reading-pill__value" data-step-value="{{step}}" aria-live="polite"></output>
+                <button class="reading-pill__btn" type="button" data-step="{{step}}" data-dir="1" aria-label="{{inc}}">+</button>
+            </div>
+        </div>
+{{/inline}}
 <div class="reading-tools">
     <button class="reading-tools__toggle" id="reading-toggle" type="button" aria-label="{{t "Reading settings"}}" aria-expanded="false" aria-controls="reading-panel">Aa</button>
     <div class="reading-tools__panel" id="reading-panel" role="dialog" aria-labelledby="reading-title" hidden>
         <h2 class="reading-tools__title" id="reading-title">{{t "Reading"}}</h2>
-        <div class="reading-row" role="group" aria-labelledby="reading-size-label">
-            <span class="reading-row__label" id="reading-size-label">{{t "Text size"}}</span>
-            <div class="reading-pill">
-                <button class="reading-pill__btn" type="button" data-step="scale" data-dir="-1" aria-label="{{t "Decrease text size"}}">−</button>
-                <output class="reading-pill__value" data-step-value="scale" aria-live="polite"></output>
-                <button class="reading-pill__btn" type="button" data-step="scale" data-dir="1" aria-label="{{t "Increase text size"}}">+</button>
-            </div>
-        </div>
-        <div class="reading-row" role="group" aria-labelledby="reading-width-label">
-            <span class="reading-row__label" id="reading-width-label">{{t "Width"}}</span>
-            <div class="reading-pill">
-                <button class="reading-pill__btn" type="button" data-step="width" data-dir="-1" aria-label="{{t "Decrease width"}}">−</button>
-                <output class="reading-pill__value" data-step-value="width" aria-live="polite"></output>
-                <button class="reading-pill__btn" type="button" data-step="width" data-dir="1" aria-label="{{t "Increase width"}}">+</button>
-            </div>
-        </div>
-        <div class="reading-row" role="group" aria-labelledby="reading-spacing-label">
-            <span class="reading-row__label" id="reading-spacing-label">{{t "Line spacing"}}</span>
-            <div class="reading-pill">
-                <button class="reading-pill__btn" type="button" data-step="spacing" data-dir="-1" aria-label="{{t "Decrease line spacing"}}">−</button>
-                <output class="reading-pill__value" data-step-value="spacing" aria-live="polite"></output>
-                <button class="reading-pill__btn" type="button" data-step="spacing" data-dir="1" aria-label="{{t "Increase line spacing"}}">+</button>
-            </div>
-        </div>
+        {{> reading_row id="reading-size-label" label=(t "Text size") step="scale" dec=(t "Decrease text size") inc=(t "Increase text size")}}
+        {{> reading_row id="reading-width-label" label=(t "Width") step="width" dec=(t "Decrease width") inc=(t "Increase width")}}
+        {{> reading_row id="reading-spacing-label" label=(t "Line spacing") step="spacing" dec=(t "Decrease line spacing") inc=(t "Increase line spacing")}}
         <div class="reading-tools__foot">
             <button class="reading-tools__reset" type="button" data-prefs-reset>{{t "Reset defaults"}}</button>
             <div class="reading-tools__theme" role="group" aria-label="{{t "Theme"}}">

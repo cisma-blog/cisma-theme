@@ -1,7 +1,7 @@
 {{!-- Post card. Params: variant (lead | image | list | title), modifier (optional card--{modifier}),
       sizes (responsive image sizes), heading (title tag, default h3), eager (above-the-fold priority),
-      and dek (excerpt for non-lead cards). --}}
-<article class="card card--{{variant}}{{#if modifier}} card--{{modifier}}{{/if}} {{post_class}}" data-primary-tag="{{primary_tag.slug}}">
+      and dek (shows trimmed excerpt on non-lead cards; lead cards render custom_excerpt only). --}}
+<article class="card card--{{variant}}{{#if modifier}} card--{{modifier}}{{/if}} {{post_class}}">
     {{#if feature_image}}{{#match variant "!=" "title"}}
     <div class="card__media">
         <a href="{{url}}" tabindex="-1" aria-hidden="true">

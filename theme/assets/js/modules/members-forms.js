@@ -13,7 +13,7 @@ const STATES = ['loading', 'success', 'error'];
 const EXTRA_FIELDS = 'input[data-members-label], input[type=hidden][data-members-newsletter], '
     + 'input[type=checkbox][data-members-newsletter]:checked, input[type=radio][data-members-newsletter]:checked';
 
-/** Sync aria-busy on the form/button and populate live regions only on state transitions. */
+/** Toggle aria-busy on the form and its submit button during in-flight requests. */
 function setAriaBusy(form, busy) {
     const submitBtn = form.querySelector('button[type="submit"]');
     if (busy) {
@@ -29,6 +29,7 @@ function clearNode(el) {
     if (el && el.childNodes.length) el.textContent = '';
 }
 
+/** Sync aria-busy on the form/button and populate live regions only on state transitions. */
 function syncFormState(form, state, { initial = false } = {}) {
     const isLoading = form.classList.contains('loading');
     const isSuccess = form.classList.contains('success');
@@ -73,6 +74,7 @@ function observeFormState(form) {
     const successEl = form.querySelector('.message-success');
     const errorWrap = form.querySelector('.message-error');
     const errorEl = form.querySelector('[data-members-error]') || errorWrap;
+    // Clone initial feedback markup/text so live regions stay empty while idle and re-announce on transition
     const state = {
         savedSuccess: successEl ? [...successEl.childNodes].map((n) => n.cloneNode(true)) : [],
         savedError: errorEl ? errorEl.textContent.trim() : '',
@@ -115,12 +117,21 @@ function mirror(proxy, source, restore) {
     watching = {
         observer,
         proxy,
+        // Stop mirroring into an outgoing #swup form without cancelling proxy restore() for the in-flight request
         detach: () => { activeSource = null; },
         finish: () => {
             observer.disconnect();
             restore();
         },
     };
+}
+
+function appendHidden(extras, attr, value) {
+    const copy = document.createElement('input');
+    copy.type = 'hidden';
+    copy.value = value;
+    copy.setAttribute(attr, '');
+    extras.append(copy);
 }
 
 /** Submit through the footer form using the source form's email, name, type, and extra fields. */
@@ -130,15 +141,18 @@ function relay(source, proxy) {
 
     const email = proxy.querySelector('input[data-members-email]');
     if (!email) return;
+    const proxyErr = proxy.querySelector('[data-members-error]');
     const previous = {
         email: email.value,
         type: proxy.dataset.membersForm,
         redirect: proxy.dataset.membersAutoredirect,
         noValidate: proxy.noValidate,
         states: STATES.filter((c) => proxy.classList.contains(c)),
+        errorText: proxyErr ? proxyErr.textContent : '',
     };
-    // Clear previous footer state before mirroring starts
+    // Clear previous footer state and error text before mirroring starts
     proxy.classList.remove('success', 'error');
+    if (proxyErr) proxyErr.textContent = '';
     email.value = source.querySelector('input[data-members-email]')?.value ?? '';
 
     // Portal reads name, type, labels, and newsletters synchronously on submit, so borrowed fields
@@ -146,20 +160,10 @@ function relay(source, proxy) {
     const extras = document.createElement('div');
     extras.hidden = true;
     const name = source.querySelector('input[data-members-name]');
-    if (name) {
-        const copy = document.createElement('input');
-        copy.type = 'hidden';
-        copy.value = name.value;
-        copy.setAttribute('data-members-name', '');
-        extras.append(copy);
-    }
+    if (name) appendHidden(extras, 'data-members-name', name.value);
     source.querySelectorAll(EXTRA_FIELDS).forEach((input) => {
-        const copy = document.createElement('input');
-        copy.type = 'hidden';
-        copy.value = input.value;
-        if (input.hasAttribute('data-members-label')) copy.setAttribute('data-members-label', '');
-        else copy.setAttribute('data-members-newsletter', '');
-        extras.append(copy);
+        const attr = input.hasAttribute('data-members-label') ? 'data-members-label' : 'data-members-newsletter';
+        appendHidden(extras, attr, input.value);
     });
     proxy.dataset.membersForm = source.dataset.membersForm || 'subscribe';
     if (source.dataset.membersAutoredirect) proxy.dataset.membersAutoredirect = source.dataset.membersAutoredirect;
@@ -171,8 +175,8 @@ function relay(source, proxy) {
         proxy.classList.remove('loading', 'success', 'error');
         previous.states.forEach((c) => proxy.classList.add(c));
         email.value = previous.email;
+        if (proxyErr) proxyErr.textContent = previous.errorText;
     });
-    source.dataset.relayed = '';
     try {
         if (typeof proxy.requestSubmit === 'function') proxy.requestSubmit();
         else proxy.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
@@ -180,7 +184,6 @@ function relay(source, proxy) {
         stopWatching();
         throw err;
     } finally {
-        delete source.dataset.relayed;
         extras.remove();
         proxy.noValidate = previous.noValidate;
         proxy.dataset.membersForm = previous.type;
@@ -241,6 +244,8 @@ export function initMembersForms() {
             }
         }).observe(swup, { childList: true });
     }
+    // Capture runs before Portal's listener so duplicate submits are blocked and #swup forms relay first;
+    // bubble catches submissions left unhandled when Portal is blocked or offline so emails never leak via GET.
     document.addEventListener('submit', onSubmit, true);
     document.addEventListener('submit', onUnhandledSubmit);
 }

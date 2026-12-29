@@ -21,10 +21,14 @@ const PRELOAD = [
 
 // Build stamp parsed by sibling CLI `cisma theme check` (frozen runtime contract).
 function buildStamp(rootDir) {
-    const isCI = Boolean(process.env.CI);
+    const ci = process.env.CI?.trim().toLowerCase();
+    const isCI = Boolean(ci && ci !== 'false' && ci !== '0');
     const git = (...a) => execFileSync('git', a, { cwd: rootDir, encoding: 'utf8' }).trim();
     const envSha = process.env.GITHUB_SHA?.trim();
-    let sha = envSha && SHA_RE.test(envSha) ? envSha : '';
+    if (envSha && !SHA_RE.test(envSha)) {
+        throw new Error('Invalid GITHUB_SHA: expected a 7-40 character hex commit SHA.');
+    }
+    let sha = envSha || '';
     if (!sha) {
         try {
             const head = git('rev-parse', 'HEAD');

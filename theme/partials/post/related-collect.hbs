@@ -1,5 +1,6 @@
 {{!-- Fills up to 3 unique slots (c1, c2, c3) for the "Read also" cascade, excluding chosen IDs.
-      Stops early once c3 is filled or next is empty, delegating markup to post/related-render.hbs. --}}
+      Stops early once c3 is filled or next is empty, delegating markup to post/related-render.hbs.
+      Params: hits, next, sec, section_slug, exclude, post_date, c1, c2. --}}
 {{#if c2}}
     {{#if hits.[0]}}
         {{> "post/related-render" c1=c1 c2=c2 c3=hits.[0]}}

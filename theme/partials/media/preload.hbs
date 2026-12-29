@@ -1,0 +1,4 @@
+{{!-- LCP image preload slot for default.hbs {{{block "preload"}}}.
+      Uses feature_image from the current post/page context.
+      Params: sizes (matching rendered img sizes), include_small (true adds 300w size="s"). --}}
+{{#if feature_image}}{{#contentFor "preload"}}<link rel="preload" as="image" imagesrcset="{{#if include_small}}{{img_url feature_image size="s"}} 300w, {{/if}}{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 1000w, {{img_url feature_image size="xl"}} 2000w" imagesizes="{{sizes}}" fetchpriority="high" />{{/contentFor}}{{/if}}

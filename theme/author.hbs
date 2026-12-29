@@ -4,7 +4,7 @@
 {{#author}}
 <header class="author-hero">
     <div class="author-hero__avatar">
-        {{> "post/author-avatar" initials_class="author-hero__initials" size="160" sizes="10rem" eager=true}}
+        {{> "post/author-avatar" initials_class="author-hero__initials" size="160" sizes="10rem"}}
     </div>
     <div class="author-hero__body">
         <p class="author-label">{{t "Author"}}{{#if ../pagination.pages}} · {{t "Page {page} of {pages}" page=../pagination.page pages=../pagination.pages}}{{/if}}</p>
@@ -18,6 +18,7 @@
             {{#if website}}{{#match website "~^" "https://"}}<a href="{{website}}" rel="noopener noreferrer">{{t "Website"}}</a>{{else match website "~^" "http://"}}<a href="{{website}}" rel="noopener noreferrer">{{t "Website"}}</a>{{/match}}{{/if}}
             {{#if twitter}}<a href="{{social_url type="twitter"}}" rel="noopener noreferrer" aria-label="X (Twitter)">X</a>{{/if}}
             {{#if facebook}}<a href="{{social_url type="facebook"}}" rel="noopener noreferrer">Facebook</a>{{/if}}
+            {{#if mastodon}}{{#match mastodon "~^" "https://"}}<a href="{{mastodon}}" rel="me noopener">{{t "Mastodon"}}</a>{{else match mastodon "~" ":"}}{{else match mastodon "~^" "//"}}{{else match (social_url type="mastodon") "~^" "https://"}}<a href="{{social_url type="mastodon"}}" rel="me noopener">{{t "Mastodon"}}</a>{{/match}}{{/if}}
         </p>
     </div>
 </header>

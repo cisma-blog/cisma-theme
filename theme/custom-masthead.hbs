@@ -1,17 +1,17 @@
 {{!< default}}
 {{#contentFor "header_mode"}}masthead{{/contentFor}}
-{{!-- Selectable Ghost page template for institutional pages that open with the Masthead. --}}
+{{!-- Selectable Ghost template opening with the Masthead; guards both Page and Post contexts since Ghost 6 lists root custom-*.hbs in both pickers. --}}
 
-{{#page}}
-    <article class="article {{post_class}}">
-        {{#if @page.show_title_and_feature_image}}
+{{#is "page"}}
+    {{#page}}{{> "page/body"}}{{/page}}
+{{else}}
+    {{#post}}
+        <article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#match (tags visibility="internal" autolink="false") "~" "#original-"}} data-translation{{/match}}>
             {{> "post/header"}}
-        {{else}}
-            <h1 class="visually-hidden">{{title}}</h1>
-        {{/if}}
 
-        <div class="article-content gh-content">
-            {{content}}
-        </div>
-    </article>
-{{/page}}
+            <div class="article-content gh-content{{#if @custom.drop_cap}} has-dropcap{{/if}}">
+                {{content}}
+            </div>
+        </article>
+    {{/post}}
+{{/is}}

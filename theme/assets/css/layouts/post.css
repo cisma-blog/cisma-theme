@@ -1,5 +1,5 @@
-/* Post and page: reading column, editorial header, hero image, and prose.
-   Post footer (tags, author, "Read also", signup): components/article-extras.css and author-bio.css */
+/* Post and page: reading column, header (#fonte-* credit), hero, prose, quotes/hr, footer, and signup.
+   Post extras (tags, .article-cite, "Read also") and author bios: components/article-extras.css, author-bio.css */
 
 /* Reader-adjustable width (Reading Panel): column width and minimum side gutter.
    At scale 1 (default), total column width including padding equals --content-width. */
@@ -55,7 +55,8 @@
 .article-source a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .article-source a:hover { color: var(--color-accent); }
 
-/* --- Hero image: wider than reading column (up to --hero-width), 3:2, credit bottom-right --- */
+/* --- Hero image: wider than reading column (up to --hero-width), 3:2, credit bottom-right ---
+   cqi resolves against .site-wrapper (container-type: inline-size in base/layout.css). */
 .article-hero { margin: 0 calc(50% - min(50cqi - var(--gutter), var(--hero-width) / 2)) var(--space-12); }
 
 .article-hero img {
@@ -123,11 +124,7 @@
 
 .article-content > h4 {
   margin: var(--space-6) 0 var(--space-3);
-  font-family: var(--font-ui);
   font-size: var(--text-sm);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
   line-height: var(--line-height-snug);
 }
 
@@ -178,20 +175,59 @@
   text-align: left;
 }
 
-.article-content th {
-  border-bottom: var(--rule-strong);
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-}
+.article-content th { border-bottom: var(--rule-strong); }
 
 .article-content iframe { max-width: 100%; }
 
 /* Heading anchors clear the fixed header bar */
 .article-content :is(h2, h3, h4) { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
 
+/* --- Quotes & divider --- */
+.article-content blockquote:not(.kg-blockquote-alt) {
+  margin: var(--space-8) 0;
+  padding-left: var(--space-6);
+  border-left: var(--rule-accent);
+  font-size: var(--text-md);
+  font-style: italic;
+  color: var(--color-text-secondary);
+}
+
+/* Pullquote: Caslon, centered between hairline rules */
+.article-content .kg-blockquote-alt {
+  margin: var(--space-12) 0;
+  padding: var(--space-6) 0;
+  border-top: var(--rule);
+  border-bottom: var(--rule);
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-style: normal;
+  line-height: var(--line-height-tight);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-text-main);
+}
+
+/* Editor divider: "∗ ∗ ∗" */
+.article-content hr {
+  height: auto;
+  overflow: visible;
+  margin: var(--space-12) 0;
+  border: 0;
+  text-align: center;
+}
+
+.article-content hr::before {
+  content: "∗ ∗ ∗"; /* Safari < 17.4 and Firefox < 128 ignore the alt-text line below */
+  content: "∗ ∗ ∗" / ""; /* decorative: hidden from screen readers */
+  /* Left padding balances trailing letter-spacing after the last ∗ */
+  padding-left: var(--tracking-ornament);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  letter-spacing: var(--tracking-ornament);
+  color: var(--color-accent);
+}
+
+/* --- Drop cap & end mark --- */
 /* Drop cap (Admin drop_cap setting): sized in em so it scales with the reader's text size */
 .has-dropcap > p:first-of-type { display: flow-root; }
 
@@ -219,6 +255,27 @@
   fill: var(--color-accent);
 }
 
+/* --- Post footer & signup --- */
+/* Hairline rule separates prose and notes from tags, author, and citation control */
+.article-footer {
+  margin-top: var(--space-12);
+  padding-top: var(--space-6);
+  border-top: var(--rule);
+}
+
+/* Signup box framed by strong rules within the reading column */
+.article-signup {
+  max-width: var(--content-width);
+  margin: var(--space-16) auto var(--space-4);
+}
+
+.article-signup .newsletter-box {
+  padding: var(--space-12) 0;
+  border-top: var(--rule-strong);
+  border-bottom: var(--rule-strong);
+}
+
+/* --- Responsive --- */
 @media (max-width: 768px) {
   /* Narrow column: justification creates awkward word rivers on mobile */
   .article-content p { text-align: start; }

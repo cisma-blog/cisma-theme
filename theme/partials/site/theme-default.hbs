@@ -1,0 +1,1 @@
+{{!-- Maps @custom.initial_theme to data-theme-default (light | dark | system); zero {{#get}} calls so standalone error.hbs stays DB-safe. --}}{{~#if @custom.initial_theme}}{{#match @custom.initial_theme "=" "Dark"}}dark{{else match @custom.initial_theme "=" "System"}}system{{else}}light{{/match}}{{else}}light{{/if~}}

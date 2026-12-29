@@ -1,4 +1,4 @@
-/* Post grids and lists (home, tag, author). Layout chosen in Admin: partials/feed/post-feed.hbs */
+/* Post grids and lists (tag, author, archive). Layout chosen in Admin: partials/feed/post-feed.hbs */
 
 /* --- Grids: column count follows list width ---
    Container is the .post-feed wrapper (partials/feed/post-feed.hbs). One column up to 38rem; then two;

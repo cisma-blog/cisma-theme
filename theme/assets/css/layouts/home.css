@@ -1,10 +1,18 @@
 /* Homepage: Opening (lead + "Latest") and Archive link; Archive headers live on /textos/ and /page/2+.
    Section bands live in components/band.css. */
 /* --- Opening: shared by both modes ---
-   Size container (cqi scales with Opening width), bottom spacing, large Caslon h1, and "Latest".
-   Admin opening layout selects .home-top--fullscreen or .home-top--classic. */
+   Homepage <main> spans full container width (100% excludes scrollbars, unlike 100vw) so sections
+   choose their own centered width: Opening uses --opening-w; "Latest", Bands, and "All articles"
+   use --page-w. Admin opening layout selects .home-top--fullscreen or .home-top--classic. */
+.main-content:has(> .home-top) {
+  max-width: none;
+  padding-inline: 0;
+}
+
 .home-top {
   container-type: inline-size;
+  width: var(--opening-w);
+  margin-inline: auto;
   padding-bottom: var(--space-12); /* matches band padding (--band-pad in components/band.css) */
 }
 
@@ -14,6 +22,16 @@
   line-height: var(--line-height-display);
   letter-spacing: var(--tracking-tight);
   text-wrap: balance;
+}
+
+/* Viewport-budgeted leads (homepage Opening and lead-list Band) clamp deck to 2 lines on desktop */
+:is(.home-top, .band--lead-list) .card--lead .card__dek {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-home-dek);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 /* Tight media spacing matching the --lead-c height budget */
@@ -161,8 +179,10 @@
   object-position: center;
 }
 
+/* --- Archive link --- */
 .home-archive {
-  margin-block: 0; /* width and centering: base/layout.css */
+  width: var(--page-w);
+  margin: 0 auto;
   padding-top: var(--space-12);
   border-top: var(--rule);
   text-align: center;
@@ -177,6 +197,7 @@
 
 .home-archive__link:hover { color: var(--color-accent-strong); text-decoration: underline; }
 
+/* --- Responsive --- */
 /* Tablet: avoid cramped 4 columns (~161px) between 769px and 960px */
 @media (max-width: 960px) and (min-width: 769px) {
   .home-top--fullscreen .home-recent {
@@ -231,4 +252,9 @@
   }
 
   .home-top .home-recent .card + .card::before { content: none; }
+
+  :is(.home-top, .band--lead-list) .card--lead .card__dek {
+    display: block;
+    -webkit-line-clamp: none;
+  }
 }

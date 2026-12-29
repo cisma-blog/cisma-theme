@@ -28,6 +28,7 @@ function getDefaultMessages(doc = document) {
     return lang.startsWith('en') ? DEFAULT_MESSAGES.en : DEFAULT_MESSAGES.pt;
 }
 
+// Split only on "|" or ";" — never commas, which appear in "Last, First" names and organization titles.
 function splitAuthors(value) {
     if (Array.isArray(value)) {
         return value.map((v) => String(v ?? '').trim()).filter(Boolean);
@@ -45,6 +46,7 @@ function formatAuthorName(name) {
     if (parts.length === 1) return parts[0].toLocaleUpperCase('pt-BR');
 
     const lastLower = parts[parts.length - 1].toLocaleLowerCase('pt-BR');
+    // Require 3+ parts so two-word names (e.g. given name + suffix) do not consume the whole name as a surname
     const surnameCount = parts.length >= 3 && NAME_SUFFIXES.has(lastLower) ? 2 : 1;
     const surname = parts.slice(-surnameCount).join(' ').toLocaleUpperCase('pt-BR');
     const given = parts.slice(0, -surnameCount).join(' ');
@@ -63,6 +65,7 @@ function formatDateParts(day, monthIndex, year) {
     return `${dd} ${PT_MONTHS[monthIndex]} ${year}`;
 }
 
+// Parse YYYY-MM-DD in UTC with calendar round-trip validation to avoid timezone shifts and overflow dates (e.g. Feb 31).
 function formatAbntDate(input, { useLocalFallback = false } = {}) {
     if (input == null || input === '') {
         if (!useLocalFallback) return '';
@@ -78,6 +81,9 @@ function formatAbntDate(input, { useLocalFallback = false } = {}) {
             const month = Number(dateOnly[2]) - 1;
             const day = Number(dateOnly[3]);
             if (month < 0 || month > 11 || day < 1 || day > 31) return '';
+            const check = new Date(Date.UTC(0, 0, 1));
+            check.setUTCFullYear(year, month, day);
+            if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month || check.getUTCDate() !== day) return '';
             return formatDateParts(day, month, year);
         }
         const parsed = new Date(trimmed);
@@ -161,6 +167,7 @@ function copyWithTextareaFallback(doc, text, restoreFocusTo) {
     } catch {
         ok = false;
     } finally {
+        // Restore focus even when execCommand throws or returns false because textarea.select() steals it
         textarea.remove();
         restoreFocusTo?.focus?.({ preventScroll: true });
     }
@@ -188,11 +195,13 @@ export function initCitation(root = document) {
         const status = container.querySelector('[role="status"]');
         if (!button || button.dataset.cismaCiteBound) continue;
         button.dataset.cismaCiteBound = '1';
+        let statusRaf = 0;
 
         button.addEventListener('click', async () => {
             const doc = container.ownerDocument;
             const defaults = getDefaultMessages(doc);
             const ds = container.dataset;
+            // Fallbacks keep initCitation usable on minimal DOM and reuse data-cite-authors as translator
             const citation = formatAbntCitation({
                 authors: ds.citeAuthors,
                 title: ds.citeTitle,
@@ -200,7 +209,7 @@ export function initCitation(root = document) {
                 publishedIso: ds.citeDate,
                 url: ds.citeUrl || doc.defaultView?.location?.href || '',
                 originalAuthor: ds.citeOriginal,
-                translator: ds.citeTranslator,
+                translator: ds.citeTranslator || ds.citeAuthors,
             });
 
             const copied = await copyText(doc, citation, button);
@@ -212,7 +221,17 @@ export function initCitation(root = document) {
             button.dataset.state = state;
             if (status) {
                 status.dataset.state = state;
-                status.textContent = message;
+                status.textContent = '';
+                const win = doc.defaultView;
+                if (typeof win?.requestAnimationFrame === 'function') {
+                    win.cancelAnimationFrame?.(statusRaf);
+                    statusRaf = win.requestAnimationFrame(() => {
+                        statusRaf = 0;
+                        status.textContent = message;
+                    });
+                } else {
+                    status.textContent = message;
+                }
             }
         });
     }

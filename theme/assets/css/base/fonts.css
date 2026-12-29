@@ -15,7 +15,7 @@
 @font-face {
   font-family: 'Source Serif Fallback';
   src: local('Georgia'), local('Noto Serif'), local('Liberation Serif');
-  /* Matched to Source Serif 4 metrics (ascent ~1.01, descent ~0.28) */
+  /* Source Serif 4 metrics (ascent ~1.01, descent ~0.28) divided by size-adjust (0.97). */
   size-adjust: 97%;
   ascent-override: 104%;
   descent-override: 29%;

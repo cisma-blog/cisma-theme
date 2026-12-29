@@ -123,6 +123,8 @@ function createBrowserHeadAdapter() {
             const root = document.documentElement;
             root.dataset.theme = theme;
             for (const [prop, val] of Object.entries(vars)) root.style.setProperty(prop, val);
+            // Hardcoded hexes because prefs.js runs synchronously in <head> before screen.css loads;
+            // values mirror --raw-night and --raw-paper in base/variables.css.
             const meta = document.querySelector('meta[name="theme-color"]');
             if (meta) meta.setAttribute('content', theme === 'dark' ? '#171311' : '#faf6f1');
         },
@@ -192,6 +194,7 @@ export function createPrefs(adapter = createBrowserPrefsAdapter()) {
         return persistAndApply({ ...prefs, theme });
     }
 
+    // Reset typography controls only; preserve the reader's explicit theme choice
     function reset() {
         const prefs = load();
         const next = { ...DEFAULTS };

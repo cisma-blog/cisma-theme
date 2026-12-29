@@ -1,37 +1,20 @@
 /* Interactive footnote popover managed by js/modules/footnotes-ui.js.
-   Uses strictly semantic tokens and compositor-only opacity/transform transitions. */
+   Shared overlay shell, surface, transitions, and reduced-motion live in components/controls.css. */
+
+/* --- Panel --- */
 .footnote-popover {
   position: absolute;
   top: 0;
   left: 0;
-  z-index: var(--z-drawer);
   width: min(22rem, calc(100vw - 2 * var(--space-4)));
   max-height: min(60svh, 24rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
   padding: var(--space-3) var(--space-4);
-  border: var(--rule-control);
-  border-radius: var(--radius);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-bar);
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
   line-height: var(--line-height-snug);
   color: var(--color-text-main);
-  opacity: 0;
   transform: translateY(var(--space-1));
-  transition: opacity var(--transition-exit), transform var(--transition-exit);
 }
 
-.footnote-popover[hidden] { display: none; }
-html[data-theme="dark"] .footnote-popover { background: var(--color-surface-soft); }
-
-.footnote-popover[data-open="true"] {
-  opacity: 1;
-  transform: none;
-  transition: opacity var(--transition-enter), transform var(--transition-enter);
-}
-
+/* --- Header & close --- */
 .footnote-popover__head {
   display: flex;
   align-items: center;
@@ -40,13 +23,7 @@ html[data-theme="dark"] .footnote-popover { background: var(--color-surface-soft
   margin-bottom: var(--space-2);
 }
 
-.footnote-popover__label {
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-label);
-  color: var(--color-accent);
-}
+.footnote-popover__label { margin: 0; } /* shared label style in base/typography.css */
 
 .footnote-popover__close {
   display: inline-flex;
@@ -67,6 +44,7 @@ html[data-theme="dark"] .footnote-popover { background: var(--color-surface-soft
 
 .footnote-popover__close:hover { color: var(--color-accent); }
 
+/* --- Body & links --- */
 .footnote-popover__body {
   font-family: var(--font-body);
   font-size: var(--text-sm);
@@ -88,8 +66,12 @@ html[data-theme="dark"] .footnote-popover { background: var(--color-surface-soft
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
+  overflow-wrap: anywhere;
 }
 
+.footnote-popover__body a:hover { color: var(--color-accent-strong); }
+
+/* --- Footer jump link --- */
 .footnote-popover__foot {
   margin-top: var(--space-3);
   padding-top: var(--space-2);
@@ -109,11 +91,4 @@ html[data-theme="dark"] .footnote-popover { background: var(--color-surface-soft
   text-underline-offset: 2px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .footnote-popover,
-  .footnote-popover[data-open="true"] { transition: none; }
-}
-
-@media print {
-  .footnote-popover { display: none; }
-}
+.footnote-popover__jump:hover { color: var(--color-accent-strong); }

@@ -94,7 +94,7 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   search; right: `"Entrar"` and `"Inscrever-se"` (or `"Minha conta"` for signed-in members; person
   icon on mobile). In **Masthead** mode, shows the large logo, tagline, and date above the
   **Section** strip sourced from Primary navigation. The active **Section** is highlighted in
-  accent red, including on post pages (matched via `article[data-section]` and `.is-section`).
+  accent red, including on post pages (matched via `data-section-url` and `.is-section`).
 - **Drawer** (`partials/site/drawer.hbs`, `drawer.css`, `overlay.js`): left-side modal panel
   over a dimmed veil with **Sections** in Caslon, Secondary navigation (About + plain-text RSS
   link), and Light | Dark theme toggle (`aria-pressed`). Locks background scroll
@@ -118,7 +118,7 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   feature image wider than the prose column with credit underneath; optional Caslon red drop cap;
   pull quote (`kg-blockquote-alt`) in Caslon between rules; `hr` styled as red `"∗ ∗ ∗"`; end mark
   appended after the final word; popover-only interactive bidirectional
-  footnotes (no wide-screen sidenotes) and references; Option C post footer (hairline rule →
+  footnotes (no wide-screen sidenotes; popover managed via `overlay.js`) and references; centered post footer (hairline rule →
   centered thin-bordered secondary tag chips with soft-surface hover → author box using
   `partials/post/author-avatar.hbs` → hairline rule + centered ABNT NBR 6023
   citation button); `"Leia também"` cross-section + closest-period related posts
@@ -180,7 +180,9 @@ it is deliberate:
   keep their stored `"theme"` value (usually `"light"`) until they toggle it in the **Drawer**, even
   if the Admin changes `initial_theme`.
 - **About Masthead matched by slug:** the expanded **Masthead** applies to the page with slug
-  `sobre`; other standard pages open in **Compact Bar** mode.
+  `sobre`; other standard pages open in **Compact Bar** mode unless assigned the selectable
+  `custom-masthead.hbs` (*Masthead*) template in Ghost Admin (which guards both Page and Post
+  contexts since Ghost 6 lists root `custom-*.hbs` files in both template pickers).
 - **Search and Portal rely on jsDelivr:** Ghost core loads `sodo-search` and Portal from the
   jsDelivr CDN. They can be self-hosted via `sodoSearch.url`/`sodoSearch.styles` and `portal.url`
   in `config.production.json`.
@@ -200,7 +202,7 @@ it is deliberate:
      serve a larger WebP than an already-optimized source; when `sharp` is unavailable or fails it
      falls back via HTTP `302` to the unresized original, and cold requests run `sharp` at
      `concurrency(1)` while doubling cached image files on disk alongside native `/size/w*/` copies.
-  For `1.1.6`, templates keep native formats and instead optimize LCP with `<link rel="preload"
+  As of `v1.2.0`, templates keep native formats and instead optimize LCP with `<link rel="preload"
   as="image" imagesrcset="..." imagesizes="..." fetchpriority="high">` (via `{{{block "preload"}}}`),
   `loading="eager"` + `fetchpriority="high"` on the hero/lead and top-of-feed first card, and
   `loading="lazy" decoding="async"` on off-screen images. Revisit WebP delivery once Ghost guards

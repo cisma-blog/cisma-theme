@@ -1,16 +1,7 @@
 {{!< default}}
+{{!-- Standard static page; slug "sobre" opens with the Masthead instead of the Compact Bar. --}}
 
 {{#page}}
     {{#match slug "=" "sobre"}}{{#contentFor "header_mode"}}masthead{{/contentFor}}{{/match}}
-    <article class="article {{post_class}}">
-        {{#if @page.show_title_and_feature_image}}
-            {{> "post/header"}}
-        {{else}}
-            <h1 class="visually-hidden">{{title}}</h1>
-        {{/if}}
-
-        <div class="article-content gh-content">
-            {{content}}
-        </div>
-    </article>
+    {{> "page/body"}}
 {{/page}}

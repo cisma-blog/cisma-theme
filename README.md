@@ -28,7 +28,7 @@ reading, disciplined typography, and reload-free navigation.
   **Drawer** with **Sections**, About (`/sobre/`), plain-text RSS link (`/rss/`), and Light | Dark theme
   toggle (RSS link also appears in the institutional **Footer**).
 - **Editorial post layout.** Drop cap, pull quote, `"∗ ∗ ∗"` divider, end mark, image caption
-  credit, popover-only interactive bidirectional `[1]`/`[^1]` footnotes, Option C post footer
+  credit, popover-only interactive bidirectional `[1]`/`[^1]` footnotes, centered post footer
   (centered secondary tags, author box, centered ABNT citation button), and `"Leia também"`
   cross-section + closest-period related posts (with visible section labels).
   **Translations** display `"Por {original} · Tradução de {translator}"` and support an optional
@@ -79,7 +79,7 @@ npm run dev          # watch build + local Ghost at http://localhost:2368 (admin
 | `npm run zip` | Build + `dist/cisma.zip` (templates and `assets/built` only) |
 | `npm run local:start` · `stop` · `restart` · `log` | Manage local Ghost. Run `restart` after editing `.hbs` files |
 | `npm run local:fixtures` | Start local Ghost and seed E2E fixture content |
-| `npm test` | Unit tests + AA contrast + build + `gscan` + component tests + E2E: **run before every commit** |
+| `npm test` | Unit tests + routing + AA contrast + build + `gscan` + component tests + E2E: **run before every commit** |
 
 The build fails on **any** esbuild CSS warning (such as a stray brace or broken `@import`) and
 preserves the previous `theme/assets/built/` output. CSS warnings usually mean rules a browser
@@ -92,6 +92,7 @@ Coding standards (CSS, JS, Handlebars, comments, accessibility) and shared domai
 | Command | Coverage |
 |---|---|
 | `npm run test:unit` | `node --test` on `scripts/*.test.mjs` and `tests/unit/*.test.mjs`: build, contrast, overlay state machine, Swup/link sync, preferences, and theme manifest/locale/CSS contracts |
+| `npm run test:routing` | Validates `routes.yaml` and `redirects.yaml` (syntax, template existence, redirect targets, and zero chains or loops) |
 | `npm run test:contrast` | AA contrast (4.5:1 text) and UI control border contrast (3:1) in both themes; `-- --accent=#864343` tests the Admin accent |
 | `npm run test:component` | Playwright synthetic browser component suite (runs in CI without local Ghost) |
 | `npm run test:theme` | [gscan](https://github.com/TryGhost/gscan), the official Ghost theme validator (`--v6`) on `theme/` |
@@ -99,7 +100,8 @@ Coding standards (CSS, JS, Handlebars, comments, accessibility) and shared domai
 | `npm run test:e2e` | Playwright suite (desktop and Pixel 7 mobile) against local Ghost |
 
 The E2E suite covers:
-- Swup navigation parity with direct loads (computed CSS, title, canonical) in `navigation.spec.js` and `pages.spec.js`;
+- Swup navigation parity with direct loads (computed CSS, title, canonical) in `navigation.spec.js`;
+- Section, author, archive (`/textos/`), `custom-masthead.hbs`, about, footer, active navigation, concurrent partial safety, and mobile target coverage in `pages.spec.js`;
 - Footnotes, drop cap, pull quotes, end mark, and **Translations** (`post.spec.js`);
 - Reading progress bar and **Reading Panel** (`reading.spec.js`);
 - **Header** (**Masthead** and **Compact Bar**, zero layout shift) and **Drawer** (`header.spec.js`);
@@ -110,27 +112,29 @@ Failure report: `tests/.output/report` (`npx playwright show-report tests/.outpu
 
 ## Deployment and releases
 ```
-branch → PR ──► CI: unit + contrast + build + zip + gscan (theme & zip) + component
+branch → PR ──► CI: unit + routing + contrast + build + zip + gscan (theme & zip) + component
             merge to main ──► Deploy: verify SHA-256 & publish to cisma.blog ──► Release (if version changed)
 ```
 
-- **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR (unit tests, contrast, build +
-  zip, `gscan --v6` on `theme/` and `dist/cisma.zip`, and Playwright component tests) and blocks
-  themes that fail validation.
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR (unit tests, routing, contrast,
+  build + zip, `gscan --v6` on `theme/` and `dist/cisma.zip`, and Playwright component tests) and
+  blocks themes that fail validation.
 - **Deploy** ([`deploy.yml`](.github/workflows/deploy.yml)): verifies package SHA-256 and publishes
   via the Ghost Admin API on every push to `main`.
 - **Release**: only `minor` (`1.x.0`) and `major` (`x.0.0`) versions are published as releases;
   patches, hardening, and hygiene accumulate on the active release branch. When `version` in
   [`theme/package.json`](theme/package.json) does not yet have a tag on `main`, deploy verifies
-  manifest/zip version parity and creates `vX.Y.Z` with `cisma.zip` and `cisma.zip.sha256`
-  attached. Document releases in [ROADMAP](docs/ROADMAP.md).
+  manifest/zip version parity and creates `vX.Y.Z` with `cisma.zip`, `routes.yaml`,
+  `redirects.yaml`, and their `.sha256` checksum files attached. Document releases in
+  [ROADMAP](docs/ROADMAP.md).
 - **Server-side handoff:** standing infrastructure and Ghost Admin items outside the zip are
 - **Renamed settings:** when `config.custom` keys change, Ghost discards values saved under the old
   keys. After deploying, review *Design & branding → Customize* to re-apply any non-default
   settings.
 - **Verify what is live:** the published `built/main.js` starts with `/*! cisma-build <sha> */`.
-- **Routes and redirects** are not bundled in the zip: upload [`routes.yaml`](routes.yaml)
-  and [`redirects.yaml`](redirects.yaml) manually in *Settings → Advanced → Labs*.
+- **Routes and redirects** are not bundled in the zip: [`routes.yaml`](routes.yaml) and
+  [`redirects.yaml`](redirects.yaml) ship as GitHub Release assets with `.sha256`
+  applies pre-cutover only).
 
 Repository secrets (*Settings → Secrets and variables → Actions*):
 
@@ -186,24 +190,29 @@ The result renders as `"Por Gilbert Achcar · Tradução de {translator}"` on th
 ```text
 cisma/
 ├── theme/                         # The Ghost theme (only contents packaged in the zip)
-│   ├── home.hbs, index.hbs, archive.hbs, default.hbs, post.hbs, page.hbs, tag.hbs, author.hbs, error.hbs, error-404.hbs
+│   ├── home.hbs, index.hbs, archive.hbs, default.hbs, post.hbs, page.hbs, custom-masthead.hbs, tag.hbs, author.hbs, error.hbs, error-404.hbs
 │   ├── locales/                   # Ghost 6 i18n strings (pt-BR.json, pt.json, en.json)
 │   ├── partials/
 │   │   ├── font-preload.hbs       # Build-generated preload links
-│   │   ├── site/                  # header, drawer, footer, logo, nav-links, newsletter-box, reading-tools, theme-choice
+│   │   ├── site/                  # header, drawer, footer, logo, nav-links, newsletter-box, reading-tools, theme-choice, theme-default
 │   │   ├── home/                  # opening, band
-│   │   ├── post/                  # header, byline, author-avatar, related, related-query, related-collect, related-render
+│   │   ├── media/                 # preload
+│   │   ├── page/                  # body
+│   │   ├── post/                  # header, byline, author-avatar, related, related-query, related-fetch, related-collect, related-render
 │   │   ├── feed/                  # archive, card, pagination, post-feed
 │   │   ├── section/               # if-section, label
 │   │   └── icons/                 # account, close, menu, moon, search, sun
-│   ├── assets/css/                # base/ (tokens) · components/ · layouts/ · screen.css (entry)
+│   ├── assets/css/                # base/ (tokens, fonts, layout, typography, animations, print) · components/ · layouts/ · screen.css (entry)
 │   ├── assets/js/                 # main.js · prefs.js · modules/
 │   ├── assets/built/              # Build output (gitignored)
 │   └── package.json               # Theme manifest (19 config.custom keys, image_sizes)
-├── scripts/build.mjs              # Build (esbuild), watch, and zip
+├── scripts/
+│   ├── build.mjs                  # Build (esbuild), watch, and zip
+│   ├── contrast.mjs               # WCAG AA contrast checker (Light & Dark themes)
+│   └── local/                     # Installs and manages local Ghost (in ../local)
 ├── tests/
 │   ├── unit/                      # Pure module and static contract tests (node:test)
-│   ├── component/                 # Synthetic Playwright component tests (run in CI)
+│   ├── component/                 # Synthetic Playwright component tests incl. a11y.spec.js (run in CI)
 │   └── e2e/                       # Playwright E2E tests against local Ghost
 ├── GLOSSARY.md                    # Canonical English domain terms
 ├── DESIGN.md                      # Design system: direction, tokens, components, motion

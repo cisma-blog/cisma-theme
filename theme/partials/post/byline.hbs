@@ -1,4 +1,4 @@
-{{!-- Byline: "Por <author> · <date> · <reading time>" (or "Por <original> · Tradução de <translator>" for translations).
+{{!-- Byline: "By <author> · <date> · <reading time>" (or "By <original> · Translated by <translator>" for translations).
       Param: compact (omits date for cards). Each "·" stays inside .byline__item so line wraps never orphan a dot. --}}
 <p class="byline{{#if compact}} byline--compact{{/if}}">
     {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}

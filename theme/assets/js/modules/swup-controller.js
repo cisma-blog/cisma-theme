@@ -12,6 +12,7 @@ import SwupHeadPlugin from '@swup/head-plugin';
 import SwupBodyClassPlugin from '@swup/body-class-plugin';
 
 const CARD_JS_SELECTOR = '.kg-toggle-card, .kg-audio-card, .kg-video-card, .kg-gallery-card';
+// Non-JS script types (e.g. application/ld+json) are data blocks and must not be re-executed on swap
 const JS_MIME = /^(text\/javascript|module|application\/javascript)$/i;
 
 let reinitInFlight = false;
@@ -44,17 +45,44 @@ function htmlAttributesPlugin(attrs = ['data-header']) {
     };
 }
 
-/** Theme asset version (?v= on built/screen.css) from a parsed document. */
-function assetVersion(doc) {
-    const link = doc.querySelector('link[rel="stylesheet"][href*="/built/screen.css"]');
-    if (!link) return null;
+/** Extract the ?v= cache-busting query param from a stylesheet href, or null if absent/invalid. */
+export function extractAssetVersion(href, baseUrl = 'https://localhost/') {
+    if (typeof href !== 'string' || !href) return null;
     try {
-        return new URL(link.getAttribute('href'), window.location.href).searchParams.get('v');
+        return new URL(href, baseUrl).searchParams.get('v');
     } catch {
         return null;
     }
 }
 
+/** Return true when Swup should bypass soft navigation for opt-outs, Ghost/Portal routes, RSS, media, or downloads. */
+export function shouldIgnoreVisit(url, { el } = {}) {
+    if (el?.closest?.('[data-no-swup]')) return true;
+    if (typeof url !== 'string') return false;
+    return url.startsWith('//')
+        || url.includes('#')
+        || /^\/(portal|ghost)(\/|$)/i.test(url)
+        || /\/rss\/?(\?|$)/i.test(url)
+        || /^\/content\/(files|images|media)\//i.test(url)
+        || /\.(rss|xml|json|zip|pdf|svg|png|jpe?g|webp|gif|mp3|mp4|csv|docx?|epub)(\?|#|$)/i.test(url);
+}
+
+/** Report a Swup soft navigation page view to first-party GoatCounter when present. */
+export function trackPageView(win = window) {
+    const gc = win?.goatcounter;
+    if (typeof gc?.count !== 'function') return false;
+    const loc = win.location;
+    gc.count({ path: `${loc?.pathname ?? ''}${loc?.search ?? ''}` });
+    return true;
+}
+
+/** Theme asset version (?v= on built/screen.css) from a parsed document. */
+function assetVersion(doc) {
+    const link = doc.querySelector('link[rel="stylesheet"][href*="/built/screen.css"]');
+    return link ? extractAssetVersion(link.getAttribute('href'), window.location.href) : null;
+}
+
+// Recreate swapped-in scripts because DOM insertion skips execution; await classic external scripts in order
 async function rerunScripts(container) {
     const scripts = [...container.querySelectorAll('script')];
     for (const old of scripts) {
@@ -78,9 +106,10 @@ async function rerunScripts(container) {
     }
 }
 
+// Ghost's cards.min.js binds only on initial load; re-append a same-origin copy once per swap for interactive cards
 function reinitGhostCards(container) {
     if (reinitInFlight || !container.querySelector(CARD_JS_SELECTOR)) return;
-    const current = document.querySelector('script[src*="/public/cards.min.js"]');
+    const current = document.querySelector('script[src*="/public/cards.min.js"]:not([data-cisma-reinit])');
     if (!current) return;
     let src;
     try {
@@ -107,14 +136,8 @@ export function initSwup({ onVisitStart, onContentReplace } = {}) {
     const swup = new Swup({
         containers: ['#swup'],
         animationSelector: '[class*="transition-"]',
-        ignoreVisit: (url, { el } = {}) =>
-            Boolean(el?.closest('[data-no-swup]')) ||
-            url.startsWith('//') ||
-            url.includes('#') ||
-            /^\/(portal|ghost)(\/|$)/i.test(url) ||
-            /\/rss\/?(\?|$)/i.test(url) ||
-            /^\/content\/(files|images|media)\//i.test(url) ||
-            /\.(rss|xml|json|zip|pdf|svg|png|jpe?g|webp|gif|mp3|mp4|csv|docx?|epub)(\?|#|$)/i.test(url),
+        // Bypass Swup for opt-outs, protocol-relative/hash URLs, Ghost/Portal routes, RSS, media, and file downloads
+        ignoreVisit: shouldIgnoreVisit,
         plugins: [
             new SwupHeadPlugin({
                 persistTags: 'link[rel=stylesheet], script[src], style[data-cisma-persist], meta[name="theme-color"]',
@@ -158,6 +181,9 @@ export function initSwup({ onVisitStart, onContentReplace } = {}) {
             }
         }
     });
+
+    // Count soft navigations only; initial load is counted by /count.js itself
+    swup.hooks.on('page:view', () => trackPageView(window));
 
     return swup;
 }

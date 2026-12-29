@@ -2,26 +2,21 @@
       Params: layout (Two columns | Four columns | List | Alternating list | Three columns default),
       from (1-based start index; when unset, the first card loads eagerly for LCP),
       and heading (optional heading tag passed to card). --}}
+{{#*inline "feed_items"}}
+    <div class="{{grid_class}}">
+        {{#foreach posts from=from}}{{#if ../from}}{{> "feed/card" variant=../variant heading=../heading sizes=../sizes}}{{else}}{{> "feed/card" variant=../variant heading=../heading eager=@first sizes=../sizes}}{{/if}}{{/foreach}}
+    </div>
+{{/inline}}
 <div class="post-feed">
 {{#match layout "=" "Two columns"}}
-    <div class="article-grid--two">
-        {{#foreach posts from=from}}{{#if ../from}}{{> "feed/card" variant="lead" heading=../heading sizes="(max-width: 768px) 100vw, 36rem"}}{{else}}{{> "feed/card" variant="lead" heading=../heading eager=@first sizes="(max-width: 768px) 100vw, 36rem"}}{{/if}}{{/foreach}}
-    </div>
+    {{> feed_items grid_class="article-grid--two" variant="lead" sizes="(max-width: 768px) 100vw, 36rem"}}
 {{else match layout "=" "Four columns"}}
-    <div class="article-grid--four">
-        {{#foreach posts from=from}}{{#if ../from}}{{> "feed/card" variant="image" heading=../heading sizes="(max-width: 768px) 100vw, 18rem"}}{{else}}{{> "feed/card" variant="image" heading=../heading eager=@first sizes="(max-width: 768px) 100vw, 18rem"}}{{/if}}{{/foreach}}
-    </div>
+    {{> feed_items grid_class="article-grid--four" variant="image" sizes="(max-width: 768px) 100vw, 18rem"}}
 {{else match layout "=" "List"}}
-    <div class="article-list">
-        {{#foreach posts from=from}}{{#if ../from}}{{> "feed/card" variant="lead" heading=../heading sizes="(max-width: 768px) 100vw, 36rem"}}{{else}}{{> "feed/card" variant="lead" heading=../heading eager=@first sizes="(max-width: 768px) 100vw, 36rem"}}{{/if}}{{/foreach}}
-    </div>
+    {{> feed_items grid_class="article-list" variant="lead" sizes="(max-width: 768px) 100vw, 36rem"}}
 {{else match layout "=" "Alternating list"}}
-    <div class="article-list--alternating">
-        {{#foreach posts from=from}}{{#if ../from}}{{> "feed/card" variant="lead" heading=../heading sizes="(max-width: 768px) 100vw, 36rem"}}{{else}}{{> "feed/card" variant="lead" heading=../heading eager=@first sizes="(max-width: 768px) 100vw, 36rem"}}{{/if}}{{/foreach}}
-    </div>
+    {{> feed_items grid_class="article-list--alternating" variant="lead" sizes="(max-width: 768px) 100vw, 36rem"}}
 {{else}}
-    <div class="article-grid">
-        {{#foreach posts from=from}}{{#if ../from}}{{> "feed/card" variant="image" heading=../heading sizes="(max-width: 768px) 100vw, 24rem"}}{{else}}{{> "feed/card" variant="image" heading=../heading eager=@first sizes="(max-width: 768px) 100vw, 24rem"}}{{/if}}{{/foreach}}
-    </div>
+    {{> feed_items grid_class="article-grid" variant="image" sizes="(max-width: 768px) 100vw, 24rem"}}
 {{/match}}
 </div>

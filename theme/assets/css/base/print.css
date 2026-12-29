@@ -7,12 +7,14 @@
 }
 
 @media print {
+  /* --- Tokens & page reset --- */
   /* html:root beats Ghost Admin inline :root accent injection later in <head> */
   html:root,
   html[data-theme="dark"] {
     color-scheme: light;
     --color-surface: Canvas;
     --color-surface-soft: Canvas;
+    --color-surface-elevated: Canvas;
     --color-text-main: CanvasText;
     --color-text-secondary: CanvasText;
     --color-accent: CanvasText;
@@ -43,14 +45,11 @@
     line-height: 1.5;
   }
 
-  /* Hide site chrome and interactive controls */
-  .site-header,
+  /* --- Hidden chrome & interactive controls --- */
   .hd,
-  #site-header,
   .skip-link,
   .drawer,
   body:is(.post-template, .page-template) .reading-tools,
-  .reading-tools,
   .reading-progress,
   .article-signup,
   .kg-signup-card,
@@ -59,13 +58,12 @@
   .site-footer,
   .article-cite,
   .article-content .footnote-backref,
-  .footnote-backref,
   [data-footnote-popover],
   #route-announcer {
     display: none;
   }
 
-  /* Reset fixed-header wrapper padding and clipping */
+  /* --- Layout reset --- */
   .site-wrapper,
   html[data-header="masthead"] .site-wrapper {
     display: block;
@@ -102,6 +100,7 @@
     object-fit: contain;
   }
 
+  /* --- Article prose & cards --- */
   .article-content {
     font-size: 11pt;
     line-height: 1.5;
@@ -161,7 +160,7 @@
     margin-top: 2rem;
   }
 
-  /* Append full URLs after external/absolute links in prose */
+  /* --- Link URLs & canonical footer --- */
   .article-content a[href^="http"]:not(.footnote-backref):not(.kg-btn):not(.kg-bookmark-container):not(.kg-file-card-container):not(.kg-product-card-button):not(.kg-header-card-button):not(:has(> img))::after {
     content: " (" attr(href) ")";
     font-family: var(--font-ui);

@@ -116,6 +116,49 @@ test('buildStamp returns unknown outside CI and throws in CI when git SHA cannot
         });
         assert.equal(stamp, 'cisma-build unknown');
 
+        for (const ciVal of ['false', '0']) {
+            process.env.CI = ciVal;
+            delete process.env.GITHUB_SHA;
+            const res = await buildTheme({
+                rootDir: noGitDir,
+                cssEntry: entry,
+                mainEntry: null,
+                prefsEntry: null,
+                outDir,
+                preloadPath: null,
+                logLevel: 'silent',
+            });
+            assert.equal(res.stamp, 'cisma-build unknown', `CI=${ciVal}`);
+        }
+
+        process.env.CI = 'true';
+        process.env.GITHUB_SHA = 'abcdef1234567';
+        const shaRes = await buildTheme({
+            rootDir: noGitDir,
+            cssEntry: entry,
+            mainEntry: null,
+            prefsEntry: null,
+            outDir,
+            preloadPath: null,
+            logLevel: 'silent',
+        });
+        assert.equal(shaRes.stamp, 'cisma-build abcdef1234567');
+
+        process.env.CI = 'false';
+        process.env.GITHUB_SHA = 'not-a-sha';
+        await assert.rejects(
+            buildTheme({
+                rootDir: noGitDir,
+                cssEntry: entry,
+                mainEntry: null,
+                prefsEntry: null,
+                outDir,
+                preloadPath: null,
+                logLevel: 'silent',
+            }),
+            /GITHUB_SHA/i,
+        );
+
         process.env.CI = 'true';
         delete process.env.GITHUB_SHA;
         await assert.rejects(

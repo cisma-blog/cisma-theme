@@ -8,17 +8,29 @@ let article = null;
 let resizeObserver = null;
 let ticking = false;
 
+/** Compute clamped [0, 1] reading progress for an article relative to viewport and document scroll bounds. */
+export function computeArticleProgress({ articleTop, articleHeight, viewportHeight, scrollHeight, scrollY }) {
+    const start = Math.max(0, articleTop - viewportHeight);
+    const maxScroll = Math.max(0, scrollHeight - viewportHeight);
+    const end = Math.min(maxScroll, articleTop + articleHeight - viewportHeight);
+    if (end <= start) return 0;
+    const p = (scrollY - start) / (end - start);
+    return Math.max(0, Math.min(1, p));
+}
+
+// Start filling as the article enters the viewport; finish when its bottom or document end is reached (scaleX only)
 function update() {
     ticking = false;
     if (!bar || !article) return;
     const rect = article.getBoundingClientRect();
-    const winH = window.innerHeight;
-    const top = rect.top + window.scrollY;
-    const start = Math.max(0, top - winH);
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - winH);
-    const end = Math.min(maxScroll, top + rect.height - winH);
-    const p = end > start ? (window.scrollY - start) / (end - start) : 0;
-    bar.style.transform = `scaleX(${Math.max(0, Math.min(1, p))})`;
+    const p = computeArticleProgress({
+        articleTop: rect.top + window.scrollY,
+        articleHeight: rect.height,
+        viewportHeight: window.innerHeight,
+        scrollHeight: document.documentElement.scrollHeight,
+        scrollY: window.scrollY,
+    });
+    bar.style.transform = `scaleX(${p})`;
 }
 
 function schedule() {
@@ -35,7 +47,7 @@ export function initProgress() {
     window.addEventListener('resize', schedule, { passive: true });
 }
 
-/** Called per page: observe the new article (or hide the bar). */
+/** Called per page: observe the new article (or hide the bar) so lazy media/font changes recompute height. */
 export function refreshProgress() {
     if (!bar) return;
     resizeObserver?.disconnect();

@@ -1,106 +1,28 @@
 // Layer 2 synthetic component tests: Koenig dark mode contrast, members-forms PII guard,
-// reading progress bar, Drawer scroll-lock, and 320px Reading Panel containment.
+// reading progress bar, Drawer scroll-lock, 320px Reading Panel containment, and lang="en" localization.
 import { test, expect } from './fixtures.js';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import {
+    JS,
+    ERROR_HBS,
+    renderNewsletterBox,
+    renderErrorHtml,
+    renderCiteBlock,
+    renderGhostTemplate,
+    mountSyntheticPage,
+} from './render.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const CSS = path.join(ROOT, 'theme/assets/built/screen.css');
-const JS = path.join(ROOT, 'theme/assets/built/main.js');
-const PREFS = path.join(ROOT, 'theme/assets/built/prefs.js');
-const NEWSLETTER_HBS = path.join(ROOT, 'theme/partials/site/newsletter-box.hbs');
-const ERROR_HBS = path.join(ROOT, 'theme/error.hbs');
-const PT_BR = JSON.parse(readFileSync(path.join(ROOT, 'theme/locales/pt-BR.json'), 'utf8'));
-
-function renderNewsletterPartial() {
-    return readFileSync(NEWSLETTER_HBS, 'utf8')
-        .replace(/\{\{!--[\s\S]*?--\}\}/g, '')
-        .replace(/\{\{#if @custom\.signup_heading\}\}[\s\S]*?\{\{else\}\}([\s\S]*?)\{\{\/if\}\}/g, '$1')
-        .replace(/\{\{t "([^"]+)"\}\}/g, (_, key) => PT_BR[key] ?? key);
-}
-
-function renderErrorTemplate({ initialTheme = null, statusCode = 500, siteTitle = 'Cisma', siteUrl = 'https://cisma.test/' } = {}) {
-    let html = readFileSync(ERROR_HBS, 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/g, '');
-    html = html.replace(
-        /\{\{#if @custom\.initial_theme\}\}\{\{#match[\s\S]*?\{\{\/match\}\}\{\{else\}\}([\s\S]*?)\{\{\/if\}\}/g,
-        (_, fallback) => {
-            if (!initialTheme) return fallback;
-            if (initialTheme === 'Dark') return 'dark';
-            if (initialTheme === 'System') return 'system';
-            return 'light';
-        },
-    );
-    return html
-        .replace(/\{\{> "site\/logo"\}\}/g, '<svg class="logo" aria-hidden="true"></svg>')
-        .replace(/\{\{asset "([^"]+)"\}\}/g, (_, rel) => `/assets/${rel}`)
-        .replace(/\{\{@site\.locale\}\}/g, 'pt-BR')
-        .replace(/\{\{@site\.title\}\}/g, siteTitle)
-        .replace(/\{\{@site\.url\}\}/g, siteUrl)
-        .replace(/\{\{statusCode\}\}/g, String(statusCode))
-        .replace(/\{\{t "\{title\}, home page" title=@site\.title\}\}/g, `${siteTitle}, página inicial`)
-        .replace(/\{\{t "([^"]+)"\}\}/g, (_, key) => PT_BR[key] ?? key);
-}
-
-async function loadSyntheticPage(page, { theme = 'light', bodyHtml = '', articleFooterHtml = '', afterArticleHtml = '', footerHtml = '', panelRows = '', viewport = { width: 1280, height: 800 } } = {}) {
-    await page.setViewportSize(viewport);
-    const html = `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme-default="${theme}">
-<head><meta charset="utf-8" /><meta name="theme-color" content="#faf6f1" /></head>
-<body class="post-template">
-<div class="site-wrapper">
-  <div class="reading-progress" id="reading-progress" aria-hidden="true"></div>
-  <header class="hd" id="site-header">
-    <div class="hd__row">
-      <div class="hd__side">
-        <button class="icon-btn" id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer">☰</button>
-      </div>
-    </div>
-    <nav class="hd__sections"></nav>
-  </header>
-  <div class="drawer" id="drawer" role="dialog" aria-modal="true" hidden>
-    <div class="drawer__scrim" data-drawer-close></div>
-    <div class="drawer__panel"><button class="drawer__close" type="button" data-drawer-close>✕</button></div>
-  </div>
-  <main class="main-content" id="swup" tabindex="-1">
-    <article class="article">
-      <header class="article-header"><h1 class="article-title">Artigo</h1></header>
-      <div class="article-content gh-content">${bodyHtml}</div>
-      ${articleFooterHtml}
-    </article>
-    ${afterArticleHtml}
-    <section class="article-signup">
-      <div class="newsletter-box">
-        <form data-members-form="subscribe" method="post" class="newsletter-form">
-          <div class="newsletter-form-group">
-            <input data-members-email type="email" name="email" required />
-            <button type="submit"><span class="button-text">Inscrever-se</span></button>
-          </div>
-          <div class="message-error" role="alert"><span data-members-error>Erro</span></div>
-        </form>
-      </div>
-    </section>
-  </main>
-  <footer class="site-footer">${footerHtml}</footer>
-  <div class="reading-tools">
-    <button class="reading-tools__toggle" id="reading-toggle" type="button" aria-expanded="false" aria-controls="reading-panel">Aa</button>
-    <div class="reading-tools__panel" id="reading-panel" role="dialog" aria-labelledby="reading-title" hidden>
-      <h2 class="reading-tools__title" id="reading-title">Leitura</h2>
-      ${panelRows || '<button type="button" data-step="scale" data-dir="1">+</button>'}
-      <div class="reading-tools__theme" role="group" aria-label="Tema">
-        <button class="reading-tools__theme-btn" type="button" data-theme-set="light" aria-pressed="true">Claro</button>
-        <button class="reading-tools__theme-btn" type="button" data-theme-set="dark" aria-pressed="false">Escuro</button>
-      </div>
-    </div>
-  </div>
-</div>
-</body></html>`;
-    await page.route('https://cisma.test/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
-    await page.goto('https://cisma.test/post/');
-    await page.addScriptTag({ path: PREFS });
-    await page.addStyleTag({ path: CSS });
-    await page.addScriptTag({ path: JS });
-}
+const loadSyntheticPage = (page, { viewport = { width: 1280, height: 800 }, afterArticleHtml = '', ...opts } = {}) =>
+    mountSyntheticPage(page, {
+        viewport,
+        withProgress: true,
+        withDrawer: true,
+        withReadingTools: true,
+        withFooter: true,
+        articleHeaderHtml: '<h1 class="article-title">Artigo</h1>',
+        afterArticleHtml: `${afterArticleHtml}<section class="article-signup">${renderNewsletterBox()}</section>`,
+        ...opts,
+    });
 
 test('Koenig button and callout cards keep legible contrast in both light and dark themes', async ({ page }) => {
     for (const theme of ['light', 'dark']) {
@@ -119,9 +41,7 @@ test('Koenig button and callout cards keep legible contrast in both light and da
         });
         expect(btn.color, theme).not.toBe(btn.bg);
         expect(btn.dec, theme).toBe('none');
-
-        const callout = await page.locator('.kg-callout-card').evaluate((el) => getComputedStyle(el).display);
-        expect(callout, theme).toBe('block');
+        expect(await page.locator('.kg-callout-card').evaluate((el) => getComputedStyle(el).display), theme).toBe('block');
     }
 });
 
@@ -146,8 +66,7 @@ test('reading progress bar is fixed, visible, and updates transform on scroll', 
 
     await page.evaluate(() => window.scrollTo(0, 1200));
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    const transform = await bar.evaluate((el) => el.style.transform);
-    expect(transform).toMatch(/scaleX\(0\.[1-9]|scaleX\(1/);
+    expect(await bar.evaluate((el) => el.style.transform)).toMatch(/scaleX\(0\.[1-9]|scaleX\(1/);
 });
 
 test('320px mobile: Reading Panel fits inside viewport and Drawer locks scroll + marks siblings inert', async ({ page }) => {
@@ -161,7 +80,6 @@ test('320px mobile: Reading Panel fits inside viewport and Drawer locks scroll +
     expect(panelBox.x).toBeGreaterThanOrEqual(0);
     expect(panelBox.x + panelBox.width).toBeLessThanOrEqual(320.5);
 
-    // Opening Drawer preempts Reading Panel, locks scroll, and sets inert on #swup
     await page.click('#menu-toggle');
     await expect(page.locator('html')).toHaveAttribute('data-scroll-lock', 'true');
     expect(await page.evaluate(() => document.getElementById('swup').inert)).toBe(true);
@@ -173,33 +91,16 @@ test('320px mobile: Reading Panel fits inside viewport and Drawer locks scroll +
 });
 
 test('360px landscape: Reading Panel fits inside viewport with internal scroll containment', async ({ page }) => {
-    const rows = ['scale', 'width', 'spacing'].map((kind) => `
-      <div class="reading-row">
-        <span class="reading-row__label">${kind}</span>
-        <div class="reading-pill">
-          <button class="reading-pill__btn" type="button" data-step="${kind}" data-dir="-1">−</button>
-          <output class="reading-pill__value" data-step-value="${kind}">100%</output>
-          <button class="reading-pill__btn" type="button" data-step="${kind}" data-dir="1">+</button>
-        </div>
-      </div>`).join('');
     await loadSyntheticPage(page, {
         viewport: { width: 640, height: 360 },
         bodyHtml: '<p>Leitura em paisagem.</p>',
-        panelRows: `${rows}<div class="reading-tools__foot"><button class="reading-tools__reset" type="button" data-prefs-reset>Restaurar padrão</button></div>`,
     });
 
     await page.click('#reading-toggle');
-    const panel = page.locator('#reading-panel');
-    const metrics = await panel.evaluate((el) => {
+    const metrics = await page.locator('#reading-panel').evaluate((el) => {
         const cs = getComputedStyle(el);
         const r = el.getBoundingClientRect();
-        return {
-            top: r.top,
-            bottom: r.bottom,
-            maxHeight: cs.maxHeight,
-            overflowY: cs.overflowY,
-            overscroll: cs.overscrollBehavior,
-        };
+        return { top: r.top, bottom: r.bottom, maxHeight: cs.maxHeight, overflowY: cs.overflowY, overscroll: cs.overscrollBehavior };
     });
     expect(metrics.maxHeight).not.toBe('none');
     expect(parseFloat(metrics.maxHeight)).toBeLessThanOrEqual(360);
@@ -210,25 +111,14 @@ test('360px landscape: Reading Panel fits inside viewport with internal scroll c
 });
 
 test('dual newsletter-box instances avoid duplicate IDs, link clickable label, keep live regions mounted, and set aria-busy while loading', async ({ page }) => {
-    const boxHtml = renderNewsletterPartial();
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const html = `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme-default="light">
-<head><meta charset="utf-8" /><meta name="theme-color" content="#faf6f1" /></head>
-<body class="tag-template">
-<div class="site-wrapper">
-  <header class="hd" id="site-header"><div class="hd__row"></div><nav class="hd__sections"></nav></header>
-  <main class="main-content" id="swup" tabindex="-1">
-    <section class="article-signup">${boxHtml}</section>
-  </main>
-  <footer class="site-footer">${boxHtml}</footer>
-</div>
-</body></html>`;
-    await page.route('https://cisma.test/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
-    await page.goto('https://cisma.test/post/');
-    await page.addScriptTag({ path: PREFS });
-    await page.addStyleTag({ path: CSS });
-    await page.addScriptTag({ path: JS });
+    const boxHtml = renderNewsletterBox();
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        bodyClass: 'tag-template',
+        withFooter: true,
+        mainHtml: `<section class="article-signup">${boxHtml}</section>`,
+        footerHtml: boxHtml,
+    });
 
     const duplicateIds = await page.evaluate(() => {
         const seen = new Set();
@@ -241,7 +131,6 @@ test('dual newsletter-box instances avoid duplicate IDs, link clickable label, k
     });
     expect(duplicateIds).toEqual([]);
 
-    // Clicking the visible label text focuses the email input in both boxes
     for (const scope of ['.article-signup', '.site-footer']) {
         const labelText = page.locator(`${scope} label.newsletter-form__field .newsletter-form__label`);
         await expect(labelText).toBeVisible();
@@ -249,7 +138,6 @@ test('dual newsletter-box instances avoid duplicate IDs, link clickable label, k
         await expect(page.locator(`${scope} input[data-members-email]`)).toBeFocused();
     }
 
-    // Live regions stay mounted and are NOT display: none when idle; no redundant aria-live on role="status"/"alert"
     const form = page.locator('.article-signup form[data-members-form]');
     const regions = await form.locator('.message-live').evaluateAll((els) => els.map((el) => ({
         role: el.getAttribute('role'),
@@ -261,24 +149,20 @@ test('dual newsletter-box instances avoid duplicate IDs, link clickable label, k
         { role: 'alert', ariaLive: null, display: 'block' },
     ]);
 
-    // Loading state sets aria-busy="true" on form and submit button and blocks duplicate submit
     await form.evaluate((el) => el.classList.add('loading'));
     await expect(form).toHaveAttribute('aria-busy', 'true');
     await expect(form.locator('button[type="submit"]')).toHaveAttribute('aria-busy', 'true');
-    const submitBlocked = await form.evaluate((el) => {
+    expect(await form.evaluate((el) => {
         const ev = new Event('submit', { bubbles: true, cancelable: true });
         el.dispatchEvent(ev);
         return ev.defaultPrevented;
-    });
-    expect(submitBlocked).toBe(true);
+    })).toBe(true);
 
-    // Error state removes aria-busy and displays live error text
     await form.evaluate((el) => { el.classList.remove('loading'); el.classList.add('error'); });
     await expect(form).not.toHaveAttribute('aria-busy');
     await expect(form.locator('.message-error')).toBeVisible();
     await expect(form.locator('[data-members-error]')).not.toBeEmpty();
 
-    // Success state displays live success text
     await form.evaluate((el) => { el.classList.remove('error'); el.classList.add('success'); });
     await expect(form.locator('.message-success')).toBeVisible();
     await expect(form.locator('.message-success')).toContainText('Quase lá!');
@@ -306,22 +190,10 @@ test('error.hbs is standalone, carries data-theme-default safely without @custom
     expect(raw).toContain('data-theme-default=');
     expect(raw).toContain('name="theme-color"');
 
-    const rendered = renderErrorTemplate({ initialTheme: null, statusCode: 500 });
-    await page.route('https://cisma.test/**', (route) => {
-        const pathname = new URL(route.request().url()).pathname;
-        if (pathname === '/assets/built/prefs.js') {
-            return route.fulfill({ contentType: 'application/javascript', body: readFileSync(PREFS) });
-        }
-        if (pathname === '/assets/built/screen.css') {
-            return route.fulfill({ contentType: 'text/css', body: readFileSync(CSS) });
-        }
-        if (pathname.startsWith('/assets/built/fonts/')) {
-            const fontPath = path.join(ROOT, 'theme', pathname.replace(/^\//, ''));
-            return route.fulfill({ contentType: 'font/woff2', body: readFileSync(fontPath) });
-        }
-        return route.fulfill({ contentType: 'text/html', body: rendered });
+    await mountSyntheticPage(page, {
+        url: 'https://cisma.test/500/',
+        routeHtml: renderErrorHtml({ initialTheme: null, statusCode: 500, siteUrl: 'http://localhost:2368' }),
     });
-    await page.goto('https://cisma.test/500/');
 
     await expect(page.locator('html')).toHaveAttribute('data-theme-default', 'light');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -331,7 +203,7 @@ test('error.hbs is standalone, carries data-theme-default safely without @custom
 
 test('imageless card leaves no empty media space across feed layouts', async ({ page }) => {
     const imagelessCard = (idx) => `
-      <article class="card card--image" data-primary-tag="brasil">
+      <article class="card card--image">
         <div class="card__body">
           <p class="card__label">Brasil</p>
           <h2 class="card__title"><a class="card__title-link" href="/post-${idx}/">Título sem imagem ${idx}</a></h2>
@@ -347,26 +219,17 @@ test('imageless card leaves no empty media space across feed layouts', async ({ 
         ...listLayouts.map((cls) => `<div class="post-feed" data-layout="${cls}"><div class="${cls}">${imagelessCard(1)}${imagelessCard(2)}</div></div>`),
     ].join('');
 
-    await page.setViewportSize({ width: 1280, height: 800 });
-    const html = `<!DOCTYPE html>
-<html lang="pt-BR" data-header="masthead" data-theme-default="light">
-<head><meta charset="utf-8" /><meta name="theme-color" content="#faf6f1" /></head>
-<body class="tag-template">
-<div class="site-wrapper">
-  <header class="hd" id="site-header"><div class="hd__row"></div><nav class="hd__sections"></nav></header>
-  <main class="main-content" id="swup" tabindex="-1">${feedsHtml}</main>
-</div>
-</body></html>`;
-    await page.route('https://cisma.test/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
-    await page.goto('https://cisma.test/categoria/brasil/');
-    await page.addScriptTag({ path: PREFS });
-    await page.addStyleTag({ path: CSS });
-    await page.addScriptTag({ path: JS });
+    await mountSyntheticPage(page, {
+        url: 'https://cisma.test/categoria/brasil/',
+        viewport: { width: 1280, height: 800 },
+        headerMode: 'masthead',
+        bodyClass: 'tag-template',
+        mainHtml: feedsHtml,
+    });
 
     for (const cls of [...gridLayouts, ...listLayouts]) {
         const feed = page.locator(`.post-feed[data-layout="${cls}"]`);
-        const feedWidth = await feed.evaluate((el) => el.getBoundingClientRect().width);
-        expect(feedWidth, `${cls}: .post-feed container width >= 60.5rem`).toBeGreaterThanOrEqual(968);
+        expect(await feed.evaluate((el) => el.getBoundingClientRect().width), `${cls}: .post-feed container width >= 60.5rem`).toBeGreaterThanOrEqual(968);
 
         const cards = feed.locator('.card');
         await expect(cards.locator('.card__media'), cls).toHaveCount(0);
@@ -396,29 +259,16 @@ test('imageless card leaves no empty media space across feed layouts', async ({ 
 test('citation button copies ABNT string, updates mounted live region, and is idempotent across Swup re-init', async ({ page }) => {
     await loadSyntheticPage(page, {
         bodyHtml: '<p>Parágrafo de teste.</p>',
-        articleFooterHtml: `
-            <footer class="article-footer" data-article-url="https://cisma.test/artigo/">
-                <div class="article-cite"
-                    data-cite-title="Notas sobre o método"
-                    data-cite-authors="Ana Lima"
-                    data-cite-date="2026-05-03"
-                    data-cite-url="https://cisma.test/artigo/"
-                    data-cite-site="Cisma"
-                    data-cite-copied="Copiado"
-                    data-cite-error="Não foi possível copiar">
-                    <button class="article-cite__btn" type="button" data-cite-copy>Citar este artigo</button>
-                    <span class="article-cite__status" role="status"></span>
-                </div>
-            </footer>`,
+        articleFooterHtml: `<footer class="article-footer" data-article-url="https://cisma.test/artigo/">${
+            renderCiteBlock({ title: 'Notas sobre o método' })
+        }</footer>`,
     });
 
     await page.evaluate(() => {
         window.__copied = [];
         Object.defineProperty(navigator, 'clipboard', {
             configurable: true,
-            value: {
-                writeText: async (text) => { window.__copied.push(text); },
-            },
+            value: { writeText: async (text) => { window.__copied.push(text); } },
         });
     });
 
@@ -437,13 +287,10 @@ test('citation button copies ABNT string, updates mounted live region, and is id
         /^LIMA, Ana\. Notas sobre o método\. Cisma, 03 maio 2026\. Disponível em: <https:\/\/cisma\.test\/artigo\/>\. Acesso em: \d{2} [a-zç.]+ \d{4}\.$/,
     );
 
-    // Fallback failure path when clipboard rejects and execCommand returns false
     await page.evaluate(() => {
         Object.defineProperty(navigator, 'clipboard', {
             configurable: true,
-            value: {
-                writeText: async () => { throw new Error('denied'); },
-            },
+            value: { writeText: async () => { throw new Error('denied'); } },
         });
         document.execCommand = () => false;
     });
@@ -462,17 +309,7 @@ test('article footer centers secondary tags and centers citation control beneath
                 <section class="author-box" aria-label="Sobre Ana Lima">
                     <div class="author-box__body"><h2 class="author-box__name"><a href="/autor/ana-lima/">Ana Lima</a></h2></div>
                 </section>
-                <div class="article-cite"
-                    data-cite-title="Artigo"
-                    data-cite-authors="Ana Lima"
-                    data-cite-date="2026-05-03"
-                    data-cite-url="https://cisma.test/artigo/"
-                    data-cite-site="Cisma"
-                    data-cite-copied="Copiado"
-                    data-cite-error="Não foi possível copiar">
-                    <button class="article-cite__btn" type="button" data-cite-copy>Citar este artigo</button>
-                    <span class="article-cite__status" role="status"></span>
-                </div>
+                ${renderCiteBlock()}
             </footer>`,
     });
 
@@ -508,34 +345,19 @@ test('print media hides chrome/controls and preserves article prose, footnotes, 
             <p>[1]: Nota explicativa preservada na impressão.</p>
             <h2>Referências</h2>
             <ul><li>SILVA, Maria. Ensaio. 2026.</li></ul>`,
-        articleFooterHtml: `
-            <footer class="article-footer" data-article-url="https://cisma.test/post/">
-                <div class="article-cite"
-                    data-cite-title="Artigo"
-                    data-cite-authors="Ana Lima"
-                    data-cite-date="2026-05-03"
-                    data-cite-url="https://cisma.test/post/"
-                    data-cite-site="Cisma"
-                    data-cite-copied="Copiado"
-                    data-cite-error="Não foi possível copiar">
-                    <button class="article-cite__btn" type="button" data-cite-copy>Citar este artigo</button>
-                    <span class="article-cite__status" role="status"></span>
-                </div>
-            </footer>`,
-        afterArticleHtml: `
-            <section class="more" aria-label="Leia também"><h2>Leia também</h2></section>`,
+        articleFooterHtml: `<footer class="article-footer" data-article-url="https://cisma.test/post/">${
+            renderCiteBlock({ url: 'https://cisma.test/post/' })
+        }</footer>`,
+        afterArticleHtml: '<section class="more" aria-label="Leia também"><h2>Leia também</h2></section>',
     });
 
-    // Simulate enlarged Reading Panel typography before printing
     await page.evaluate(() => {
         document.documentElement.style.setProperty('--font-scale', '1.5');
         document.documentElement.style.setProperty('--space-scale', '1.25');
     });
 
-    // Open footnote popover so we also verify print hides [data-footnote-popover]
     await page.locator('sup.footnote-ref a').first().click();
     await expect(page.locator('[data-footnote-popover]')).toBeVisible();
-
     await page.emulateMedia({ media: 'print' });
 
     for (const sel of ['.hd', '.reading-tools', '.reading-progress', '.article-signup', '.kg-signup-card', '.more', '.site-footer', '.article-cite', '[data-footnote-popover]']) {
@@ -563,30 +385,368 @@ test('print media hides chrome/controls and preserves article prose, footnotes, 
             transitionDuration: cs.transitionDuration,
         };
     });
-    expect(btnStyles.color).toBe('rgb(0, 0, 0)');
-    expect(btnStyles.bg).toBe('rgba(0, 0, 0, 0)');
-    expect(btnStyles.borderTopWidth).toBe('1px');
-    expect(btnStyles.borderTopStyle).toBe('solid');
-    expect(btnStyles.borderTopColor).toBe('rgb(0, 0, 0)');
-    expect(btnStyles.transitionDuration).toBe('0s');
+    expect(btnStyles).toEqual({
+        color: 'rgb(0, 0, 0)',
+        bg: 'rgba(0, 0, 0, 0)',
+        borderTopWidth: '1px',
+        borderTopStyle: 'solid',
+        borderTopColor: 'rgb(0, 0, 0)',
+        transitionDuration: '0s',
+    });
 
-    const linkAfter = await page.locator('.article-content a[href="https://example.org/fonte"]').evaluate(
-        (el) => getComputedStyle(el, '::after').content,
-    );
-    expect(linkAfter).toContain('https://example.org/fonte');
+    expect(await page.locator('.article-content a[href="https://example.org/fonte"]').evaluate((el) => getComputedStyle(el, '::after').content)).toContain('https://example.org/fonte');
+    expect(await page.locator('.article-content .kg-bookmark-container').evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+    expect(await page.locator('.article-content a[href="https://example.org/image-link"]').evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
+    expect(await page.locator('.article-footer').evaluate((el) => getComputedStyle(el, '::after').content)).toContain('https://cisma.test/post/');
+});
 
-    const bookmarkAfter = await page.locator('.article-content .kg-bookmark-container').evaluate(
-        (el) => getComputedStyle(el, '::after').content,
-    );
-    expect(bookmarkAfter).toBe('none');
+test('members-forms restores footer proxyErr.textContent after a relayed error', async ({ page }) => {
+    const boxHtml = renderNewsletterBox();
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        withFooter: true,
+        mainHtml: '',
+        footerHtml: boxHtml,
+    });
 
-    const imageLinkAfter = await page.locator('.article-content a[href="https://example.org/image-link"]').evaluate(
-        (el) => getComputedStyle(el, '::after').content,
-    );
-    expect(imageLinkAfter).toBe('none');
+    const result = await page.evaluate(async (signupHtml) => {
+        const swup = document.getElementById('swup');
+        const section = document.createElement('section');
+        section.className = 'article-signup';
+        section.innerHTML = signupHtml;
+        swup.append(section);
+        await new Promise((r) => queueMicrotask(r));
 
-    const footerAfter = await page.locator('.article-footer').evaluate(
-        (el) => getComputedStyle(el, '::after').content,
-    );
-    expect(footerAfter).toContain('https://cisma.test/post/');
+        const proxy = document.querySelector('.site-footer form[data-members-form]');
+        const source = document.querySelector('.article-signup form[data-members-form]');
+        const proxyErr = proxy.querySelector('[data-members-error]');
+        const sourceErr = source.querySelector('[data-members-error]');
+        source.querySelector('input[data-members-email]').value = 'reader@example.org';
+
+        proxyErr.textContent = 'Original footer error';
+        proxy.classList.add('error');
+        await new Promise((r) => queueMicrotask(r));
+
+        proxy.addEventListener('submit', (e) => {
+            e.preventDefault();
+            proxy.classList.add('loading');
+            queueMicrotask(() => {
+                proxyErr.textContent = 'Relayed error from Portal';
+                proxy.classList.remove('loading');
+                proxy.classList.add('error');
+            });
+        });
+
+        source.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+        await new Promise((r) => setTimeout(r, 30));
+
+        return {
+            proxyErrorText: proxyErr.textContent,
+            proxyHasErrorClass: proxy.classList.contains('error'),
+            sourceErrorText: sourceErr.textContent,
+            sourceHasErrorClass: source.classList.contains('error'),
+            hasRelayedAttr: source.hasAttribute('data-relayed'),
+        };
+    }, boxHtml);
+
+    expect(result).toEqual({
+        proxyErrorText: 'Original footer error',
+        proxyHasErrorClass: true,
+        sourceErrorText: 'Relayed error from Portal',
+        sourceHasErrorClass: true,
+        hasRelayedAttr: false,
+    });
+});
+
+test('citation button clears and re-sets status text via rAF on double-click', async ({ page }) => {
+    await loadSyntheticPage(page, {
+        bodyHtml: '<p>Parágrafo de teste.</p>',
+        articleFooterHtml: `<footer class="article-footer" data-article-url="https://cisma.test/artigo/">${
+            renderCiteBlock({ title: 'Notas sobre o método' })
+        }</footer>`,
+    });
+
+    await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText: async () => {} },
+        });
+        window.__rafQueue = [];
+        window.requestAnimationFrame = (cb) => {
+            window.__rafQueue.push(cb);
+            return window.__rafQueue.length;
+        };
+    });
+
+    const btn = page.locator('[data-cite-copy]');
+    const status = page.locator('.article-cite__status[role="status"]');
+
+    await btn.click();
+    expect(await status.textContent()).toBe('');
+    await page.evaluate(() => {
+        window.__rafQueue.splice(0).forEach((cb) => cb(performance.now()));
+    });
+    await expect(status).toHaveText('Copiado');
+
+    await btn.click();
+    expect(await status.textContent()).toBe('');
+    expect(await page.evaluate(() => window.__rafQueue.length)).toBe(1);
+    await page.evaluate(() => {
+        window.__rafQueue.splice(0).forEach((cb) => cb(performance.now()));
+    });
+    await expect(status).toHaveText('Copiado');
+});
+
+test('header.js in reading mode does not write inline --p or schedule rAF on scroll', async ({ page }) => {
+    await mountSyntheticPage(page, {
+        url: 'https://cisma.test/categoria/brasil/',
+        viewport: { width: 1280, height: 800 },
+        bodyClass: 'tag-template',
+        htmlAttrs: 'style="--p: 0.5"',
+        mainHtml: '<div style="height:2400px"><p>Lista.</p></div>',
+    });
+
+    const result = await page.evaluate(async () => {
+        const inlineAfterInit = document.documentElement.style.getPropertyValue('--p');
+        let rafCalls = 0;
+        const origRaf = window.requestAnimationFrame.bind(window);
+        window.requestAnimationFrame = (cb) => {
+            rafCalls++;
+            return origRaf(cb);
+        };
+        window.dispatchEvent(new Event('scroll'));
+        await new Promise((r) => origRaf(() => origRaf(r)));
+        return {
+            inlineAfterInit,
+            inlineAfterScroll: document.documentElement.style.getPropertyValue('--p'),
+            computedP: getComputedStyle(document.documentElement).getPropertyValue('--p').trim(),
+            rafCalls,
+        };
+    });
+
+    expect(result).toEqual({
+        inlineAfterInit: '',
+        inlineAfterScroll: '',
+        computedP: '1',
+        rafCalls: 0,
+    });
+});
+
+test('lang="en" localizes header.js date format and all three CSS :lang(en) rules', async ({ page }) => {
+    await mountSyntheticPage(page, {
+        lang: 'en',
+        headerMode: 'masthead',
+        headerHtml: '<header class="hd" id="site-header"><div class="hd__row"></div><div class="hd__meta"><time class="hd__date"></time></div><nav class="hd__sections"></nav></header>',
+        articleHeaderHtml: `
+            <h1 class="article-title">English test</h1>
+            <p class="byline"><span class="byline__orig">Alice Smith</span><span class="byline__orig">Bob Jones</span></p>`,
+        bodyHtml: `
+            <div class="kg-card kg-callout-card"><div class="kg-callout-text">Callout body.</div></div>
+            <div class="footnotes"><ol class="footnotes-list"><li id="fn-1">Native note.</li></ol></div>`,
+    });
+
+    const result = await page.evaluate(() => {
+        const dateEl = document.querySelector('.hd__date');
+        const [y, m, d] = dateEl.dateTime.split('-').map(Number);
+        const expectedDate = new Intl.DateTimeFormat('en', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+        }).format(new Date(y, m - 1, d));
+
+        const bylineJoin = getComputedStyle(document.querySelectorAll('.byline__orig')[1], '::before').content;
+        const calloutLabel = getComputedStyle(document.querySelector('.kg-callout-card'), '::before').content;
+
+        // Evaluate CSS :lang(en) fallback rule on a native .footnotes block lacking .footnotes__title
+        const nativeFootnotes = document.createElement('div');
+        nativeFootnotes.className = 'footnotes';
+        nativeFootnotes.innerHTML = '<ol class="footnotes-list"><li>Untouched native note.</li></ol>';
+        document.querySelector('.article-content').append(nativeFootnotes);
+        const footnotesLabel = getComputedStyle(nativeFootnotes, '::before').content;
+
+        return {
+            dateText: dateEl.textContent,
+            expectedDate,
+            bylineJoin,
+            calloutLabel,
+            footnotesLabel,
+        };
+    });
+
+    expect(result.dateText).toBe(result.expectedDate);
+    expect(result.bylineJoin).toBe('" and "');
+    expect(result.calloutLabel).toBe('"Note"');
+    expect(result.footnotesLabel).toBe('"Notes"');
+});
+
+test('Fediverse Phase 1: footer.hbs and drawer.hbs render guarded rel="me noopener" Mastodon link beside RSS only when @site.mastodon is set', async ({ page }) => {
+    const cases = [
+        { mastodon: null, expectedHref: null },
+        { mastodon: 'mastodon.social/@cisma', expectedHref: 'https://mastodon.social/@cisma' },
+        { mastodon: 'https://mastodon.social/@cisma', expectedHref: 'https://mastodon.social/@cisma' },
+        { mastodon: 'http://insecure.example/@cisma', expectedHref: null },
+        { mastodon: 'javascript:alert(1)', expectedHref: null },
+        { mastodon: '//evil.example/@cisma', expectedHref: null },
+    ];
+
+    for (const { mastodon, expectedHref } of cases) {
+        const footerHtml = renderGhostTemplate('partials/site/footer.hbs', { site: { mastodon } });
+        const drawerHtml = renderGhostTemplate('partials/site/drawer.hbs', { site: { mastodon } });
+        await page.setContent(`<body>${footerHtml}${drawerHtml}</body>`);
+
+        for (const [scope, cls] of [['.site-footer', '.site-footer__mastodon'], ['.drawer', '.drawer__mastodon']]) {
+            const link = page.locator(`${scope} ${cls}`);
+            if (expectedHref) {
+                await expect(link, `${scope} for ${mastodon}`).toHaveCount(1);
+                await expect(link).toHaveText('Mastodon');
+                await expect(link).toHaveAttribute('href', expectedHref);
+                await expect(link).toHaveAttribute('rel', 'me noopener');
+                await expect(link.locator('svg')).toHaveCount(0);
+            } else {
+                await expect(link, `${scope} for ${mastodon}`).toHaveCount(0);
+            }
+        }
+    }
+});
+
+test('Fediverse Phase 1: author.hbs renders guarded rel="me noopener" Mastodon link only when author.mastodon is set (no site fallback)', async ({ page }) => {
+    const cases = [
+        { mastodon: null, expectedHref: null },
+        { mastodon: 'social.example/@elena', expectedHref: 'https://social.example/@elena' },
+        { mastodon: 'https://social.example/@elena', expectedHref: 'https://social.example/@elena' },
+        { mastodon: 'http://insecure.example/@elena', expectedHref: null },
+        { mastodon: 'javascript:alert(1)', expectedHref: null },
+        { mastodon: '//evil.example/@elena', expectedHref: null },
+    ];
+
+    for (const { mastodon, expectedHref } of cases) {
+        const html = renderGhostTemplate('author.hbs', {
+            site: { mastodon: 'mastodon.social/@cisma' },
+            data: {
+                author: { name: 'Elena Silva', mastodon },
+                pagination: { total: 3, page: 1, pages: 1 },
+                posts: [],
+            },
+        });
+        await page.setContent(`<body>${html}</body>`);
+
+        const link = page.locator('.author-hero__meta a[rel~="me"]');
+        if (expectedHref) {
+            await expect(link, `author.mastodon=${mastodon}`).toHaveCount(1);
+            await expect(link).toHaveText('Mastodon');
+            await expect(link).toHaveAttribute('href', expectedHref);
+            await expect(link).toHaveAttribute('rel', 'me noopener');
+        } else {
+            await expect(link, `author.mastodon=${mastodon}`).toHaveCount(0);
+        }
+    }
+});
+
+test('Fediverse Phase 1: post.hbs emits SSR <meta name="fediverse:creator"> into default.hbs head_meta slot for valid #fediverse-* internal tags', async () => {
+    const renderPost = (tags) => renderGhostTemplate('post.hbs', {
+        layout: 'default.hbs',
+        context: ['post'],
+        data: {
+            post: {
+                title: 'Artigo de teste',
+                url: 'https://cisma.test/artigo/',
+                authors: [{ name: 'Ana Lima', url: '/autor/ana-lima/' }],
+                tags,
+            },
+        },
+    });
+
+    const withValid = renderPost([
+        { name: 'Mundo', visibility: 'public' },
+        { name: '#fediverse-carolina', visibility: 'internal', description: '@carolina@mastodon.social' },
+    ]);
+    expect(withValid).toContain('<meta name="fediverse:creator" content="@carolina@mastodon.social" />');
+    expect(withValid.indexOf('built/prefs.js')).toBeLessThan(withValid.indexOf('fediverse:creator'));
+    expect(withValid.indexOf('fediverse:creator')).toBeLessThan(withValid.indexOf('built/main.js'));
+
+    const withMultipleAndQuote = renderPost([
+        { name: '#fediverse-a', visibility: 'internal', description: '@a@one.example' },
+        { name: '#fediverse-b', visibility: 'internal', description: '@b@two.example" onclick="x' },
+    ]);
+    expect(withMultipleAndQuote).toContain('<meta name="fediverse:creator" content="@a@one.example" />');
+    expect(withMultipleAndQuote).toContain('<meta name="fediverse:creator" content="@b@two.example&quot; onclick&#x3D;&quot;x" />');
+
+    for (const invalidTags of [
+        [{ name: 'Mundo', visibility: 'public', description: '@public@mastodon.social' }],
+        [{ name: '#fediverse-empty', visibility: 'internal', description: '' }],
+        [{ name: '#fediverse-noat', visibility: 'internal', description: 'user@mastodon.social' }],
+        [{ name: '#fediverse-nodot', visibility: 'internal', description: '@incomplete' }],
+        [{ name: '#fonte-ingles', visibility: 'internal', description: '@ignored@mastodon.social' }],
+    ]) {
+        expect(renderPost(invalidTags)).not.toContain('fediverse:creator');
+    }
+});
+
+test('GoatCounter script is emitted for production URLs and omitted on localhost/127.0.0.1 in default.hbs and error.hbs', () => {
+    for (const tpl of ['default.hbs', 'error.hbs']) {
+        const prod = renderGhostTemplate(tpl, { site: { url: 'https://cisma.blog' } });
+        expect(prod, `${tpl} prod`).toContain('<script data-goatcounter="https://cisma.blog/count" async src="/count.js"></script>');
+        expect(prod.indexOf('</body>'), `${tpl} before </body>`).toBeGreaterThan(prod.indexOf('data-goatcounter'));
+        if (tpl === 'default.hbs') {
+            expect(prod.indexOf('data-goatcounter'), 'outside #swup').toBeGreaterThan(prod.indexOf('</main>'));
+        }
+
+        for (const localUrl of ['http://localhost:2368', 'http://127.0.0.1:2368']) {
+            const local = renderGhostTemplate(tpl, { site: { url: localUrl } });
+            expect(local, `${tpl} ${localUrl}`).not.toContain('data-goatcounter');
+            expect(local, `${tpl} ${localUrl}`).not.toContain('/count.js');
+        }
+    }
+});
+
+test('Swup page:view calls window.goatcounter.count({ path }) on soft navigation only and no-ops cleanly when absent', async ({ page }) => {
+    const htmlFor = (pathname, heading) => `<!DOCTYPE html>
+<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf6f1" />
+  <title>${heading} — Cisma</title>
+  <link rel="stylesheet" href="/assets/built/screen.css?v=1" />
+</head>
+<body class="post-template">
+<div class="site-wrapper">
+  <main class="main-content transition-fade" id="swup" tabindex="-1">
+    <h1>${heading}</h1>
+    <a id="nav-next" href="${pathname === '/post/' ? '/textos/' : '/post/'}">Ir</a>
+  </main>
+  <div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>
+</div>
+</body></html>`;
+
+    await page.route('https://cisma.test/**', (route) => {
+        const pathname = new URL(route.request().url()).pathname;
+        if (pathname === '/assets/built/screen.css') return route.fulfill({ contentType: 'text/css', body: '' });
+        if (pathname === '/textos/') return route.fulfill({ contentType: 'text/html', body: htmlFor('/textos/', 'Todos os textos') });
+        return route.fulfill({ contentType: 'text/html', body: htmlFor('/post/', 'Artigo inicial') });
+    });
+
+    await page.goto('https://cisma.test/post/');
+    await page.evaluate(() => {
+        window.__gcCalls = [];
+        window.goatcounter = { count: (opts) => window.__gcCalls.push(opts) };
+    });
+    await page.addScriptTag({ path: JS });
+    await page.waitForFunction(() => document.documentElement.classList.contains('swup-enabled'));
+
+    // Initial load must not call goatcounter.count (handled by /count.js itself)
+    expect(await page.evaluate(() => window.__gcCalls)).toEqual([]);
+
+    // Soft navigation with GoatCounter present
+    await page.click('#nav-next');
+    await page.waitForURL('https://cisma.test/textos/');
+    await expect(page.locator('#swup h1')).toHaveText('Todos os textos');
+    await expect.poll(() => page.evaluate(() => window.__gcCalls)).toEqual([{ path: '/textos/' }]);
+
+    // Soft navigation with GoatCounter absent must succeed cleanly without errors
+    await page.evaluate(() => { delete window.goatcounter; });
+    await page.click('#nav-next');
+    await page.waitForURL('https://cisma.test/post/');
+    await expect(page.locator('#swup h1')).toHaveText('Artigo inicial');
 });

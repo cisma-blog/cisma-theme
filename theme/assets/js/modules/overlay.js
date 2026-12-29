@@ -1,10 +1,13 @@
 /**
- * Deep Overlay Module: owns all persistent chrome overlays (Drawer and Reading Panel).
+ * Deep Overlay Module: owns all chrome overlays (Drawer, Reading Panel, and dynamic overlays such as
+ * the footnote popover).
  *
  * Exports:
  *  - createOverlayRegistry(adapter): pure animated disclosure state machine (closed | open | closing),
- *    mutual exclusion, 4-reason focus policy, reduced-motion 0ms fast path, and modal inert/scroll-lock.
+ *    mutual exclusion, 5-reason focus policy, reduced-motion 0ms fast path, and modal inert/scroll-lock.
+ *  - registerOverlay(id, config): register or update an overlay on the shared singleton registry.
  *  - initOverlays({ onReadingOpen }): idempotent browser wiring for #drawer and #reading-panel.
+ *  - closeAllOverlays(reason): closes any open overlay with the given reason (default 'programmatic').
  *  - closeOverlays(): closes any open overlay with reason 'programmatic' (never steals focus).
  */
 
@@ -23,11 +26,11 @@ export function parseDurationMs(raw) {
 /**
  * Pure overlay registry state machine testable in-process with a lightweight adapter.
  *
- * Close reasons & focus policy:
+ * Close reasons & default focus policy:
  *  - 'dismiss'      (Escape, close button, scrim click) → restore focus to toggle
  *  - 'outside'      (click/focusout outside non-modal)  → do NOT steal focus
- *  - 'navigate'     (click a[href] inside overlay)      → do NOT steal focus
- *  - 'programmatic' (Swup visit:start / closeOverlays)  → do NOT steal focus
+ *  - 'navigate'     (click a[href] inside overlay)      → do NOT steal focus (hides immediately)
+ *  - 'programmatic' (Swup visit:start / closeOverlays)  → do NOT steal focus (hides immediately)
  *  - 'preempt'      (another overlay is opening)        → do NOT steal focus
  */
 export function createOverlayRegistry(adapter) {
@@ -46,15 +49,15 @@ export function createOverlayRegistry(adapter) {
         }
     }
 
-    function register({ id, modal = false, onOpen = null } = {}) {
-        entries.set(id, { id, modal, onOpen, state: 'closed', hideTimer: null });
+    function register({ id, modal = false, beforeOpen = null, onOpen = null, onClose = null, shouldRestoreFocus = null } = {}) {
+        entries.set(id, { id, modal, beforeOpen, onOpen, onClose, shouldRestoreFocus, state: 'closed', hideTimer: null });
     }
 
     function isOpen(id) {
         return entries.get(id)?.state === 'open';
     }
 
-    function close(id, reason = 'dismiss') {
+    function close(id, reason = 'dismiss', target = null) {
         const entry = entries.get(id);
         if (!entry || entry.state !== 'open') return false;
         if (entry.hideTimer) {
@@ -67,15 +70,18 @@ export function createOverlayRegistry(adapter) {
         if (entry.modal) adapter.setModalBackground(id, false);
         adapter.setDataOpen(id, false);
 
-        const ms = adapter.getExitDurationMs(id);
+        const ms = (reason === 'programmatic' || reason === 'navigate') ? 0 : adapter.getExitDurationMs(id);
         if (!ms) hideNow(entry);
         else entry.hideTimer = setTimer(() => hideNow(entry), ms + 50);
 
-        if (reason === 'dismiss') adapter.focusToggle(id);
+        if (entry.shouldRestoreFocus ? entry.shouldRestoreFocus(reason, target) : reason === 'dismiss') {
+            adapter.focusToggle(id);
+        }
+        entry.onClose?.(reason);
         return true;
     }
 
-    function open(id) {
+    function open(id, trigger = null) {
         const entry = entries.get(id);
         if (!entry || entry.state === 'open') return false;
 
@@ -88,20 +94,21 @@ export function createOverlayRegistry(adapter) {
             clearTimer(entry.hideTimer);
             entry.hideTimer = null;
         }
+        entry.beforeOpen?.(trigger);
         entry.state = 'open';
         adapter.setExpanded(id, true);
         adapter.setInert(id, false);
         if (entry.modal) adapter.setModalBackground(id, true);
         adapter.setHidden(id, false);
+        entry.onOpen?.(trigger);
         adapter.reflow(id);
         adapter.setDataOpen(id, true);
-        entry.onOpen?.();
         adapter.focusInitial?.(id);
         return true;
     }
 
-    function toggle(id) {
-        return isOpen(id) ? close(id, 'dismiss') : open(id);
+    function toggle(id, trigger = null) {
+        return isOpen(id) ? close(id, 'dismiss') : open(id, trigger);
     }
 
     function closeAll(reason = 'programmatic') {
@@ -118,9 +125,12 @@ export function createOverlayRegistry(adapter) {
     return { register, open, close, toggle, closeAll, isOpen, finishExit };
 }
 
+const nodes = {};
 let registry = null;
+let keydownBound = false;
 let started = false;
 
+// Inert both siblings inside .site-wrapper and top-level siblings (Portal/Sodo-Search roots)
 function setBackgroundInert(drawer, active) {
     const wrapper = drawer.parentElement;
     if (wrapper) {
@@ -137,24 +147,55 @@ function setBackgroundInert(drawer, active) {
     else delete document.documentElement.dataset.scrollLock;
 }
 
-function createBrowserAdapter(nodes) {
+function createBrowserAdapter(map) {
+    const getToggle = (id) => (map[id]?.getToggle ? map[id].getToggle() : map[id]?.toggle);
     return {
-        setExpanded: (id, open) => nodes[id].toggle.setAttribute('aria-expanded', String(open)),
-        setHidden: (id, hidden) => { nodes[id].panel.hidden = hidden; },
-        setInert: (id, inert) => { nodes[id].panel.inert = inert; },
-        setDataOpen: (id, open) => { nodes[id].panel.dataset.open = String(open); },
-        reflow: (id) => { nodes[id].panel.getBoundingClientRect(); },
+        setExpanded: (id, open) => getToggle(id)?.setAttribute('aria-expanded', String(open)),
+        setHidden: (id, hidden) => { map[id].panel.hidden = hidden; },
+        setInert: (id, inert) => { map[id].panel.inert = inert; },
+        setDataOpen: (id, open) => { map[id].panel.dataset.open = String(open); },
+        reflow: (id) => { map[id].panel.getBoundingClientRect(); },
         getExitDurationMs: (id) => {
-            const { panel, animatedSelectors } = nodes[id];
+            const { panel, animatedSelectors } = map[id];
+            // animatedSelectors tracks transitioning child elements when the wrapper itself has no transition
             if (!animatedSelectors) return parseDurationMs(getComputedStyle(panel).transitionDuration);
             return Math.max(...animatedSelectors.map((sel) => {
                 const el = panel.querySelector(sel);
                 return el ? parseDurationMs(getComputedStyle(el).transitionDuration) : 0;
             }));
         },
-        setModalBackground: (id, active) => setBackgroundInert(nodes[id].panel, active),
-        focusToggle: (id) => nodes[id].toggle.focus(),
-        focusInitial: (id) => nodes[id].initialFocus?.()?.focus(),
+        setModalBackground: (id, active) => setBackgroundInert(map[id].panel, active),
+        focusToggle: (id) => getToggle(id)?.focus(map[id]?.focusOptions),
+        focusInitial: (id) => map[id]?.initialFocus?.()?.focus(map[id]?.focusOptions),
+    };
+}
+
+function ensureRegistry() {
+    if (!registry) registry = createOverlayRegistry(createBrowserAdapter(nodes));
+    if (!keydownBound) {
+        keydownBound = true;
+        document.addEventListener('keydown', (e) => {
+            if (e.key !== 'Escape') return;
+            // Precedence: modal drawer → reading panel → any dynamic overlay (e.g. footnote popover)
+            if (registry.isOpen('drawer')) registry.close('drawer', 'dismiss');
+            else if (registry.isOpen('reading')) registry.close('reading', 'dismiss');
+            else registry.closeAll('dismiss');
+        });
+    }
+    return registry;
+}
+
+/** Register or update an overlay on the shared singleton registry and return its control handle. */
+export function registerOverlay(id, config = {}) {
+    const reg = ensureRegistry();
+    nodes[id] = config;
+    reg.register({ id, ...config });
+    return {
+        open: (trigger = null) => reg.open(id, trigger),
+        close: (reason = 'dismiss', target = null) => reg.close(id, reason, target),
+        toggle: (trigger = null) => reg.toggle(id, trigger),
+        isOpen: () => reg.isOpen(id),
+        finishExit: () => reg.finishExit(id),
     };
 }
 
@@ -162,68 +203,57 @@ export function initOverlays({ onReadingOpen } = {}) {
     if (started) return;
     started = true;
 
-    const nodes = {};
     const drawerToggle = document.getElementById('menu-toggle');
     const drawerPanel = document.getElementById('drawer');
     if (drawerToggle && drawerPanel) {
-        nodes.drawer = {
+        const drawer = registerOverlay('drawer', {
             toggle: drawerToggle,
             panel: drawerPanel,
+            modal: true,
             animatedSelectors: ['.drawer__panel', '.drawer__scrim'],
             initialFocus: () => drawerPanel.querySelector('.drawer__close'),
-        };
+        });
+        drawerToggle.addEventListener('click', () => drawer.toggle());
+        drawerPanel.querySelector('.drawer__panel')?.addEventListener('transitionend', (e) => {
+            if (e.target === e.currentTarget && e.propertyName === 'transform') drawer.finishExit();
+        });
+        drawerPanel.addEventListener('click', (e) => {
+            if (e.target.closest('a[href]')) drawer.close('navigate');
+            else if (e.target.closest('[data-drawer-close]')) drawer.close('dismiss');
+        });
     }
 
     const readingToggle = document.getElementById('reading-toggle');
     const readingPanel = document.getElementById('reading-panel');
     if (readingToggle && readingPanel) {
-        nodes.reading = {
+        const reading = registerOverlay('reading', {
             toggle: readingToggle,
             panel: readingPanel,
-        };
-    }
-
-    if (!Object.keys(nodes).length) return;
-    registry = createOverlayRegistry(createBrowserAdapter(nodes));
-
-    if (nodes.drawer) {
-        registry.register({ id: 'drawer', modal: true });
-        drawerToggle.addEventListener('click', () => registry.toggle('drawer'));
-        drawerPanel.querySelector('.drawer__panel')?.addEventListener('transitionend', (e) => {
-            if (e.target === e.currentTarget && e.propertyName === 'transform') registry.finishExit('drawer');
+            modal: false,
+            onOpen: onReadingOpen ? () => onReadingOpen() : null,
         });
-        drawerPanel.addEventListener('click', (e) => {
-            if (e.target.closest('a[href]')) registry.close('drawer', 'navigate');
-            else if (e.target.closest('[data-drawer-close]')) registry.close('drawer', 'dismiss');
-        });
-    }
-
-    if (nodes.reading) {
-        registry.register({ id: 'reading', modal: false, onOpen: onReadingOpen });
-        readingToggle.addEventListener('click', () => registry.toggle('reading'));
+        readingToggle.addEventListener('click', () => reading.toggle());
         readingPanel.addEventListener('transitionend', (e) => {
-            if (e.target === readingPanel) registry.finishExit('reading');
+            if (e.target === readingPanel) reading.finishExit();
         });
         readingPanel.addEventListener('focusout', (e) => {
             const next = e.relatedTarget;
-            if (registry.isOpen('reading') && next && !readingPanel.contains(next) && !readingToggle.contains(next)) {
-                registry.close('reading', 'outside');
+            if (reading.isOpen() && next && !readingPanel.contains(next) && !readingToggle.contains(next)) {
+                reading.close('outside');
             }
         });
         document.addEventListener('click', (e) => {
-            if (registry.isOpen('reading') && !readingPanel.contains(e.target) && !readingToggle.contains(e.target)) {
-                registry.close('reading', 'outside');
+            if (reading.isOpen() && !readingPanel.contains(e.target) && !readingToggle.contains(e.target)) {
+                reading.close('outside');
             }
         });
     }
+}
 
-    document.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape') return;
-        if (registry.isOpen('drawer')) registry.close('drawer', 'dismiss');
-        else if (registry.isOpen('reading')) registry.close('reading', 'dismiss');
-    });
+export function closeAllOverlays(reason = 'programmatic') {
+    registry?.closeAll(reason);
 }
 
 export function closeOverlays() {
-    registry?.closeAll('programmatic');
+    closeAllOverlays('programmatic');
 }

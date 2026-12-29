@@ -3,10 +3,10 @@
       Owns slice offsets, empty-state fallback, title-length modifiers, and the 5-ID band exclusion list. --}}
 {{#*inline "lead_card"}}
     {{#match @custom.opening_layout "=" "Classic"}}
-        {{#if feature_image}}{{#contentFor "preload"}}<link rel="preload" as="image" imagesrcset="{{img_url feature_image size="s"}} 300w, {{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 1000w, {{img_url feature_image size="xl"}} 2000w" imagesizes="(max-width: 768px) 100vw, 45rem" fetchpriority="high" />{{/contentFor}}{{/if}}
+        {{> "media/preload" sizes="(max-width: 768px) 100vw, 45rem" include_small=true}}
         {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 45rem"}}
     {{else}}
-        {{#if feature_image}}{{#contentFor "preload"}}<link rel="preload" as="image" imagesrcset="{{img_url feature_image size="s"}} 300w, {{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 1000w, {{img_url feature_image size="xl"}} 2000w" imagesizes="(max-width: 768px) 100vw, 58vw" fetchpriority="high" />{{/contentFor}}{{/if}}
+        {{> "media/preload" sizes="(max-width: 768px) 100vw, 58vw" include_small=true}}
         {{#match title.length "<=" 60}}
             {{> "feed/card" variant="lead" modifier="title-60" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
         {{else match title.length "<=" 90}}
@@ -19,6 +19,23 @@
     {{/match}}
 {{/inline}}
 
+{{#*inline "opening_grid"}}
+    <div class="home-top {{#match @custom.opening_layout "=" "Classic"}}home-top--classic{{else}}home-top--fullscreen{{/match}}{{#match @custom.opening_image_fit "=" "Full image"}} home-top--contain{{/match}}">
+        {{#foreach lead_src limit="1"}}{{> lead_card}}{{/foreach}}
+
+        {{#if has_recent}}
+        <section class="home-recent" aria-labelledby="home-recent-title">
+            <h2 class="home-recent__title" id="home-recent-title">{{t "Latest"}}</h2>
+            {{#foreach list from=from to=to}}{{> "feed/card" variant="title"}}{{/foreach}}
+        </section>
+        {{/if}}
+    </div>
+
+    {{#if p4}}
+        {{> bands exclude=(concat p0 p1 p2 p3 p4 separator=",")}}
+    {{/if}}
+{{/inline}}
+
 {{#*inline "bands"}}
 {{> "home/band" slug=@custom.band_1 format=@custom.band_1_layout exclude=exclude}}
 {{> "home/band" slug=@custom.band_2 format=@custom.band_2_layout exclude=exclude}}
@@ -28,39 +45,9 @@
 {{/inline}}
 
 {{#if lead}}
-    <div class="home-top {{#match @custom.opening_layout "=" "Classic"}}home-top--classic{{else}}home-top--fullscreen{{/match}}{{#match @custom.opening_image_fit "=" "Full image"}} home-top--contain{{/match}}">
-        {{#foreach lead limit="1"}}{{> lead_card}}{{/foreach}}
-
-        {{#if recent.[0]}}
-        <section class="home-recent" aria-labelledby="home-recent-title">
-            <h2 class="home-recent__title" id="home-recent-title">{{t "Latest"}}</h2>
-            {{#foreach recent from="1" to="4"}}
-                {{> "feed/card" variant="title"}}
-            {{/foreach}}
-        </section>
-        {{/if}}
-    </div>
-
-    {{#if recent.[3]}}
-        {{> bands exclude=(concat lead.[0].id recent.[0].id recent.[1].id recent.[2].id recent.[3].id separator=",")}}
-    {{/if}}
+    {{> opening_grid lead_src=lead list=recent from="1" to="4" has_recent=recent.[0] p0=lead.[0].id p1=recent.[0].id p2=recent.[1].id p3=recent.[2].id p4=recent.[3].id}}
 {{else if posts.[0]}}
-    <div class="home-top {{#match @custom.opening_layout "=" "Classic"}}home-top--classic{{else}}home-top--fullscreen{{/match}}{{#match @custom.opening_image_fit "=" "Full image"}} home-top--contain{{/match}}">
-        {{#foreach posts limit="1"}}{{> lead_card}}{{/foreach}}
-
-        {{#if posts.[1]}}
-        <section class="home-recent" aria-labelledby="home-recent-title">
-            <h2 class="home-recent__title" id="home-recent-title">{{t "Latest"}}</h2>
-            {{#foreach posts from="2" to="5"}}
-                {{> "feed/card" variant="title"}}
-            {{/foreach}}
-        </section>
-        {{/if}}
-    </div>
-
-    {{#if posts.[4]}}
-        {{> bands exclude=(concat posts.[0].id posts.[1].id posts.[2].id posts.[3].id posts.[4].id separator=",")}}
-    {{/if}}
+    {{> opening_grid lead_src=posts list=posts from="2" to="5" has_recent=posts.[1] p0=posts.[0].id p1=posts.[1].id p2=posts.[2].id p3=posts.[3].id p4=posts.[4].id}}
 {{else}}
     <section class="home-top">
         <header class="archive-header">

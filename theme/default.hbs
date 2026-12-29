@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 {{!-- Header mode is declared by each template via {{#contentFor "header_mode"}} (default: reading).
      data-theme-default: initial Admin theme used by prefs.js until the reader picks one. --}}
-<html lang="{{@site.locale}}" data-theme-default="{{#match @custom.initial_theme "=" "Light"}}light{{else match @custom.initial_theme "=" "Dark"}}dark{{else}}system{{/match}}" data-header="{{#block "header_mode"}}reading{{/block}}">
+<html lang="{{@site.locale}}" data-theme-default="{{> "site/theme-default"}}" data-header="{{#block "header_mode"}}reading{{/block}}">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -11,6 +11,9 @@
 
     <script src="{{asset "built/prefs.js"}}"></script>
     {{> "font-preload"}}
+    {{!-- Child-template head metadata slot (e.g. post.hbs fediverse:creator) --}}
+    {{{block "head_meta"}}}
+    {{!-- Child-template preload slot populated by partials/media/preload.hbs for LCP images --}}
     {{{block "preload"}}}
 
     {{!-- Before ghost_head: in the defer queue, main.js executes first without waiting for jsDelivr Portal/Search --}}
@@ -52,5 +55,7 @@
     </div>
 
     {{ghost_foot}}
+    {{!-- First-party cookie-free GoatCounter; omitted on localhost/127.0.0.1 so local Ghost and E2E make zero /count.js requests --}}
+    {{^match @site.url "~" "localhost"}}{{^match @site.url "~" "127.0.0.1"}}<script data-goatcounter="{{@site.url}}/count" async src="/count.js"></script>{{/match}}{{/match}}
 </body>
 </html>

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
-{{!-- Standalone 5xx error page (no {{!< default}} and no {{#get}} so DB failures still render cleanly) --}}
-<html lang="{{@site.locale}}" data-theme-default="{{#if @custom.initial_theme}}{{#match @custom.initial_theme "=" "Dark"}}dark{{else match @custom.initial_theme "=" "System"}}system{{else}}light{{/match}}{{else}}light{{/if}}" data-header="reading">
+{{!-- Standalone error page used by Ghost for all non-404 errors (no {{!< default}} and no {{#get}} so DB failures still render cleanly) --}}
+<html lang="{{@site.locale}}" data-theme-default="{{> "site/theme-default"}}" data-header="reading">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -21,5 +21,7 @@
             <a class="error-page__link error-page__link--primary" href="{{@site.url}}">{{t "Back to home page →"}}</a>
         </div>
     </main>
+    {{!-- First-party cookie-free GoatCounter; omitted on localhost/127.0.0.1 so local Ghost and E2E make zero /count.js requests --}}
+    {{^match @site.url "~" "localhost"}}{{^match @site.url "~" "127.0.0.1"}}<script data-goatcounter="{{@site.url}}/count" async src="/count.js"></script>{{/match}}{{/match}}
 </body>
 </html>

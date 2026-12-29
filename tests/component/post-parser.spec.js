@@ -1,42 +1,17 @@
 // Layer 2 synthetic component tests for post-parser.js (DOM mXSS defense, listener preservation,
 // duplicate citation IDs, loose lists, inline prefixes, and translation source credits with references).
 import { test, expect } from './fixtures.js';
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { JS, mountSyntheticPage } from './render.js';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const CSS = path.join(ROOT, 'theme/assets/built/screen.css');
-const JS = path.join(ROOT, 'theme/assets/built/main.js');
-const MODULES_DIR = path.join(ROOT, 'theme/assets/js/modules');
-
-async function renderPost(page, { bodyHtml, translation = false, isPost = true, lang = 'pt-BR' }) {
-    const html = `<!DOCTYPE html>
-<html lang="${lang}" data-header="reading" data-theme="light">
-<head><meta charset="utf-8" /></head>
-<body class="${isPost ? 'post-template' : 'page-template'}">
-<div class="site-wrapper">
-  <header class="hd" id="site-header"><div class="hd__row"></div><nav class="hd__sections"></nav></header>
-  <main id="swup" tabindex="-1">
-    <article class="article"${translation ? ' data-translation' : ''}>
-      <header class="article-header">
-        <h1 class="article-title">Título de Teste</h1>
-        <p class="byline">Por Autor</p>
-      </header>
-      <div class="article-content gh-content">${bodyHtml}</div>
-    </article>
-  </main>
-</div>
-</body></html>`;
-    await page.route('https://cisma.test/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
-    await page.goto('https://cisma.test/post/');
-    await page.addStyleTag({ path: CSS });
-    await page.evaluate(() => {
-        window.__toggleClicks = 0;
-        document.querySelector('.kg-toggle-heading')?.addEventListener('click', () => { window.__toggleClicks++; });
+const renderPost = (page, { bodyHtml, translation = false, isPost = true, lang = 'pt-BR', ...opts }) =>
+    mountSyntheticPage(page, {
+        lang,
+        bodyClass: isPost ? 'post-template' : 'page-template',
+        articleAttrs: translation ? ' data-translation' : '',
+        withPrefs: false,
+        bodyHtml,
+        ...opts,
     });
-    await page.addScriptTag({ path: JS });
-}
 
 test('TreeWalker preserves Koenig listeners, skips code/links/attributes, and generates unique ref IDs', async ({ page }) => {
     await renderPost(page, {
@@ -45,22 +20,22 @@ test('TreeWalker preserves Koenig listeners, skips code/links/attributes, and ge
             <div class="kg-toggle-card"><button class="kg-toggle-heading" type="button">Toggle</button></div>
             <p><em>[1]: Nota com <strong>ênfase</strong>.</em></p>
         `,
+        beforeMainJs: (p) => p.evaluate(() => {
+            window.__toggleClicks = 0;
+            document.querySelector('.kg-toggle-heading')?.addEventListener('click', () => { window.__toggleClicks++; });
+        }),
     });
 
-    // Existing event listener on Koenig card survived initPostParser
     await page.click('.kg-toggle-heading');
     expect(await page.evaluate(() => window.__toggleClicks)).toBe(1);
 
-    // Code, link, and attribute were NOT touched
     await expect(page.locator('code')).toHaveText('array[1]');
     await expect(page.locator('.gh-content > p > a')).toHaveText('[1]');
     await expect(page.locator('.gh-content > p').first()).toHaveAttribute('data-x', '[1]');
 
-    // Two citations produced unique IDs ref-1 and ref-1-2
     const ids = await page.locator('sup.footnote-ref a').evaluateAll((els) => els.map((e) => e.id));
     expect(ids).toEqual(['ref-1', 'ref-1-2']);
 
-    // Inline-formatted [1]: prefix was stripped cleanly; real <h2>Notas</h2> rendered
     await expect(page.locator('.footnotes h2.footnotes__title')).toHaveText('Notas');
     await expect(page.locator('#fn-1')).toContainText('Nota com ênfase.');
     await expect(page.locator('#fn-1')).not.toContainText('[1]:');
@@ -99,32 +74,17 @@ test('translation with References hoists source credit cleanly and ignores trail
 });
 
 test('SSR #fonte-* .article-source skips client-side hoisting (zero CLS, no duplication)', async ({ page }) => {
-    const html = `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme="light">
-<head><meta charset="utf-8" /></head>
-<body class="post-template">
-<div class="site-wrapper">
-  <header class="hd" id="site-header"><div class="hd__row"></div><nav class="hd__sections"></nav></header>
-  <main id="swup" tabindex="-1">
-    <article class="article" data-translation>
-      <header class="article-header">
-        <h1 class="article-title">Tradução SSR</h1>
-        <p class="byline">Por Autor</p>
-        <p class="article-source">Publicado originalmente em Revista X.</p>
-      </header>
-      <div class="article-content gh-content">
-        <p>Corpo do artigo traduzido.</p>
-        <hr>
-        <p>Nota editorial preservada.</p>
-      </div>
-    </article>
-  </main>
-</div>
-</body></html>`;
-    await page.route('https://cisma.test/**', (route) => route.fulfill({ contentType: 'text/html', body: html }));
-    await page.goto('https://cisma.test/post/');
-    await page.addStyleTag({ path: CSS });
-    await page.addScriptTag({ path: JS });
+    await renderPost(page, {
+        translation: true,
+        articleHeaderHtml: `
+            <h1 class="article-title">Tradução SSR</h1>
+            <p class="byline">Por Autor</p>
+            <p class="article-source">Publicado originalmente em Revista X.</p>`,
+        bodyHtml: `
+            <p>Corpo do artigo traduzido.</p>
+            <hr>
+            <p>Nota editorial preservada.</p>`,
+    });
 
     await expect(page.locator('.article-header .article-source')).toHaveCount(1);
     await expect(page.locator('.article-header .article-source')).toHaveText('Publicado originalmente em Revista X.');
@@ -151,10 +111,8 @@ test('tables stay display: table, are wrapped once in an accessible scroll regio
     const label = await wrappers.getAttribute('aria-label');
     expect(label && label.trim().length).toBeGreaterThan(0);
 
-    const tableDisplay = await page.locator('.article-content table').evaluate((el) => getComputedStyle(el).display);
-    expect(tableDisplay).toBe('table');
-    const wrapperOverflow = await wrappers.evaluate((el) => getComputedStyle(el).overflowX);
-    expect(wrapperOverflow).toBe('auto');
+    expect(await page.locator('.article-content table').evaluate((el) => getComputedStyle(el).display)).toBe('table');
+    expect(await wrappers.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
     await expect(page.locator('.article-content pre')).toHaveAttribute('tabindex', '0');
 });
 
@@ -209,43 +167,25 @@ test('clicking footnote ref opens accessible popover without backref, Escape clo
     await expect(ref).toBeFocused();
 });
 
-test('initFootnotesUI is idempotent across repeated calls and closeFootnotePopover closes cleanly', async ({ page }) => {
-    const html = `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme="light">
-<head><meta charset="utf-8" /></head>
-<body class="post-template">
-<div class="site-wrapper">
-  <header class="hd" id="site-header"><div class="hd__row"></div><nav class="hd__sections"></nav></header>
-  <main id="swup" tabindex="-1">
-    <article class="article">
-      <div class="article-content gh-content">
-        <p>Parágrafo com referência[1].</p>
-        <p>[1]: Definição da nota.</p>
-      </div>
-    </article>
-  </main>
-</div>
-</body></html>`;
-    await page.route('https://cisma.test/**', (route) => {
-        const pathname = new URL(route.request().url()).pathname;
-        if (pathname.startsWith('/modules/')) {
-            const file = path.join(MODULES_DIR, path.basename(pathname));
-            return route.fulfill({ contentType: 'application/javascript', body: readFileSync(file, 'utf8') });
-        }
-        return route.fulfill({ contentType: 'text/html', body: html });
+test('initFootnotesUI is idempotent across repeated calls and closeAllOverlays closes cleanly', async ({ page }) => {
+    await renderPost(page, {
+        articleHeaderHtml: '',
+        withMainJs: false,
+        modules: true,
+        bodyHtml: `
+            <p>Parágrafo com referência[1].</p>
+            <p>[1]: Definição da nota.</p>
+        `,
     });
-    await page.goto('https://cisma.test/post/');
-    await page.addStyleTag({ path: CSS });
 
     await page.evaluate(async () => {
         const { initPostParser } = await import('/modules/post-parser.js');
-        const { initFootnotesUI, closeFootnotePopover } = await import('/modules/footnotes-ui.js');
+        const { initFootnotesUI } = await import('/modules/footnotes-ui.js');
+        const { closeAllOverlays } = await import('/modules/overlay.js');
         initPostParser(document);
         initFootnotesUI(document);
         initFootnotesUI(document);
-        delete document.querySelector('.gh-content').dataset.cismaFootnotesUi;
-        initFootnotesUI(document);
-        window.__closeFootnotePopover = closeFootnotePopover;
+        window.__closeAllOverlays = closeAllOverlays;
     });
 
     await expect(page.locator('[data-footnote-popover]')).toHaveCount(1);
@@ -254,22 +194,101 @@ test('initFootnotesUI is idempotent across repeated calls and closeFootnotePopov
     await expect(page.locator('[data-footnote-popover]')).toBeVisible();
     await expect(ref).toHaveAttribute('aria-expanded', 'true');
 
-    // Second click on same ref toggles cleanly (proves no duplicate click handlers)
     await ref.click();
     await expect(page.locator('[data-footnote-popover]')).toBeHidden();
     await expect(ref).toHaveAttribute('aria-expanded', 'false');
 
-    // Re-open then simulate Swup visit:start cleanup
     await ref.click();
     await expect(page.locator('[data-footnote-popover]')).toBeVisible();
-    await page.evaluate(() => window.__closeFootnotePopover());
+    await page.evaluate(() => window.__closeAllOverlays('programmatic'));
     await expect(page.locator('[data-footnote-popover]')).toBeHidden();
     await expect(ref).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('wide viewports (1440x900) render zero sidenotes while keeping popover and bottom footnotes active', async ({ page }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
+test('reading panel and footnote popover are mutually exclusive and Escape dismisses active overlay without focus conflict', async ({ page }) => {
     await renderPost(page, {
+        articleHeaderHtml: '',
+        withDrawer: true,
+        withReadingTools: true,
+        bodyHtml: `
+            <p>Parágrafo com referência[1] e <a href="#alvo" id="outside-link">link fora</a>.</p>
+            <p>[1]: Definição da nota.</p>
+        `,
+    });
+
+    const ref = page.locator('sup.footnote-ref a').first();
+    const popover = page.locator('[data-footnote-popover]');
+    const readingToggle = page.locator('#reading-toggle');
+    const readingPanel = page.locator('#reading-panel');
+
+    await ref.click();
+    await expect(popover).toBeVisible();
+    await readingToggle.click();
+    await expect(readingPanel).toBeVisible();
+    await expect(popover).toBeHidden();
+    await expect(ref).toHaveAttribute('aria-expanded', 'false');
+    await expect(readingToggle).toBeFocused();
+
+    await ref.click();
+    await expect(popover).toBeVisible();
+    await expect(readingPanel).toBeHidden();
+    await expect(readingToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(popover.locator('.footnote-popover__close')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(popover).toBeHidden();
+    await expect(readingPanel).toBeHidden();
+    await expect(ref).toBeFocused();
+
+    await readingToggle.click();
+    await expect(readingPanel).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(readingPanel).toBeHidden();
+    await expect(readingToggle).toBeFocused();
+});
+
+test('Tab past last focusable item or Shift+Tab from close button dismisses footnote popover and returns focus to ref', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <p>Texto com nota[1] no meio do parágrafo.</p>
+            <p>[1]: Corpo com <a href="https://example.org">link interno</a>.</p>
+        `,
+    });
+
+    const ref = page.locator('sup.footnote-ref a').first();
+    const popover = page.locator('[data-footnote-popover]');
+    const closeBtn = popover.locator('.footnote-popover__close');
+    const bodyLink = popover.locator('.footnote-popover__body a');
+    const jumpLink = popover.locator('.footnote-popover__jump');
+
+    await ref.click();
+    await expect(popover).toBeVisible();
+    await expect(closeBtn).toBeFocused();
+    const ctrlShiftTabAllowed = await closeBtn.evaluate((el) => el.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Tab', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }),
+    ));
+    expect(ctrlShiftTabAllowed).toBe(true);
+    await expect(popover).toBeVisible();
+    await page.keyboard.press('Shift+Tab');
+    await expect(popover).toBeHidden();
+    await expect(ref).toHaveAttribute('aria-expanded', 'false');
+    await expect(ref).toBeFocused();
+
+    await ref.click();
+    await expect(closeBtn).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(bodyLink).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(jumpLink).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(popover).toBeHidden();
+    await expect(ref).toHaveAttribute('aria-expanded', 'false');
+    await expect(ref).toBeFocused();
+});
+
+test('wide viewports (1440x900) render zero sidenotes while keeping popover and bottom footnotes active', async ({ page }) => {
+    await renderPost(page, {
+        viewport: { width: 1440, height: 900 },
         bodyHtml: `
             <p>Primeiro parágrafo com duas notas[1] e segunda nota[2] próximas.</p>
             <p>Segundo parágrafo de desenvolvimento do argumento editorial.</p>

@@ -109,13 +109,17 @@ export function themes(css, overrides = {}) {
     return { light: resolve(light), dark: resolve(dark) };
 }
 
+const VALID_TOKENS = new Set([...PAIRS, ...UI_PAIRS].flat());
+
 /** Parse and validate CLI override flags (--accent=#864343). */
 export function parseCliOverrides(argv) {
     const overrides = {};
     for (const arg of argv) {
         const match = arg.match(/^--([\w-]+)=(#[0-9a-f]{3}(?:[0-9a-f]{3})?)$/i);
         if (!match) throw new Error(`invalid CLI argument (expected --token=#hex): ${arg}`);
-        overrides[`color-${match[1]}`] = match[2];
+        const key = `color-${match[1]}`;
+        if (!VALID_TOKENS.has(key)) throw new Error(`unknown color token override: --${match[1]}`);
+        overrides[key] = match[2];
     }
     return overrides;
 }

@@ -1,5 +1,5 @@
 /* Section page (tag.hbs): description and count; page 1 leads with a wide side-by-side card above
-   the feed. Header rule and heading size: base/typography.css; feed grids: base/grids.css. */
+   the feed. Header rule and heading size: base/typography.css; feed grids: components/post-feed.css. */
 
 .tag-header__description {
   max-width: var(--content-width);

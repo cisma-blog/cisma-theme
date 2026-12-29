@@ -1,0 +1,12 @@
+{{!-- Page body shared by page.hbs and custom-masthead.hbs (Page context). --}}
+<article class="article {{post_class}}">
+    {{#if @page.show_title_and_feature_image}}
+        {{> "post/header"}}
+    {{else}}
+        <h1 class="visually-hidden">{{title}}</h1>
+    {{/if}}
+
+    <div class="article-content gh-content">
+        {{content}}
+    </div>
+</article>

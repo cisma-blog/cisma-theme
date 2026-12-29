@@ -57,23 +57,11 @@
 /* Lead label stays block-level with fit-content width while keeping the 24px WCAG 2.2 SC 2.5.8 target */
 .card--lead .card__label {
   display: flex;
-  align-items: center;
   width: fit-content;
-  min-height: 1.5rem;
   line-height: var(--line-height-snug);
 }
 
 .card--lead .card__title { font-size: var(--text-2xl); }
-
-/* Viewport-budgeted leads (homepage Opening and lead-list Band) clamp deck to 2 lines on desktop */
-:is(.home-top, .band--lead-list) .card--lead .card__dek {
-  display: -webkit-box;
-  overflow: hidden;
-  margin-bottom: var(--space-2);
-  font-size: var(--fs-home-dek);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
 
 .card--list {
   flex-direction: row;
@@ -95,11 +83,4 @@
 @media (prefers-reduced-motion: reduce) {
   .card__media img { transition: none; }
   .card:hover .card__media img { transform: none; }
-}
-
-@media (max-width: 768px) {
-  :is(.home-top, .band--lead-list) .card--lead .card__dek {
-    display: block;
-    -webkit-line-clamp: none;
-  }
 }

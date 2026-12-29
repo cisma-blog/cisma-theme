@@ -1,0 +1,17 @@
+{{!-- Registered partial (not inline — express-hbs drops inline partials across async {{#get}} callbacks).
+      Runs one {{#get "posts"}} tier query and forwards hits to post/related-collect.hbs.
+      Uses literal filter strings because Ghost 6 only expands {{sec[*].slug}} inside literal filter attributes.
+      Params: with_tags, section_prefix, date_op, order, limit, next, sec, section_slug, exclude, post_date, c1, c2. --}}
+{{#if with_tags}}
+    {{#get "posts" filter="primary_tag:{{section_prefix}}{{section_slug}}+tag:[{{sec[*].slug}}]+published_at:{{date_op}}'{{post_date}}'+id:-[{{exclude}}]" order=order include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next=../next sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next=next sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{else}}
+    {{#get "posts" filter="primary_tag:{{section_slug}}+published_at:{{date_op}}'{{post_date}}'+id:-[{{exclude}}]" order=order include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next=../next sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next=next sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{/if}}

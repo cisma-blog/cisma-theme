@@ -1,7 +1,11 @@
-/* Global layout containers */
+/* Global layout containers, visually hidden utility, skip link, brand wordmark, and Ghost iframe scheme */
 
-/* Visually hidden, still announced by screen readers */
-.visually-hidden {
+/* --- Accessibility utilities --- */
+/* Visually hidden, still announced by screen readers.
+   Newsletter live regions stay mounted in the accessibility tree while idle so status/alert updates announce reliably. */
+.visually-hidden,
+.newsletter-form .message-success,
+.newsletter-form .message-error {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -13,7 +17,27 @@
   border: 0;
 }
 
-/* Header is fixed: anchors and keyboard focus clear the bar and floating reading toggle (72px) */
+/* Skip link hidden until focused by keyboard */
+.skip-link {
+  position: fixed;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: var(--z-drawer);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible { transform: none; }
+
+/* --- Page shell --- */
+/* Header is fixed: anchors and keyboard focus clear the bar and floating reading toggle (3rem height + 1.5rem bottom offset) */
 html {
   scroll-padding-top: var(--header-height);
   scroll-padding-bottom: calc(var(--space-12) + var(--space-6));
@@ -39,25 +63,15 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
   padding: var(--space-8) var(--gutter) var(--space-12);
 }
 
+/* Swup focuses <main tabindex="-1"> programmatically after navigation without showing a ring */
 #swup:focus { outline: none; }
 
-/* --- Homepage: sections choose their own width centered on the same axis ---
-   Homepage <main> spans the full container width (100% excludes scrollbars, unlike 100vw).
-   "Latest", Bands, and "All articles" sit in the site column (--page-w, shared with section and
-   author pages); only the Opening is wider (--opening-w). Viewport height fitting happens inside
-   those widths (layouts/home.css, components/band.css). */
-.main-content:has(> .home-top) {
-  max-width: none;
-  padding-inline: 0;
-}
+/* --- Wordmark SVG (partials/site/logo.hbs): "c" cut in accent color, letters in text color --- */
+.logo { fill: currentColor; }
+.logo__cut { fill: var(--color-accent); }
+.logo__ink { fill: currentColor; }
 
-.home-top {
-  width: var(--opening-w);
-  margin-inline: auto;
-}
-
-.band,
-.home-archive {
-  width: var(--page-w);
-  margin-inline: auto;
-}
+/* --- Ghost apps (Search, Portal) ---
+   Both render inside light-scheme iframes. Under dark theme, a mismatched color-scheme iframe gets
+   an opaque light-gray backdrop; declaring light keeps the scrim translucent. */
+:is(#sodo-search-root, #ghost-portal-root) iframe { color-scheme: light; }

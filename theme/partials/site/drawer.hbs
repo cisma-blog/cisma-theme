@@ -1,4 +1,4 @@
-{{!-- Navigation Drawer (outside #swup): sections, secondary links, and theme toggle. --}}
+{{!-- Navigation Drawer (outside #swup): sections, secondary links, plain-text RSS and optional Mastodon (rel="me") links, and theme toggle. --}}
 <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="{{t "Menu"}}" hidden>
     <div class="drawer__scrim" data-drawer-close></div>
     <div class="drawer__panel">
@@ -11,6 +11,7 @@
         <nav class="drawer__nav drawer__nav--small" aria-label="{{t "Institutional"}}">
             {{> "site/nav-links" items=@site.secondary_navigation}}
             <a class="drawer__rss" href="{{@site.url}}/rss/">{{t "RSS"}}</a>
+            {{#if @site.mastodon}}{{#match @site.mastodon "~^" "https://"}}<a class="drawer__mastodon" href="{{@site.mastodon}}" rel="me noopener">{{t "Mastodon"}}</a>{{else match @site.mastodon "~" ":"}}{{else match @site.mastodon "~^" "//"}}{{else match (social_url type="mastodon") "~^" "https://"}}<a class="drawer__mastodon" href="{{social_url type="mastodon"}}" rel="me noopener">{{t "Mastodon"}}</a>{{/match}}{{/if}}
         </nav>
         <div class="drawer__theme">
             {{> "site/theme-choice"}}
