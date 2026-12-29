@@ -1,18 +1,93 @@
 /**
- * Formulários de inscrição que chegam pelo Swup (fim do post, cards de inscrição do Ghost).
- * O Portal só liga os form[data-members-form] do carregamento inicial; os que vêm depois fariam um GET
- * nativo (?email=...). Aqui eles repassam o envio ao formulário do rodapé, fora de #swup e sempre ligado
- * pelo Portal, e espelham de volta o estado dele (loading, success, error).
+ * Signup forms swapped in by Swup (post footer, Ghost signup cards).
+ * Portal only binds form[data-members-form] present on initial load; later forms would fall back to
+ * a native GET (?email=...). Relay their submission through the persistent footer form (outside #swup)
+ * and mirror its state classes (loading, success, error) back to the source form.
  */
 let started = false;
-let watching = null; // { observer, detach, finish, proxy } do envio em andamento
+let watching = null; // { observer, detach, finish, proxy } for the in-flight submission
+const formStates = new WeakMap();
 
 const STATES = ['loading', 'success', 'error'];
-// Campos que o Portal lê no momento do envio, além do e-mail
+// Extra fields read synchronously by Portal at submit time alongside email
 const EXTRA_FIELDS = 'input[data-members-label], input[type=hidden][data-members-newsletter], '
     + 'input[type=checkbox][data-members-newsletter]:checked, input[type=radio][data-members-newsletter]:checked';
 
-/** Formulário do rodapé: o único sempre ligado pelo Portal, porque nunca sai da página. */
+/** Sync aria-busy on the form/button and populate live regions only on state transitions. */
+function setAriaBusy(form, busy) {
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (busy) {
+        form.setAttribute('aria-busy', 'true');
+        submitBtn?.setAttribute('aria-busy', 'true');
+    } else {
+        form.removeAttribute('aria-busy');
+        submitBtn?.removeAttribute('aria-busy');
+    }
+}
+
+function clearNode(el) {
+    if (el && el.childNodes.length) el.textContent = '';
+}
+
+function syncFormState(form, state, { initial = false } = {}) {
+    const isLoading = form.classList.contains('loading');
+    const isSuccess = form.classList.contains('success');
+    const isError = form.classList.contains('error');
+    const successEl = form.querySelector('.message-success');
+    const errorWrap = form.querySelector('.message-error');
+    const errorEl = form.querySelector('[data-members-error]') || errorWrap;
+
+    setAriaBusy(form, isLoading);
+
+    const enteringLoading = isLoading && !state.wasLoading;
+    const leftSuccess = !isSuccess && state.wasSuccess && !isLoading;
+    const leftError = !isError && state.wasError && !isLoading;
+
+    if (successEl) {
+        if (isSuccess) {
+            if (!state.wasSuccess || !successEl.textContent.trim()) {
+                successEl.replaceChildren(...state.savedSuccess.map((n) => n.cloneNode(true)));
+            }
+        } else if (initial || enteringLoading || leftSuccess || isError) {
+            clearNode(successEl);
+        }
+    }
+
+    if (errorEl) {
+        if (isError) {
+            if (!errorEl.textContent.trim() && state.savedError) {
+                errorEl.textContent = state.savedError;
+            }
+        } else if (initial || enteringLoading || leftError || isSuccess) {
+            clearNode(errorEl);
+        }
+    }
+
+    state.wasLoading = isLoading;
+    state.wasSuccess = isSuccess;
+    state.wasError = isError;
+}
+
+function observeFormState(form) {
+    if (!(form instanceof HTMLFormElement) || formStates.has(form)) return;
+    const successEl = form.querySelector('.message-success');
+    const errorWrap = form.querySelector('.message-error');
+    const errorEl = form.querySelector('[data-members-error]') || errorWrap;
+    const state = {
+        savedSuccess: successEl ? [...successEl.childNodes].map((n) => n.cloneNode(true)) : [],
+        savedError: errorEl ? errorEl.textContent.trim() : '',
+        wasLoading: form.classList.contains('loading'),
+        wasSuccess: form.classList.contains('success'),
+        wasError: form.classList.contains('error'),
+        observer: null,
+    };
+    formStates.set(form, state);
+    syncFormState(form, state, { initial: true });
+    state.observer = new MutationObserver(() => syncFormState(form, state));
+    state.observer.observe(form, { attributes: true, attributeFilter: ['class'] });
+}
+
+/** Footer form: the only form permanently bound by Portal because it never leaves the page. */
 const proxyForm = () => document.querySelector('.site-footer form[data-members-form][data-portal-owned]');
 
 function stopWatching() {
@@ -20,7 +95,7 @@ function stopWatching() {
     watching = null;
 }
 
-/** Repete no formulário de origem as classes de estado do rodapé até o envio terminar. */
+/** Mirror the footer form's state classes onto the source form until submission finishes. */
 function mirror(proxy, source, restore) {
     stopWatching();
     let activeSource = source;
@@ -29,7 +104,7 @@ function mirror(proxy, source, restore) {
             STATES.forEach((c) => activeSource.classList.toggle(c, proxy.classList.contains(c)));
             const proxyErr = proxy.querySelector('[data-members-error]');
             const sourceErr = activeSource.querySelector('[data-members-error]');
-            if (proxyErr && sourceErr && proxyErr.textContent) {
+            if (proxyErr && sourceErr && proxyErr.textContent.trim()) {
                 sourceErr.textContent = proxyErr.textContent;
             }
         }
@@ -48,9 +123,9 @@ function mirror(proxy, source, restore) {
     };
 }
 
-/** Envia pelo formulário do rodapé com o e-mail, o nome, o tipo e os campos extras do formulário de origem. */
+/** Submit through the footer form using the source form's email, name, type, and extra fields. */
 function relay(source, proxy) {
-    // Envio anterior ainda em curso: o Portal desligou o rodapé até a resposta, um novo envio seria GET nativo
+    // Previous submission still in flight: Portal disables the footer form until response, so re-submitting would trigger native GET
     if (proxy.classList.contains('loading')) return;
 
     const email = proxy.querySelector('input[data-members-email]');
@@ -62,12 +137,12 @@ function relay(source, proxy) {
         noValidate: proxy.noValidate,
         states: STATES.filter((c) => proxy.classList.contains(c)),
     };
-    // Limpa estado anterior do rodapé antes de iniciar o espelhamento
+    // Clear previous footer state before mirroring starts
     proxy.classList.remove('success', 'error');
     email.value = source.querySelector('input[data-members-email]')?.value ?? '';
 
-    // O Portal lê nome, tipo, etiquetas e newsletters de forma síncrona no submit: os campos emprestados
-    // só precisam existir durante o envio
+    // Portal reads name, type, labels, and newsletters synchronously on submit, so borrowed fields
+    // only need to exist during dispatch
     const extras = document.createElement('div');
     extras.hidden = true;
     const name = source.querySelector('input[data-members-name]');
@@ -88,11 +163,11 @@ function relay(source, proxy) {
     });
     proxy.dataset.membersForm = source.dataset.membersForm || 'subscribe';
     if (source.dataset.membersAutoredirect) proxy.dataset.membersAutoredirect = source.dataset.membersAutoredirect;
-    proxy.noValidate = true; // o formulário de origem já passou pela validação nativa
+    proxy.noValidate = true; // source form already passed native validation
     proxy.append(extras);
 
     mirror(proxy, source, () => {
-        // Terminado o envio, o rodapé volta a ser o formulário que era
+        // Restore footer form state once the relayed submission settles
         proxy.classList.remove('loading', 'success', 'error');
         previous.states.forEach((c) => proxy.classList.add(c));
         email.value = previous.email;
@@ -116,22 +191,28 @@ function relay(source, proxy) {
 
 function onSubmit(event) {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.matches('form[data-members-form]:not([data-portal-owned])')) return;
-    if (!form.closest('#swup')) return;
-    // Sem o Portal neste formulário: nada de GET nativo; o envio vai pelo rodapé
+    if (!(form instanceof HTMLFormElement) || !form.matches('form[data-members-form]')) return;
+    // Prevent duplicate submits while a request is already in flight
+    if (form.classList.contains('loading')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+    }
+    if (form.hasAttribute('data-portal-owned') || !form.closest('#swup')) return;
+    // Portal is not bound to this form: prevent native GET and relay through the footer form
     event.preventDefault();
-    event.stopPropagation(); // se o Portal tiver chegado a ligar este formulário, ele não envia uma segunda vez
+    event.stopPropagation(); // guard against double submit if Portal did bind this form
     const proxy = proxyForm();
     if (proxy) {
         relay(form, proxy);
         return;
     }
-    // Sem rodapé (não acontece no default.hbs): abre a inscrição do Portal.
-    // Limite conhecido: o Portal 2.x não aceita e-mail preenchido pela URL.
+    // No footer form (never happens in default.hbs): fall back to Portal signup modal.
+    // Known limit: Portal 2.x does not accept a pre-filled email via URL.
     window.location.hash = '#/portal/signup';
 }
 
-/** Qualquer envio em form[data-members-form] não tratado pelo Portal (bloqueado/offline): nunca vaza e-mail via GET. */
+/** Any form[data-members-form] submission unhandled by Portal (blocked/offline): never leak email via GET. */
 function onUnhandledSubmit(event) {
     const form = event.target;
     if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('form[data-members-form]')) return;
@@ -142,13 +223,29 @@ function onUnhandledSubmit(event) {
 export function initMembersForms() {
     if (started) return;
     started = true;
-    // Os do primeiro carregamento são do Portal (ele os liga quando inicia)
-    document.querySelectorAll('form[data-members-form]').forEach((form) => { form.dataset.portalOwned = ''; });
+    // Forms present on initial load are bound directly by Portal on startup
+    document.querySelectorAll('form[data-members-form]').forEach((form) => {
+        form.dataset.portalOwned = '';
+        observeFormState(form);
+    });
+    const swup = document.getElementById('swup');
+    if (swup) {
+        // Observe forms swapped in by Swup without coupling main.js to this module
+        new MutationObserver((mutations) => {
+            for (const mutation of mutations) {
+                for (const node of mutation.addedNodes) {
+                    if (node.nodeType !== 1) continue;
+                    if (node.matches('form[data-members-form]')) observeFormState(node);
+                    node.querySelectorAll('form[data-members-form]').forEach(observeFormState);
+                }
+            }
+        }).observe(swup, { childList: true });
+    }
     document.addEventListener('submit', onSubmit, true);
     document.addEventListener('submit', onUnhandledSubmit);
 }
 
-/** Nova visita do Swup: desliga o espelhamento no formulário de origem, mas mantém cleanup do rodapé se em curso. */
+/** New Swup visit: detach mirroring from the outgoing source form, keeping footer cleanup if in flight. */
 export function resetMembersForms() {
     if (!watching) return;
     if (watching.proxy.classList.contains('loading')) watching.detach();

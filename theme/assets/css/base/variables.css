@@ -1,24 +1,24 @@
-/* Design tokens: único lugar com valores crus. Componentes usam só os tokens semânticos. */
+/* Design tokens: the only file with raw values. Components reference semantic tokens only. */
 :root {
   color-scheme: light;
-  /* --- Paleta bruta (só para os tokens abaixo) --- */
+  /* --- Raw palette (referenced only by semantic tokens below) --- */
   --raw-ink: #2c2420;
-  --raw-gray: #5e544e; /* contraste AA sobre o papel */
+  --raw-gray: #5e544e; /* AA contrast on paper */
   --raw-paper: #faf6f1;
   --raw-paper-warm: #f3ebe0;
-  --raw-red: #c03a4a; /* o vermelho do kit (#c43c4c), o mínimo mais escuro para AA também sobre --raw-paper-warm */
+  --raw-red: #c03a4a; /* brand red (#c43c4c), darkened minimally for AA on --raw-paper-warm */
   --raw-red-deep: #8b2635;
   --raw-border: #d9cfc2;
-  --raw-border-control: #8a7e76; /* contraste ≥ 3:1 (SC 1.4.11) sobre papel e papel quente */
+  --raw-border-control: #8a7e76; /* ≥ 3:1 contrast (SC 1.4.11) on paper and warm paper */
   --raw-cream: #ffecd2;
   --raw-green: #2d6a4f;
   --raw-white: #ffffff;
   --raw-veil: rgb(0 0 0 / 35%);
-  /* tema escuro */
+  /* dark theme */
   --raw-night: #171311;
   --raw-night-soft: #221c19;
   --raw-night-border: #3b322c;
-  --raw-night-border-control: #786d65; /* contraste ≥ 3:1 (SC 1.4.11) sobre noite e noite suave */
+  --raw-night-border-control: #786d65; /* ≥ 3:1 contrast (SC 1.4.11) on night and soft night */
   --raw-paper-dim: #ece3d8;
   --raw-gray-light: #b5a99d;
   --raw-red-light: #e36b78;
@@ -26,52 +26,52 @@
   --raw-umber: #5a3a24;
   --raw-green-light: #6fcf97;
 
-  /* --- Cores --- */
-  /* A cor de destaque vem do Ghost Admin (Brand → Accent color, posta no default.hbs); esta é a de reserva */
-  --color-accent: var(--raw-red);               /* links, rótulos, botões */
-  --color-surface: var(--raw-paper);            /* fundo */
-  --color-surface-soft: var(--raw-paper-warm);  /* rodapé, caixas */
-  --color-text-main: var(--raw-ink);            /* texto */
+  /* --- Colors --- */
+  /* Accent color comes from Ghost Admin (Brand → Accent color, injected in default.hbs); this is the fallback */
+  --color-accent: var(--raw-red);               /* links, labels, buttons */
+  --color-surface: var(--raw-paper);            /* background */
+  --color-surface-soft: var(--raw-paper-warm);  /* footer, boxes */
+  --color-text-main: var(--raw-ink);            /* text */
 
-  /* Derivadas */
-  --color-accent-strong: var(--raw-red-deep);   /* hover de botões */
-  --color-text-secondary: var(--raw-gray);      /* metadados, legendas */
-  --color-border: var(--raw-border);            /* divisórias */
-  --color-border-control: var(--raw-border-control); /* bordas de controles interativos (≥ 3:1) */
-  --color-highlight: var(--raw-cream);          /* seleção */
+  /* Derived */
+  --color-accent-strong: var(--raw-red-deep);   /* button hover */
+  --color-text-secondary: var(--raw-gray);      /* metadata, captions */
+  --color-border: var(--raw-border);            /* dividers */
+  --color-border-control: var(--raw-border-control); /* interactive control borders (≥ 3:1) */
+  --color-highlight: var(--raw-cream);          /* selection */
   --color-status-success: var(--raw-green);
   --color-status-error: var(--raw-red-deep);
   --color-btn-bg: var(--color-accent);
   --color-btn-text: var(--raw-white);
-  --color-veil: var(--raw-veil);                /* fundo escurecido atrás da gaveta */
+  --color-veil: var(--raw-veil);                /* dimmed scrim behind Drawer */
 
-  /* --- Linhas, raios e sombras --- */
-  --rule: 1px solid var(--color-border);        /* divisória fina */
-  --rule-control: 1px solid var(--color-border-control); /* borda de controle interativo */
-  --rule-accent: 3px solid var(--color-accent); /* filete de destaque (citações, caixas) */
-  --rule-strong: 1px solid var(--color-text-main); /* moldura forte (botão Inscrever-se) */
-  --rule-heavy: 2px solid var(--color-text-main);  /* filete grosso: fim do post, cabeçalho de faixa */
+  /* --- Rules, radii, and shadows --- */
+  --rule: 1px solid var(--color-border);        /* hairline divider */
+  --rule-control: 1px solid var(--color-border-control); /* interactive control border */
+  --rule-accent: 3px solid var(--color-accent); /* accent bar (blockquotes, callouts) */
+  --rule-strong: 1px solid var(--color-text-main); /* strong border (Subscribe button) */
+  --rule-heavy: 2px solid var(--color-text-main);  /* heavy rule: post footer, band header */
   --radius-sm: 2px;
   --radius: 4px;
-  --radius-pill: 999px; /* pílula: as pontas sempre redondas */
+  --radius-pill: 999px; /* pill shape: always fully rounded ends */
   --shadow-bar: 0 1px 12px rgb(0 0 0 / 5%);
 
-  /* --- Tipografia --- */
+  /* --- Typography --- */
   --font-display: 'Libre Caslon Display', 'Caslon Fallback', Georgia, serif;
   --font-body: 'Source Serif 4 Variable', 'Source Serif 4', 'Source Serif Fallback', Georgia, serif;
   --font-mono: 'JetBrains Mono', monospace;
   --font-ui: 'Libre Franklin Variable', 'Franklin Fallback', system-ui, sans-serif;
 
-  /* Cards nativos do Ghost */
+  /* Native Ghost cards */
   --gh-font-heading: var(--font-display);
   --gh-font-body: var(--font-body);
 
-  --tracking-tight: -0.02em; /* títulos grandes */
-  --tracking-caps: 0.08em;   /* texto em caixa alta: navegação, botões, autores */
-  --tracking-label: 0.15em;  /* rótulos: seção, "Notas", "Referências" */
-  --tracking-ornament: 0.6em; /* divisória "∗ ∗ ∗" */
+  --tracking-tight: -0.02em; /* display headings */
+  --tracking-caps: 0.08em;   /* uppercase UI text: nav, buttons, authors */
+  --tracking-label: 0.15em;  /* uppercase labels: section, footnotes, references */
+  --tracking-ornament: 0.6em; /* divider "∗ ∗ ∗" */
 
-  /* --- Espaçamento --- */
+  /* --- Spacing --- */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
@@ -82,56 +82,56 @@
   --space-16: 4rem;
 
   /* --- Layout --- */
-  --content-width: 45rem;  /* coluna de leitura (~70 caracteres) */
-  --dek-width: 34rem;      /* coluna estreita do subtítulo e do crédito da fonte, sob o título do post */
-  --hero-width: 68rem;     /* imagem de abertura do post, mais larga que a coluna */
+  --content-width: 45rem;  /* reading column (~70 characters) */
+  --dek-width: 34rem;      /* narrow deck and source credit column below post title */
+  --hero-width: 68rem;     /* post hero image, wider than reading column */
   --max-width: 75rem;
-  /* Coluna das páginas (conteúdo, rodapé, faixas da home): até --max-width, margens incluídas.
-     Em % da caixa onde é usada: só vale num contêiner da largura da página. */
-  --page-max: calc(var(--max-width) - 2 * var(--gutter)); /* largura máxima do conteúdo, sem as margens */
+  /* Site page column (content, footer, homepage bands): up to --max-width including gutters.
+     Expressed as % of its container, so valid only inside a full-width wrapper. */
+  --page-max: calc(var(--max-width) - 2 * var(--gutter)); /* max content width excluding gutters */
   --page-w: min(100% - 2 * var(--gutter), var(--page-max));
-  /* Abertura da home: 88% da página (margens de 6% de cada lado) até 88rem, nunca mais estreita que a coluna */
+  /* Homepage Opening: 88% of viewport (6% side margins) up to 88rem, never narrower than site column */
   --opening-w: max(var(--page-w), min(88%, 88rem));
-  /* Colunas mínimas das grades de cards. Os limiares das consultas de contêiner de base/grids.css
-     são contas feitas com estes valores: mudou aqui, refaça as contas lá. */
-  --col-min: 18rem;        /* coluna mínima das grades fluidas de cards */
-  --col-min-narrow: 14rem; /* idem, nas grades de colunas estreitas (quatro colunas, "Mais recentes" da Clássica) */
-  --col-min-list: 13rem;   /* coluna mínima da lista lateral das faixas */
-  --avatar-sm: 4.5rem;     /* avatar do autor no fim do post */
-  --gutter: var(--space-6); /* margem lateral das páginas */
-  --touch-target: 2.5rem;  /* área mínima de toque (40 px) */
-  --image-focus: 50% 30%;  /* recorte das imagens: terço de cima, onde costumam ficar rostos e títulos */
+  /* Minimum column widths for card grids. Container query thresholds in base/grids.css are derived
+     from these values: keep them in sync when updating here. */
+  --col-min: 18rem;        /* minimum column for fluid card grids */
+  --col-min-narrow: 14rem; /* minimum column for narrow grids (four columns, Classic "Latest") */
+  --col-min-list: 13rem;   /* minimum column for band side lists */
+  --avatar-sm: 4.5rem;     /* author avatar in post footer */
+  --gutter: var(--space-6); /* page side gutter */
+  --touch-target: 2.5rem;  /* minimum touch target (40px) */
+  --image-focus: 50% 30%;  /* crop anchor: upper third, where faces and titles usually sit */
 
-  /* --- Cabeçalho: compacto = barra + editorias; capa = capa + editorias --- */
+  /* --- Header: compact = bar + sections; masthead = masthead + sections --- */
   --bar-h: 3.5rem;
   --sections-h: 2.25rem;
-  --mast-h: 15rem;     /* altura da capa acima das editorias */
-  --logo-h: 2.25rem;   /* logo na barra compacta: >= 0,5rem de folga em cima e embaixo */
-  --logo-scale: 4.15;  /* quanto o logo cresce na capa */
-  --logo-footer-h: 2rem; /* logo no rodapé */
-  --logo-drop: 2rem;   /* quanto o logo desce na capa */
-  --travel: calc(var(--mast-h) - var(--bar-h)); /* rolagem até compactar */
-  --header-height: calc(var(--bar-h) + var(--sections-h)); /* alvo de scroll-margin (âncoras, notas) */
+  --mast-h: 15rem;     /* Masthead height above sections row */
+  --logo-h: 2.25rem;   /* compact bar logo height: >= 0.5rem vertical clearance */
+  --logo-scale: 4.15;  /* Masthead logo scale factor */
+  --logo-footer-h: 2rem; /* footer logo height */
+  --logo-drop: 2rem;   /* Masthead logo vertical offset */
+  --travel: calc(var(--mast-h) - var(--bar-h)); /* scroll distance to compact bar */
+  --header-height: calc(var(--bar-h) + var(--sections-h)); /* scroll-margin target (anchors, footnotes) */
 
-  /* --- Camadas --- */
-  --z-raised: 1;   /* acima do vizinho, no mesmo contexto de empilhamento */
+  /* --- Layers --- */
+  --z-raised: 1;   /* above sibling inside the same stacking context */
   --z-bar: 100;
-  --z-progress: 120; /* acima do cabeçalho, abaixo da gaveta */
-  --z-drawer: 150; /* gaveta e fundo escurecido, acima do cabeçalho */
+  --z-progress: 120; /* above Header, below Drawer */
+  --z-drawer: 150; /* Drawer and scrim, above Header */
 
-  /* --- Movimento --- */
+  /* --- Motion --- */
   --transition-fast: 0.15s ease;
   --transition-base: 0.3s ease;
   --transition-page: 0.25s ease-in-out;
-  --transition-enter: 0.22s cubic-bezier(0.2, 0, 0, 1); /* entra desacelerando (gaveta) */
-  --transition-exit: 0.18s cubic-bezier(0.4, 0, 1, 1);  /* sai acelerando, mais rápido que a entrada */
+  --transition-enter: 0.22s cubic-bezier(0.2, 0, 0, 1); /* decelerating entrance (Drawer) */
+  --transition-exit: 0.18s cubic-bezier(0.4, 0, 1, 1);  /* accelerating exit, faster than entrance */
   --text-page-title: clamp(2.5rem, 7vw, 4.5rem);
 }
 
-/* --- Texto: escala e entrelinha ---
-   Definidos em :root e de novo no texto do artigo (cabeçalho e conteúdo): fora dele as escalas valem 1;
-   dentro dele seguem o ajuste "Aa" do leitor (--font-scale e --space-scale,
-   postos no <html> por prefs.js), e tudo no artigo cresce junto. */
+/* --- Text scale and line height ---
+   Defined on :root and re-applied on article header/content: outside articles the scales equal 1;
+   inside articles they follow the reader's Reading Panel (--font-scale and --space-scale set on
+   <html> by prefs.js) so the whole article scales together. */
 :root { --text-scale: 1; --leading-scale: 1; }
 .article-header,
 .article-content { --text-scale: var(--font-scale, 1); --leading-scale: var(--space-scale, 1); }
@@ -141,11 +141,11 @@
 .article-content {
   --text-2xs: calc(0.7rem * var(--text-scale));
   --text-xs: calc(0.8rem * var(--text-scale));
-  --text-note: calc(0.9rem * var(--text-scale));     /* notas, referências, metadados */
+  --text-note: calc(0.9rem * var(--text-scale));     /* footnotes, references, metadata */
   --text-sm: calc(1rem * var(--text-scale));
-  --text-md: calc(1.1rem * var(--text-scale));       /* resumos, citações */
+  --text-md: calc(1.1rem * var(--text-scale));       /* excerpts, blockquotes */
   --text-base: calc(1.25rem * var(--text-scale));
-  --text-article: calc(1.35rem * var(--text-scale)); /* parágrafos do post */
+  --text-article: calc(1.35rem * var(--text-scale)); /* article body paragraphs */
   --text-lg: calc(1.4rem * var(--text-scale));
   --text-xl: calc(1.7rem * var(--text-scale));
   --text-2xl: calc(2.2rem * var(--text-scale));
@@ -153,7 +153,7 @@
   --text-4xl: calc(3.5rem * var(--text-scale));
   --text-5xl: calc(4rem * var(--text-scale));
 
-  --line-height-display: 1.05; /* título do post, em Caslon */
+  --line-height-display: 1.05; /* post title in Caslon */
   --line-height-tight: 1.2;
   --line-height-snug: 1.4;
   --line-height-compact: calc(1.5 * var(--leading-scale));
@@ -161,31 +161,30 @@
   --paragraph-gap: calc(1.5rem * var(--leading-scale) * var(--text-scale));
 }
 
-/* --- Home: tipografia que acompanha a escala de cada seção ---
-   As seções da home e as colunas de texto dos destaques são contêineres (container-type: inline-size);
-   em cqi, o texto encolhe junto com a coluna. Fora de um contêiner (o espaço entre as partes da própria
-   abertura), cqi vale svw. O clamp segura o piso legível e o teto do desenho; no celular,
-   layouts/home.css volta à escala fixa.
-   Manchete da abertura: o padrão é a escala do modo Clássica, cujo teto em svh entra na conta da largura
-   do destaque; o modo Tela cheia troca o corpo por uma conta própria (layouts/home.css).
-   Destaque das faixas: o teto em svh (*-max) entra na conta da largura do destaque (components/band.css). */
+/* --- Homepage: fluid typography scoped to each section ---
+   Homepage sections and lead text columns are size containers (container-type: inline-size);
+   cqi scales text with its column. Outside a container, cqi resolves against svw. Clamps hold
+   readable floors and design ceilings; mobile resets to fixed scale in layouts/home.css.
+   Opening headline defaults to Classic mode, whose svh ceiling feeds the lead width formula;
+   Full screen mode overrides it with its own sizing (layouts/home.css).
+   Band lead svh ceiling (*-max) feeds the lead width formula (components/band.css). */
 :root {
   --fs-home-lead-max: clamp(1.35rem, 6.8svh - 1.8rem, 3.5rem);
-  --fs-home-lead: min(var(--fs-home-lead-max), max(1.35rem, 6.25cqi)); /* manchete da abertura (h1) */
+  --fs-home-lead: min(var(--fs-home-lead-max), max(1.35rem, 6.25cqi)); /* Opening headline (h1) */
   --fs-home-band-lead-max: clamp(1.25rem, 2.6svh, 2.4rem);
-  --fs-home-band-lead: min(var(--fs-home-band-lead-max), max(1.25rem, 4.2cqi)); /* destaque da faixa */
-  --fs-home-recent: clamp(1.15rem, min(2.4svh, 2.2cqi), 2.2rem); /* "Mais recentes": perto do destaque das faixas (2,6svh), não de lista */
-  --fs-home-dek: clamp(1rem, 2.3cqi, 1.3rem);         /* resumo dos destaques */
-  --fs-home-band: clamp(1.75rem, 3.2cqi, 3rem);       /* nome da faixa */
-  --fs-home-card: clamp(1.1rem, 2.7cqi, 2.6rem);      /* cards com imagem (three) */
-  --fs-home-titles: clamp(1.25rem, 2.3cqi, 2.4rem);   /* faixa só de títulos */
-  --fs-home-band-dek: clamp(1rem, 1.5cqi, 1.5rem);     /* resumo nas faixas three e titles */
-  --fs-home-list: clamp(1rem, min(1.6cqi, 2svh), 1.45rem); /* lista com miniaturas das faixas */
-  --gap-home: clamp(var(--space-6), 3.5cqi, var(--space-12)); /* entre colunas */
+  --fs-home-band-lead: min(var(--fs-home-band-lead-max), max(1.25rem, 4.2cqi)); /* Band lead title */
+  --fs-home-recent: clamp(1.15rem, min(2.4svh, 2.2cqi), 2.2rem); /* "Latest": close to band lead scale (2.6svh) */
+  --fs-home-dek: clamp(1rem, 2.3cqi, 1.3rem);         /* lead deck */
+  --fs-home-band: clamp(1.75rem, 3.2cqi, 3rem);       /* Band heading */
+  --fs-home-card: clamp(1.1rem, 2.7cqi, 2.6rem);      /* three-image cards */
+  --fs-home-titles: clamp(1.25rem, 2.3cqi, 2.4rem);   /* titles-only band */
+  --fs-home-band-dek: clamp(1rem, 1.5cqi, 1.5rem);     /* deck in three and titles bands */
+  --fs-home-list: clamp(1rem, min(1.6cqi, 2svh), 1.45rem); /* thumbnail list items */
+  --gap-home: clamp(var(--space-6), 3.5cqi, var(--space-12)); /* column gap */
 }
 
-/* --- Tema escuro (html[data-theme], definido por prefs.js antes da pintura).
-   Vence as cores do Admin (default.hbs) pela especificidade. --- */
+/* --- Dark theme (html[data-theme], set by prefs.js before first paint).
+   Overrides Admin accent colors (default.hbs) by specificity. --- */
 html[data-theme="dark"] {
   color-scheme: dark;
   --color-accent: var(--raw-red-light);
@@ -200,18 +199,18 @@ html[data-theme="dark"] {
   --color-highlight: var(--raw-umber);
   --color-status-success: var(--raw-green-light);
   --color-status-error: var(--raw-red-pale);
-  --color-btn-text: var(--raw-night); /* texto escuro sobre o vermelho claro: contraste AA */
+  --color-btn-text: var(--raw-night); /* dark text on light red: AA contrast */
   --shadow-bar: 0 1px 12px rgb(0 0 0 / 40%);
 }
 
-/* Tablet estreito: evita colisão do logo ampliado na capa com Entrar / Inscrever-se */
+/* Narrow tablet: prevent scaled Masthead logo from colliding with Sign in / Subscribe */
 @media (min-width: 769px) and (max-width: 1024px) {
   :root {
     --logo-scale: 2.5;
   }
 }
 
-/* Mobile: tokens responsivos consolidados em um único bloco */
+/* Mobile: responsive tokens consolidated in a single block */
 @media (max-width: 768px) {
   :root {
     --gutter: var(--space-4);
@@ -219,7 +218,7 @@ html[data-theme="dark"] {
     --logo-h: min(2.25rem, 9.5vw);
     --logo-scale: 2.35;
     --logo-drop: 1.2rem;
-    --sections-h: var(--touch-target); /* a linha é a própria área de toque dos links */
+    --sections-h: var(--touch-target); /* row height itself provides link touch targets */
   }
 
   :root,

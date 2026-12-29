@@ -8,7 +8,7 @@
         <span class="byline__by">{{t "By"}} {{authors}}</span>
     {{/match}}
     {{#unless compact}}
-        <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <time datetime="{{date format="YYYY-MM-DD"}}">{{date format="D [de] MMMM [de] YYYY"}}</time></span>
+        <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <time datetime="{{date format="YYYY-MM-DD"}}">{{date format=(t "D [de] MMMM [de] YYYY")}}</time></span>
     {{/unless}}
     <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <span class="byline__time">{{#if compact}}{{reading_time minute=(t "1 min") minutes=(t "% min")}}{{else}}{{reading_time minute=(t "1 min read") minutes=(t "% min read")}}{{/if}}</span></span>
 </p>

@@ -1,0 +1,13 @@
+{{!-- Single renderer for the "Read also" related-posts section. Omits the section when empty. --}}
+{{#if c1}}
+<section class="more" aria-labelledby="more-title">
+    <header class="more__head">
+        <h2 class="more__title" id="more-title">{{t "Read also"}}</h2>
+    </header>
+    <div class="more__grid">
+        {{#with c1}}{{> "feed/card" variant="image" sizes="(max-width: 768px) 100vw, 24rem"}}{{/with}}
+        {{#with c2}}{{> "feed/card" variant="image" sizes="(max-width: 768px) 100vw, 24rem"}}{{/with}}
+        {{#with c3}}{{> "feed/card" variant="image" sizes="(max-width: 768px) 100vw, 24rem"}}{{/with}}
+    </div>
+</section>
+{{/if}}

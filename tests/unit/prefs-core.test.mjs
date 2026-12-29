@@ -1,4 +1,4 @@
-// Unit tests for Candidate 3 (Deep Reader Preferences Module): applyPrefs and createPrefs.
+// Unit tests for Deep Reader Preferences Module: applyPrefs and createPrefs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyPrefs, createPrefs } from '../../theme/assets/js/modules/prefs-core.js';
@@ -29,17 +29,41 @@ function createMemoryAdapter({ cookie = null, storage = null, themeDefault = 'li
     return adapter;
 }
 
-test('applyPrefs migrates legacy cookie strings ("wide", "tight", "system") safely', () => {
-    const adapter = createMemoryAdapter({
+test('applyPrefs migrates legacy v0 string and v1 numeric margins cookies to inverted width', () => {
+    const v0Wide = applyPrefs(createMemoryAdapter({
         cookie: JSON.stringify({ margins: 'wide', spacing: 'tight', theme: 'system' }),
         themeDefault: 'light',
         dark: true,
-    });
-    const res = applyPrefs(adapter);
-    assert.equal(res.theme, 'light');
-    assert.equal(res.vars['--space-scale'], '0.85');
-    assert.equal(res.vars['--measure-scale'], '1');
-    assert.equal(res.vars['--gutter-scale'], '1.125');
+    }));
+    assert.equal(v0Wide.theme, 'light');
+    assert.equal(v0Wide.vars['--space-scale'], '0.85');
+    assert.equal(v0Wide.vars['--measure-scale'], '1');
+    assert.equal(v0Wide.vars['--gutter-scale'], '1.125');
+
+    const v0Narrow = applyPrefs(createMemoryAdapter({
+        cookie: JSON.stringify({ margins: 'narrow' }),
+    }));
+    assert.equal(v0Narrow.vars['--measure-scale'], '1.5');
+    assert.equal(v0Narrow.vars['--gutter-scale'], '0.375');
+
+    for (const [oldMargins, expectedWidth, expectedMeasure, expectedGutter] of [
+        [50, 150, '1.5', '0.375'],
+        [75, 125, '1.375', '0.5625'],
+        [100, 100, '1.25', '0.75'],
+        [125, 75, '1.125', '0.9375'],
+        [150, 50, '1', '1.125'],
+    ]) {
+        const adapter = createMemoryAdapter({ cookie: JSON.stringify({ margins: oldMargins }) });
+        const view = createPrefs(adapter).read();
+        assert.equal(view.controls.width.value, expectedWidth);
+        const applied = applyPrefs(adapter);
+        assert.equal(applied.vars['--measure-scale'], expectedMeasure);
+        assert.equal(applied.vars['--gutter-scale'], expectedGutter);
+    }
+
+    // Explicit width takes precedence over legacy margins
+    const both = createPrefs(createMemoryAdapter({ cookie: JSON.stringify({ width: 150, margins: 150 }) })).read();
+    assert.equal(both.controls.width.value, 150);
 });
 
 test('applyPrefs resists prototype keys and malformed cookies by falling back to localStorage', () => {
@@ -50,24 +74,39 @@ test('applyPrefs resists prototype keys and malformed cookies by falling back to
     assert.equal(protoRes.theme, 'light');
     assert.equal(protoRes.vars['--font-scale'], '1');
     assert.equal(protoRes.vars['--space-scale'], '1');
+    assert.equal(protoRes.vars['--measure-scale'], '1.25');
+    assert.equal(protoRes.vars['--gutter-scale'], '0.75');
 
     const fallbackAdapter = createMemoryAdapter({
         cookie: '{broken-json',
-        storage: JSON.stringify({ scale: 1.35, margins: 150, theme: 'dark' }),
+        storage: JSON.stringify({ scale: 1.35, width: 50, theme: 'dark' }),
     });
     const fbRes = applyPrefs(fallbackAdapter);
     assert.equal(fbRes.theme, 'dark');
     assert.equal(fbRes.vars['--font-scale'], '1.35');
     assert.equal(fbRes.vars['--measure-scale'], '1');
+    assert.equal(fbRes.vars['--gutter-scale'], '1.125');
 });
 
-test('createPrefs steps, clamps without redundant writes, and resets without clobbering theme', () => {
+test('createPrefs steps width up to widen column, clamps without redundant writes, and resets without clobbering theme', () => {
     const adapter = createMemoryAdapter({ themeDefault: 'dark' });
     const prefs = createPrefs(adapter);
 
     let view = prefs.read();
     assert.equal(view.theme, 'dark');
     assert.equal(view.controls.scale.label, '100%');
+    assert.equal(view.controls.width.label, '100%');
+
+    // Step width up to max (150%): widens measure (1.5) and narrows gutter (0.375)
+    view = prefs.step('width', 1);
+    assert.equal(view.controls.width.label, '125%');
+    assert.equal(adapter.state.applied.vars['--measure-scale'], '1.375');
+    assert.equal(adapter.state.applied.vars['--gutter-scale'], '0.5625');
+    view = prefs.step('width', 1);
+    assert.equal(view.controls.width.label, '150%');
+    assert.equal(view.controls.width.atMax, true);
+    assert.equal(adapter.state.applied.vars['--measure-scale'], '1.5');
+    assert.equal(adapter.state.applied.vars['--gutter-scale'], '0.375');
 
     // Step scale up to max (150%): 4 steps
     for (let i = 0; i < 4; i++) view = prefs.step('scale', 1);
@@ -86,7 +125,7 @@ test('createPrefs steps, clamps without redundant writes, and resets without clo
     view = prefs.reset();
     assert.equal(view.theme, 'light');
     assert.equal(view.controls.scale.label, '100%');
-    assert.equal(view.controls.margins.label, '100%');
+    assert.equal(view.controls.width.label, '100%');
     assert.equal(view.controls.spacing.label, '100%');
 });
 
@@ -111,4 +150,22 @@ test('cookie write errors do not crash and still fall back to localStorage + liv
     assert.equal(view.theme, 'dark');
     assert.equal(adapter.state.applied.theme, 'dark');
     assert.equal(JSON.parse(adapter.state.storage).theme, 'dark');
+});
+
+test('createPrefs.step ignores prototype keys without throwing or writing', () => {
+    const adapter = createMemoryAdapter({ cookie: JSON.stringify({ scale: 1.1, width: 125, spacing: 1.125 }) });
+    const prefs = createPrefs(adapter);
+    const beforeCookie = adapter.state.cookie;
+    const beforeStorage = adapter.state.storage;
+
+    assert.doesNotThrow(() => {
+        const view1 = prefs.step('toString', 1);
+        const view2 = prefs.step('constructor', -1);
+        assert.equal(view1.controls.scale.value, 1.1);
+        assert.equal(view2.controls.width.value, 125);
+        assert.equal(view2.controls.spacing.value, 1.125);
+    });
+    assert.equal(adapter.state.cookie, beforeCookie);
+    assert.equal(adapter.state.storage, beforeStorage);
+    assert.equal(adapter.state.writes, 0);
 });

@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 {{!-- Standalone 5xx error page (no {{!< default}} and no {{#get}} so DB failures still render cleanly) --}}
-<html lang="{{@site.locale}}" data-header="reading">
+<html lang="{{@site.locale}}" data-theme-default="{{#if @custom.initial_theme}}{{#match @custom.initial_theme "=" "Dark"}}dark{{else match @custom.initial_theme "=" "System"}}system{{else}}light{{/match}}{{else}}light{{/if}}" data-header="reading">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#faf6f1" />
     <title>{{statusCode}} — {{@site.title}}</title>
     <script src="{{asset "built/prefs.js"}}"></script>
     <link rel="stylesheet" type="text/css" href="{{asset "built/screen.css"}}" />

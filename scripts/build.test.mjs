@@ -86,3 +86,52 @@ test('real theme build imports every CSS file, strips non-Latin/woff/maps, and w
     assert.equal(hrefs.length, 3);
     for (const rel of hrefs) assert.ok(existsSync(path.join(outDir, rel)), rel);
 });
+
+test('buildStamp returns unknown outside CI and throws in CI when git SHA cannot be resolved', async () => {
+    const noGitDir = mkdtempSync(path.join(tmpdir(), 'cisma-nogit-'));
+    const entry = path.join(noGitDir, 'ok.css');
+    const outDir = path.join(noGitDir, 'out');
+    writeFileSync(entry, 'a { color: inherit; }\n');
+
+    const prevCI = process.env.CI;
+    const prevSha = process.env.GITHUB_SHA;
+    const restoreEnv = () => {
+        if (prevCI === undefined) delete process.env.CI;
+        else process.env.CI = prevCI;
+        if (prevSha === undefined) delete process.env.GITHUB_SHA;
+        else process.env.GITHUB_SHA = prevSha;
+    };
+
+    try {
+        delete process.env.CI;
+        delete process.env.GITHUB_SHA;
+        const { stamp } = await buildTheme({
+            rootDir: noGitDir,
+            cssEntry: entry,
+            mainEntry: null,
+            prefsEntry: null,
+            outDir,
+            preloadPath: null,
+            logLevel: 'silent',
+        });
+        assert.equal(stamp, 'cisma-build unknown');
+
+        process.env.CI = 'true';
+        delete process.env.GITHUB_SHA;
+        await assert.rejects(
+            buildTheme({
+                rootDir: noGitDir,
+                cssEntry: entry,
+                mainEntry: null,
+                prefsEntry: null,
+                outDir,
+                preloadPath: null,
+                logLevel: 'silent',
+            }),
+            /CI.*GITHUB_SHA|commit SHA/i,
+        );
+    } finally {
+        restoreEnv();
+        rmSync(noGitDir, { recursive: true, force: true });
+    }
+});

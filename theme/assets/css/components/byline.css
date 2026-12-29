@@ -1,9 +1,9 @@
-/* Linha de autoria: "Por X · Tradução de Y · data · N min de leitura" (partials/byline.hbs) */
+/* Byline: "By X · Translated by Y · date · N min read" (partials/post/byline.hbs) */
 .byline {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--space-1); /* + as margens do "·" (e o espaço depois dele): ~--space-2 de cada lado */
+  gap: 0 var(--space-1); /* combined with separator margins/space: ~--space-2 per side */
   margin: 0;
   font-family: var(--font-ui);
   font-size: var(--text-xs);
@@ -20,12 +20,13 @@
 .byline__by a:hover,
 .byline__tr a:hover { color: var(--color-accent); }
 
-/* "·" + item: a quebra de linha só acontece antes do "·" (o espaço depois dele não quebra);
-   o texto do item continua podendo quebrar se não couber numa linha inteira */
+/* "·" + item: lines wrap only before "·", never stranding a dot at the end of a line */
 .byline__item { white-space: nowrap; }
 .byline__item > :last-child { white-space: normal; }
 .byline__sep { margin-inline: var(--space-1); color: var(--color-border); }
+.byline__time { font-variant-numeric: tabular-nums; }
 
-/* Vários autores originais: "A e B" ou "A, B e C" */
+/* Multiple original authors: "A e B" / "A, B e C" (localized to " and " under :lang(en)) */
 .byline__orig + .byline__orig::before { content: ", "; font-weight: 400; }
 .byline__orig + .byline__orig:last-child::before { content: " e "; font-weight: 400; }
+:lang(en) .byline__orig + .byline__orig:last-child::before { content: " and "; }

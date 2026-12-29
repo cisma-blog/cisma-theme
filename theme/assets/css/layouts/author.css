@@ -1,5 +1,5 @@
-/* Autor (author.hbs): retrato ou iniciais ao lado do nome, bio e contagem; depois a grade.
-   Moldura do cabeçalho e tamanho do nome: base/typography.css. */
+/* Author page (author.hbs): avatar or initials beside name, bio, and post count above the feed.
+   Header rule and heading size come from base/typography.css. */
 .author-hero {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -32,7 +32,10 @@
   text-transform: uppercase;
 }
 
-.author-hero .author-label { margin-bottom: var(--space-2); }
+.author-hero .author-label {
+  margin-bottom: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
 
 .author-hero__bio {
   max-width: var(--content-width);
@@ -52,6 +55,7 @@
   margin: var(--space-2) 0 0;
   font-family: var(--font-ui);
   font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
 }
 
@@ -69,7 +73,7 @@
 
 .author-hero__meta a:hover { color: var(--color-accent); }
 
-/* "Textos": o rótulo da grade, no estilo de "Mais recentes" */
+/* "Articles": feed heading styled like "Latest" */
 .author-feed__title { color: var(--color-text-main); }
 
 @media (max-width: 768px) {

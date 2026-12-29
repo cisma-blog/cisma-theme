@@ -1,0 +1,43 @@
+{{!-- Fills up to 3 unique slots (c1, c2, c3) for the "Read also" cascade, excluding chosen IDs.
+      Stops early once c3 is filled or next is empty, delegating markup to post/related-render.hbs. --}}
+{{#if c2}}
+    {{#if hits.[0]}}
+        {{> "post/related-render" c1=c1 c2=c2 c3=hits.[0]}}
+    {{else if next}}
+        {{> "post/related-query" step=next limit="1" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{else}}
+        {{> "post/related-render" c1=c1 c2=c2}}
+    {{/if}}
+{{else if c1}}
+    {{#if hits.[1]}}
+        {{> "post/related-render" c1=c1 c2=hits.[0] c3=hits.[1]}}
+    {{else if hits.[0]}}
+        {{#if next}}
+            {{> "post/related-query" step=next limit="1" sec=sec section_slug=section_slug exclude=(concat exclude "," hits.[0].id) post_date=post_date c1=c1 c2=hits.[0]}}
+        {{else}}
+            {{> "post/related-render" c1=c1 c2=hits.[0]}}
+        {{/if}}
+    {{else if next}}
+        {{> "post/related-query" step=next limit="2" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1}}
+    {{else}}
+        {{> "post/related-render" c1=c1}}
+    {{/if}}
+{{else}}
+    {{#if hits.[2]}}
+        {{> "post/related-render" c1=hits.[0] c2=hits.[1] c3=hits.[2]}}
+    {{else if hits.[1]}}
+        {{#if next}}
+            {{> "post/related-query" step=next limit="1" sec=sec section_slug=section_slug exclude=(concat exclude "," hits.[0].id "," hits.[1].id) post_date=post_date c1=hits.[0] c2=hits.[1]}}
+        {{else}}
+            {{> "post/related-render" c1=hits.[0] c2=hits.[1]}}
+        {{/if}}
+    {{else if hits.[0]}}
+        {{#if next}}
+            {{> "post/related-query" step=next limit="2" sec=sec section_slug=section_slug exclude=(concat exclude "," hits.[0].id) post_date=post_date c1=hits.[0]}}
+        {{else}}
+            {{> "post/related-render" c1=hits.[0]}}
+        {{/if}}
+    {{else if next}}
+        {{> "post/related-query" step=next limit="3" sec=sec section_slug=section_slug exclude=exclude post_date=post_date}}
+    {{/if}}
+{{/if}}

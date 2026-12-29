@@ -1,4 +1,4 @@
-/* Transições de página (Swup): o conteúdo some ao sair e reaparece já renderizado */
+/* Page transitions (Swup): fade out on exit and fade back in once rendered */
 .transition-fade {
   opacity: 1;
   transition: opacity var(--transition-page);
@@ -7,7 +7,7 @@
 html.is-leaving .transition-fade,
 html.is-rendering .transition-fade { opacity: 0; }
 
-/* Saída mais rápida que a entrada */
+/* Faster exit than entrance */
 html.is-leaving .transition-fade { transition: opacity var(--transition-fast); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,16 +1,16 @@
-/* Post e página: coluna de leitura, cabeçalho editorial, imagem e texto.
-   Rodapé do post (tags, autor, "Mais em", inscrição): components/article-extras.css e author-bio.css */
+/* Post and page: reading column, editorial header, hero image, and prose.
+   Post footer (tags, author, "Read also", signup): components/article-extras.css and author-bio.css */
 
-/* Margens ajustáveis pelo leitor ("Aa"): largura da coluna e margem lateral mínima.
-   Com as escalas em 1 (margens largas) a coluna é --content-width, padding incluído. */
+/* Reader-adjustable width (Reading Panel): column width and minimum side gutter.
+   At scale 1 (default), total column width including padding equals --content-width. */
 .article {
   --reading-gutter: calc(var(--gutter) * var(--gutter-scale, 1));
   max-width: calc(var(--content-width) * var(--measure-scale, 1) + 2 * (var(--reading-gutter) - var(--gutter)));
   margin: 0 auto;
-  padding: var(--space-4) var(--reading-gutter) var(--space-8); /* somado ao padding do <main>: ~3rem sob a barra */
+  padding: var(--space-4) var(--reading-gutter) var(--space-8); /* combined with <main> padding: ~3rem below bar */
 }
 
-/* --- Cabeçalho: editoria, título, linha fina e autoria, centralizados --- */
+/* --- Header: section, title, deck, and byline, centered --- */
 .article-header {
   margin-bottom: var(--space-8);
   text-align: center;
@@ -41,7 +41,7 @@
 
 .article-header .byline { justify-content: center; }
 
-/* Crédito da fonte nas traduções (post-parser.js), logo abaixo da autoria */
+/* Translation source credit (SSR or post-parser.js), directly below byline */
 .article-source {
   max-width: var(--dek-width);
   margin: var(--space-2) auto 0;
@@ -55,7 +55,7 @@
 .article-source a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .article-source a:hover { color: var(--color-accent); }
 
-/* --- Imagem: mais larga que a coluna (até --hero-width), 3:2, crédito da obra embaixo à direita --- */
+/* --- Hero image: wider than reading column (up to --hero-width), 3:2, credit bottom-right --- */
 .article-hero { margin: 0 calc(50% - min(50cqi - var(--gutter), var(--hero-width) / 2)) var(--space-12); }
 
 .article-hero img {
@@ -74,7 +74,7 @@
   color: var(--color-text-secondary);
 }
 
-/* --- Texto --- */
+/* --- Prose --- */
 .article-content {
   font-size: var(--text-article);
   line-height: var(--line-height-body);
@@ -158,11 +158,15 @@
   font-size: 0.85em;
 }
 
-.article-content table {
-  display: block;
+.article-content .table-scroll {
   max-width: 100%;
   margin: var(--space-8) 0;
   overflow-x: auto;
+}
+
+.article-content table {
+  display: table;
+  width: 100%;
   border-collapse: collapse;
   font-size: var(--text-sm);
   line-height: var(--line-height-snug);
@@ -185,10 +189,10 @@
 
 .article-content iframe { max-width: 100%; }
 
-/* Âncoras de intertítulo param abaixo da barra do cabeçalho */
+/* Heading anchors clear the fixed header bar */
 .article-content :is(h2, h3, h4) { scroll-margin-top: calc(var(--header-height) + var(--space-4)); }
 
-/* Capitular (opção "capitular" no Admin): em em, cresce com o ajuste "Aa" do parágrafo */
+/* Drop cap (Admin drop_cap setting): sized in em so it scales with the reader's text size */
 .has-dropcap > p:first-of-type { display: flow-root; }
 
 .has-dropcap > p:first-of-type::first-letter {
@@ -201,7 +205,7 @@
   color: var(--color-accent);
 }
 
-/* Marca de fim (post-parser.js): o corte do c do logo, depois da última palavra */
+/* End mark (post-parser.js): the logo's "c" cut after the last word */
 .end-mark {
   display: inline-block;
   margin-left: 0.35em;
@@ -216,6 +220,6 @@
 }
 
 @media (max-width: 768px) {
-  /* Coluna estreita: justificado abriria buracos entre as palavras */
+  /* Narrow column: justification creates awkward word rivers on mobile */
   .article-content p { text-align: start; }
 }

@@ -1,0 +1,18 @@
+{{!-- Related posts ("Read also"). Resolves secondary public tag slugs via {{#get "tags"}} because
+      {{tags}} only outputs display names and NQL filters match slugs. Delegates cascading tier queries
+      to registered partials (inline partials are dropped across async {{#get}} callbacks in express-hbs). --}}
+{{#> "section/if-section"}}
+    {{#match (tags from="2" visibility="public" autolink="false") "!=" ""}}
+        {{#get "tags" filter="slug:[{{tags[*].slug}}]+visibility:public+slug:-{{primary_tag.slug}}" fields="slug" limit="100" as |secondary|}}
+            {{#if secondary}}
+                {{> "post/related-query" step="1a" limit="3" sec=secondary section_slug=../primary_tag.slug exclude=../id post_date=(date ../published_at format="YYYY-MM-DD HH:mm:ss" timezone="UTC")}}
+            {{else}}
+                {{> "post/related-query" step="3a" limit="3" sec=false section_slug=../primary_tag.slug exclude=../id post_date=(date ../published_at format="YYYY-MM-DD HH:mm:ss" timezone="UTC")}}
+            {{/if}}
+        {{else}}
+            {{> "post/related-query" step="3a" limit="3" sec=false section_slug=primary_tag.slug exclude=id post_date=(date published_at format="YYYY-MM-DD HH:mm:ss" timezone="UTC")}}
+        {{/get}}
+    {{else}}
+        {{> "post/related-query" step="3a" limit="3" sec=false section_slug=primary_tag.slug section_url=primary_tag.url exclude=id post_date=(date published_at format="YYYY-MM-DD HH:mm:ss" timezone="UTC")}}
+    {{/match}}
+{{/section/if-section}}

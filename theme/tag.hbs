@@ -3,9 +3,11 @@
 {{!-- Section / tag archive (/categoria/{slug}/): name as h1; page 1 leads with a wide featured card (h2)
       followed by the configured feed layout; page 2+ renders the feed directly. --}}
 
+<div class="tag-page{{#if tag}}{{#> "section/if-section" section_slug=tag.slug}} tag-page--section{{/section/if-section}}{{/if}}"{{#if tag}} data-section-url="{{tag.url}}"{{/if}}>
 {{#tag}}
-<header class="tag-header" data-section-url="{{url}}">
-    <h1 class="tag-header__title">{{name}}{{#is "paged"}} <span class="tag-header__page">{{t "· page {page}" page=../pagination.page}}</span>{{/is}}</h1>
+<header class="tag-header">
+    {{#if ../pagination.pages}}<p class="page-eyebrow">{{t "Page {page} of {pages}" page=../pagination.page pages=../pagination.pages}}</p>{{/if}}
+    <h1 class="tag-header__title">{{name}}</h1>
     {{#if description}}
         <p class="tag-header__description">{{description}}</p>
     {{/if}}
@@ -35,3 +37,4 @@
 {{/if}}
 
 {{> "feed/pagination" pagination}}
+</div>

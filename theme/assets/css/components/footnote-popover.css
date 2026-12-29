@@ -1,0 +1,119 @@
+/* Interactive footnote popover managed by js/modules/footnotes-ui.js.
+   Uses strictly semantic tokens and compositor-only opacity/transform transitions. */
+.footnote-popover {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: var(--z-drawer);
+  width: min(22rem, calc(100vw - 2 * var(--space-4)));
+  max-height: min(60svh, 24rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule-control);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-bar);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-snug);
+  color: var(--color-text-main);
+  opacity: 0;
+  transform: translateY(var(--space-1));
+  transition: opacity var(--transition-exit), transform var(--transition-exit);
+}
+
+.footnote-popover[hidden] { display: none; }
+html[data-theme="dark"] .footnote-popover { background: var(--color-surface-soft); }
+
+.footnote-popover[data-open="true"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--transition-enter), transform var(--transition-enter);
+}
+
+.footnote-popover__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.footnote-popover__label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--color-accent);
+}
+
+.footnote-popover__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--font-ui);
+  font-size: var(--text-lg);
+  line-height: 1;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.footnote-popover__close:hover { color: var(--color-accent); }
+
+.footnote-popover__body {
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: var(--line-height-compact);
+  color: var(--color-text-secondary);
+}
+
+.footnote-popover__body p {
+  margin: 0 0 var(--space-2);
+  font-size: inherit;
+  line-height: inherit;
+  text-align: start;
+  hyphens: none;
+}
+
+.footnote-popover__body p:last-child { margin-bottom: 0; }
+
+.footnote-popover__body a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.footnote-popover__foot {
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: var(--rule);
+}
+
+.footnote-popover__jump {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+  margin-block: calc(-1 * var(--space-2));
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .footnote-popover,
+  .footnote-popover[data-open="true"] { transition: none; }
+}
+
+@media print {
+  .footnote-popover { display: none; }
+}

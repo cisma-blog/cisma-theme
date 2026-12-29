@@ -5,11 +5,13 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#faf6f1" />
 
     <title>{{meta_title}}</title>
 
     <script src="{{asset "built/prefs.js"}}"></script>
     {{> "font-preload"}}
+    {{{block "preload"}}}
 
     {{!-- Before ghost_head: in the defer queue, main.js executes first without waiting for jsDelivr Portal/Search --}}
     <script defer src="{{asset "built/main.js"}}"></script>

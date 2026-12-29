@@ -1,4 +1,4 @@
-/* Sobre o autor, no fim do post: foto ou iniciais, nome em Caslon, bio (se houver) e "Todos os textos →" */
+/* About the author at the end of a post: photo or initials, Caslon name, optional bio, and link */
 .author-box {
   display: grid;
   grid-template-columns: var(--avatar-sm) 1fr;

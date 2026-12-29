@@ -1,4 +1,4 @@
-/* Paginação (partials/paginacao.hbs) */
+/* Pagination (partials/feed/pagination.hbs) */
 .pagination {
   display: flex;
   flex-wrap: wrap;

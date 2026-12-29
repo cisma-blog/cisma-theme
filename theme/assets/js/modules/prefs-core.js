@@ -13,19 +13,30 @@ const MAX_AGE = 60 * 60 * 24 * 365;
 
 const STEPS = {
     scale: [0.75, 0.9, 1, 1.1, 1.2, 1.35, 1.5],
-    margins: [50, 75, 100, 125, 150],
+    width: [50, 75, 100, 125, 150],
     spacing: [0.85, 0.925, 1, 1.125, 1.25],
 };
-const DEFAULTS = { scale: 1, margins: 100, spacing: 1 };
+const DEFAULTS = { scale: 1, width: 100, spacing: 1 };
 const THEMES = ['light', 'dark'];
 
-// Legacy v0 cookies stored string labels instead of numeric steps (null-prototype for safe lookup)
+// Legacy v0 cookies stored string labels; v1 stored inverted numeric `margins` (larger = narrower column)
 const OLD_MARGINS = Object.assign(Object.create(null), { narrow: 50, normal: 100, wide: 150 });
 const OLD_SPACINGS = Object.assign(Object.create(null), { tight: 0.85, normal: 1, loose: 1.25 });
 
 function pick(kind, value, legacy = null) {
     const mapped = legacy && typeof value === 'string' && Object.hasOwn(legacy, value) ? legacy[value] : value;
     return STEPS[kind].includes(mapped) ? mapped : DEFAULTS[kind];
+}
+
+function resolveWidth(p) {
+    if (p.width !== undefined) return pick('width', p.width);
+    if (p.margins !== undefined) {
+        const mapped = typeof p.margins === 'string' && Object.hasOwn(OLD_MARGINS, p.margins)
+            ? OLD_MARGINS[p.margins]
+            : p.margins;
+        return STEPS.width.includes(mapped) ? 200 - mapped : DEFAULTS.width;
+    }
+    return DEFAULTS.width;
 }
 
 function parseJson(raw) {
@@ -43,7 +54,7 @@ function normalizePrefs(raw) {
     const out = {
         scale: pick('scale', p.scale),
         spacing: pick('spacing', p.spacing, OLD_SPACINGS),
-        margins: pick('margins', p.margins, OLD_MARGINS),
+        width: resolveWidth(p),
     };
     // Omit theme unless explicitly chosen by the reader so Admin default remains effective
     if (THEMES.includes(p.theme)) out.theme = p.theme;
@@ -68,14 +79,14 @@ function computeVars(prefs) {
     return {
         '--font-scale': String(prefs.scale),
         '--space-scale': String(prefs.spacing),
-        // Larger margin step = narrower reading column; wider side gutter on mobile
-        '--measure-scale': String(1.25 - (prefs.margins - 100) / 200),
-        '--gutter-scale': String(0.75 * prefs.margins / 100),
+        // Larger width step = wider reading column; narrower side gutter on mobile
+        '--measure-scale': String(1.25 + (prefs.width - 100) / 200),
+        '--gutter-scale': String(0.75 * (200 - prefs.width) / 100),
     };
 }
 
 function formatStep(kind, value) {
-    return kind === 'margins' ? `${value}%` : `${Math.round(value * 100)}%`;
+    return kind === 'width' ? `${value}%` : `${Math.round(value * 100)}%`;
 }
 
 function buildView(prefs, theme) {
@@ -112,6 +123,8 @@ function createBrowserHeadAdapter() {
             const root = document.documentElement;
             root.dataset.theme = theme;
             for (const [prop, val] of Object.entries(vars)) root.style.setProperty(prop, val);
+            const meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'dark' ? '#171311' : '#faf6f1');
         },
     };
 }
@@ -164,7 +177,7 @@ export function createPrefs(adapter = createBrowserPrefsAdapter()) {
     }
 
     function step(kind, dir) {
-        const steps = STEPS[kind];
+        const steps = Object.hasOwn(STEPS, kind) ? STEPS[kind] : null;
         const prefs = load();
         if (!steps) return buildView(prefs, resolveTheme(prefs, adapter));
         const currentIndex = steps.indexOf(prefs[kind]);

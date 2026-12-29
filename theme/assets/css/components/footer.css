@@ -1,15 +1,15 @@
-/* Rodapé (partials/site-footer.hbs): inscrição, logo e linha fina, editorias, institucional e copyright */
+/* Footer (partials/site/footer.hbs): signup box, logo and tagline, sections, institutional links, and copyright */
 .site-footer {
   border-top: var(--rule);
   background: var(--color-surface-soft);
   color: var(--color-text-secondary);
 }
 
-/* O post já tem a sua inscrição: a do rodapé repetiria o mesmo formulário logo abaixo */
+/* Posts include their own signup box; hide the duplicate footer copy on post pages */
 .post-template .site-footer .newsletter-box { display: none; }
 
-/* --- Colunas: marca mais larga, as duas listas de links ao lado; quebram sozinhas --- */
-/* Mesma largura útil do conteúdo (--page-w) */
+/* --- Columns: wider brand column beside two nav lists; wraps fluidly --- */
+/* Matches content column width (--page-w) */
 .site-footer__main,
 .site-footer__legal {
   width: var(--page-w);
@@ -69,6 +69,8 @@
 .site-footer__nav a:hover,
 .site-footer__nav a[aria-current="page"] { color: var(--color-accent); }
 
+.site-footer__rss { min-width: var(--touch-target); }
+
 .site-footer__legal {
   margin-block: var(--space-8) 0;
   padding-block: var(--space-6) var(--space-8);
@@ -80,7 +82,7 @@
 @media (max-width: 768px) {
   .site-footer__main { gap: var(--space-6) var(--space-8); }
 
-  /* No celular as editorias correm em linha: a coluna de cinco links empurraria o copyright para longe */
+  /* On mobile, nav links wrap horizontally so five stacked rows do not push copyright far down */
   .site-footer__nav {
     flex-flow: row wrap;
     flex-basis: 100%;

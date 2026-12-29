@@ -1,6 +1,6 @@
 /**
- * Barra de progresso de leitura (#reading-progress, fora de #swup).
- * Visível só quando a página tem .article-content (posts).
+ * Reading progress bar (#reading-progress, outside #swup).
+ * Visible only when the page renders a post's .article-content.
  */
 
 let bar = null;
@@ -35,7 +35,7 @@ export function initProgress() {
     window.addEventListener('resize', schedule, { passive: true });
 }
 
-/** Chamado a cada página: aponta para o novo artigo (ou esconde a barra). */
+/** Called per page: observe the new article (or hide the bar). */
 export function refreshProgress() {
     if (!bar) return;
     resizeObserver?.disconnect();

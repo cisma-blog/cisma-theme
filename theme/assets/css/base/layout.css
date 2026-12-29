@@ -1,6 +1,6 @@
-/* Contêineres globais */
+/* Global layout containers */
 
-/* Fora da tela, mas lido por leitores de tela */
+/* Visually hidden, still announced by screen readers */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -13,8 +13,11 @@
   border: 0;
 }
 
-/* O cabeçalho é fixo: âncoras e o foco pelo teclado param abaixo dele */
-html { scroll-padding-top: var(--header-height); }
+/* Header is fixed: anchors and keyboard focus clear the bar and floating reading toggle (72px) */
+html {
+  scroll-padding-top: var(--header-height);
+  scroll-padding-bottom: calc(var(--space-12) + var(--space-6));
+}
 
 .site-wrapper {
   display: flex;
@@ -23,13 +26,13 @@ html { scroll-padding-top: var(--header-height); }
   min-height: 100svh;
   overflow-x: clip;
   container-type: inline-size;
-  padding-top: var(--header-height); /* o cabeçalho é fixo: reserva a barra compacta */
+  padding-top: var(--header-height); /* fixed header: reserve compact bar height */
 }
 
-html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + var(--sections-h)); } /* ou a capa */
+html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + var(--sections-h)); } /* reserve Masthead height */
 
 .main-content {
-  flex: 1; /* empurra o rodapé para o fim */
+  flex: 1; /* push footer to bottom */
   width: 100%;
   max-width: var(--max-width);
   margin: 0 auto;
@@ -38,11 +41,11 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
 
 #swup:focus { outline: none; }
 
-/* --- Home: as seções escolhem a própria largura, centradas no mesmo eixo ---
-   O <main> da home ocupa a página toda (100% aqui é a largura útil, sem a barra de rolagem, ao contrário
-   de 100vw). "Mais recentes", faixas e "Todos os textos" ficam na coluna do site (--page-w, a mesma das
-   páginas de editoria e autor); só a abertura é mais larga (--opening-w). O ajuste à altura da tela
-   acontece dentro dessas larguras (layouts/home.css, components/band.css). */
+/* --- Homepage: sections choose their own width centered on the same axis ---
+   Homepage <main> spans the full container width (100% excludes scrollbars, unlike 100vw).
+   "Latest", Bands, and "All articles" sit in the site column (--page-w, shared with section and
+   author pages); only the Opening is wider (--opening-w). Viewport height fitting happens inside
+   those widths (layouts/home.css, components/band.css). */
 .main-content:has(> .home-top) {
   max-width: none;
   padding-inline: 0;

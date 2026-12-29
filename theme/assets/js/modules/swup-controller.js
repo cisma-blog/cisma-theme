@@ -117,7 +117,7 @@ export function initSwup({ onVisitStart, onContentReplace } = {}) {
             /\.(rss|xml|json|zip|pdf|svg|png|jpe?g|webp|gif|mp3|mp4|csv|docx?|epub)(\?|#|$)/i.test(url),
         plugins: [
             new SwupHeadPlugin({
-                persistTags: 'link[rel=stylesheet], script[src], style[data-cisma-persist]',
+                persistTags: 'link[rel=stylesheet], script[src], style[data-cisma-persist], meta[name="theme-color"]',
                 awaitAssets: true,
             }),
             new SwupBodyClassPlugin(),

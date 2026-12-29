@@ -1,0 +1,41 @@
+{{!-- Runs one tier query of the "Read also" cascade and passes hits to post/related-collect.hbs.
+      Tier 1 (1a/1b): same section + shared secondary public tags (<= desc, > asc).
+      Tier 2 (2a/2b): other sections + shared secondary public tags (<= desc, > asc).
+      Tier 3 (3a/3b): same section fallback (<= desc, > asc). --}}
+{{#match step "=" "1a"}}
+    {{#get "posts" filter="primary_tag:{{section_slug}}+tag:[{{sec[*].slug}}]+published_at:<='{{post_date}}'+id:-[{{exclude}}]" order="published_at desc" include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next="1b" sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next="1b" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{else match step "=" "1b"}}
+    {{#get "posts" filter="primary_tag:{{section_slug}}+tag:[{{sec[*].slug}}]+published_at:>'{{post_date}}'+id:-[{{exclude}}]" order="published_at asc" include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next="2a" sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next="2a" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{else match step "=" "2a"}}
+    {{#get "posts" filter="primary_tag:-{{section_slug}}+tag:[{{sec[*].slug}}]+published_at:<='{{post_date}}'+id:-[{{exclude}}]" order="published_at desc" include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next="2b" sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next="2b" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{else match step "=" "2b"}}
+    {{#get "posts" filter="primary_tag:-{{section_slug}}+tag:[{{sec[*].slug}}]+published_at:>'{{post_date}}'+id:-[{{exclude}}]" order="published_at asc" include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next="3a" sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next="3a" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{else match step "=" "3a"}}
+    {{#get "posts" filter="primary_tag:{{section_slug}}+published_at:<='{{post_date}}'+id:-[{{exclude}}]" order="published_at desc" include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next="3b" sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next="3b" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{else}}
+    {{#get "posts" filter="primary_tag:{{section_slug}}+published_at:>'{{post_date}}'+id:-[{{exclude}}]" order="published_at asc" include="tags,authors" limit=limit as |hits|}}
+        {{> "post/related-collect" hits=hits next="" sec=../sec section_slug=../section_slug exclude=../exclude post_date=../post_date c1=../c1 c2=../c2}}
+    {{else}}
+        {{> "post/related-collect" hits=false next="" sec=sec section_slug=section_slug exclude=exclude post_date=post_date c1=c1 c2=c2}}
+    {{/get}}
+{{/match}}

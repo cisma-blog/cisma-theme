@@ -1,0 +1,190 @@
+/* Editorial print stylesheet (@media print).
+   Imported last in screen.css so overrides win cleanly without !important.
+   Uses CSS system keywords (Canvas, CanvasText, transparent) and semantic tokens only. */
+
+@page {
+  margin: 2cm;
+}
+
+@media print {
+  /* html:root beats Ghost Admin inline :root accent injection later in <head> */
+  html:root,
+  html[data-theme="dark"] {
+    color-scheme: light;
+    --color-surface: Canvas;
+    --color-surface-soft: Canvas;
+    --color-text-main: CanvasText;
+    --color-text-secondary: CanvasText;
+    --color-accent: CanvasText;
+    --color-accent-strong: CanvasText;
+    --color-border: CanvasText;
+    --color-border-control: CanvasText;
+    --color-btn-text: Canvas;
+    --shadow-bar: none;
+    --transition-fast: 0s;
+    --transition-base: 0s;
+    --transition-page: 0s;
+    --transition-enter: 0s;
+    --transition-exit: 0s;
+  }
+
+  /* Reset Reading Panel text/leading scale even when prefs.js sets inline vars on <html> */
+  .article-header,
+  .article-content {
+    --text-scale: 1;
+    --leading-scale: 1;
+  }
+
+  html,
+  body {
+    background: Canvas;
+    color: CanvasText;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  /* Hide site chrome and interactive controls */
+  .site-header,
+  .hd,
+  #site-header,
+  .skip-link,
+  .drawer,
+  body:is(.post-template, .page-template) .reading-tools,
+  .reading-tools,
+  .reading-progress,
+  .article-signup,
+  .kg-signup-card,
+  .article-content .kg-signup-card,
+  .more,
+  .site-footer,
+  .article-cite,
+  .article-content .footnote-backref,
+  .footnote-backref,
+  [data-footnote-popover],
+  #route-announcer {
+    display: none;
+  }
+
+  /* Reset fixed-header wrapper padding and clipping */
+  .site-wrapper,
+  html[data-header="masthead"] .site-wrapper {
+    display: block;
+    min-height: auto;
+    padding-top: 0;
+    overflow: visible;
+  }
+
+  .main-content,
+  .article {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .article-header {
+    margin-bottom: 1.5rem;
+    text-align: left;
+  }
+
+  .article-header .byline {
+    justify-content: flex-start;
+  }
+
+  .article-hero {
+    margin: 0 0 1.5rem;
+  }
+
+  .article-hero img {
+    width: auto;
+    max-width: 100%;
+    max-height: 45vh;
+    aspect-ratio: auto;
+    object-fit: contain;
+  }
+
+  .article-content {
+    font-size: 11pt;
+    line-height: 1.5;
+    color: CanvasText;
+  }
+
+  .article-content p {
+    font-size: 11pt;
+    line-height: 1.5;
+    text-align: left;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .article-content :is(h2, h3, h4) {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .article-content :is(figure, blockquote, pre, table, .kg-card, .footnotes li, .references li) {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .article-content .table-scroll {
+    overflow: visible;
+  }
+
+  .article-content pre {
+    white-space: pre-wrap;
+    background: transparent;
+    border: 1px solid CanvasText;
+  }
+
+  .article-content :not(pre) > code {
+    background: transparent;
+  }
+
+  .article-content .kg-callout-card {
+    background: transparent;
+    border-left: 3px solid CanvasText;
+  }
+
+  /* Browsers strip backgrounds by default on paper/PDF print: keep readable dark-on-light outlines */
+  .article-content .kg-btn-accent,
+  .article-content .kg-product-card-button,
+  .article-content .kg-header-card.kg-style-accent,
+  .article-content .kg-header-card.kg-style-accent .kg-header-card-button {
+    background: transparent;
+    color: CanvasText;
+    border: 1px solid CanvasText;
+  }
+
+  .article-content .footnotes,
+  .article-content .references {
+    display: block;
+    margin-top: 2rem;
+  }
+
+  /* Append full URLs after external/absolute links in prose */
+  .article-content a[href^="http"]:not(.footnote-backref):not(.kg-btn):not(.kg-bookmark-container):not(.kg-file-card-container):not(.kg-product-card-button):not(.kg-header-card-button):not(:has(> img))::after {
+    content: " (" attr(href) ")";
+    font-family: var(--font-ui);
+    font-size: 0.85em;
+    font-weight: 400;
+    word-break: break-all;
+    color: CanvasText;
+  }
+
+  /* Print canonical article URL footer */
+  .article-footer {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid CanvasText;
+  }
+
+  .article-footer[data-article-url]::after {
+    content: attr(data-article-url);
+    display: block;
+    margin-top: 1rem;
+    font-family: var(--font-ui);
+    font-size: 9pt;
+    word-break: break-all;
+    color: CanvasText;
+  }
+}

@@ -1,6 +1,6 @@
-/* Cards nativos do Ghost, elementos do conteúdo do post e apps do Ghost */
+/* Native Ghost cards, post content elements, and Ghost embeds */
 
-/* --- Imagens (escopo no conteúdo editorial para não deformar ícones/miniaturas dos cards Koenig) --- */
+/* --- Images (scoped to editorial content so Koenig icons/thumbnails stay intact) --- */
 .article-content > :is(figure, p) > img,
 .article-content .kg-image-card img {
   display: block;
@@ -39,7 +39,7 @@
   color: var(--color-text-secondary);
 }
 
-/* --- Callout: caixa "Nota" (sobrescreve display:flex e variantes de fundo do cards.min.css) --- */
+/* --- Callout card: "Nota"/"Note" box (overrides flex layout and background variants in cards.min.css) --- */
 .article-content .kg-callout-card {
   display: block;
   margin: var(--space-8) 0;
@@ -50,7 +50,8 @@
   color: var(--color-text-secondary);
 }
 
-.article-content .kg-callout-card::before { content: "Nota"; margin-bottom: var(--space-3); } /* estilo em typography.css */
+.article-content .kg-callout-card::before { content: "Nota"; margin-bottom: var(--space-3); } /* shared label style in base/typography.css */
+:lang(en) .article-content .kg-callout-card::before { content: "Note"; }
 .article-content .kg-callout-emoji { display: none; }
 
 .article-content .kg-callout-text {
@@ -60,7 +61,7 @@
   color: var(--color-text-secondary);
 }
 
-/* --- Cards Koenig interativos e compatibilidade com tema escuro --- */
+/* --- Interactive Koenig cards and dark theme compatibility --- */
 .article-content .kg-btn-accent {
   background-color: var(--color-btn-bg);
   color: var(--color-btn-text);
@@ -114,7 +115,7 @@
   color: var(--color-btn-text);
 }
 
-/* --- Citações: normal e alternativa (botão de citação do editor, 2º clique) --- */
+/* --- Quotes: standard blockquote and pullquote (2nd click on editor quote button) --- */
 .article-content blockquote:not(.kg-blockquote-alt) {
   margin: var(--space-8) 0;
   padding-left: var(--space-6);
@@ -124,7 +125,7 @@
   color: var(--color-text-secondary);
 }
 
-/* Olho: a citação alternativa, em Caslon, centralizada entre filetes */
+/* Pullquote: Caslon, centered between hairline rules */
 .article-content .kg-blockquote-alt {
   margin: var(--space-12) 0;
   padding: var(--space-6) 0;
@@ -139,7 +140,7 @@
   color: var(--color-text-main);
 }
 
-/* --- Divisória do editor: "∗ ∗ ∗" --- */
+/* --- Editor divider: "∗ ∗ ∗" --- */
 .article-content hr {
   height: auto;
   overflow: visible;
@@ -149,9 +150,9 @@
 }
 
 .article-content hr::before {
-  content: "∗ ∗ ∗"; /* Safari < 17.4 e Firefox < 128 descartam a linha de baixo */
-  content: "∗ ∗ ∗" / ""; /* decorativo: leitores de tela não leem */
-  /* o recuo equilibra o espaço que o letter-spacing deixa depois do último ∗ */
+  content: "∗ ∗ ∗"; /* Safari < 17.4 and Firefox < 128 ignore the alt-text line below */
+  content: "∗ ∗ ∗" / ""; /* decorative: hidden from screen readers */
+  /* Left padding balances trailing letter-spacing after the last ∗ */
   padding-left: var(--tracking-ornament);
   font-family: var(--font-body);
   font-size: var(--text-base);
@@ -159,9 +160,9 @@
   color: var(--color-accent);
 }
 
-/* --- Apps do Ghost (busca, Portal) ---
-   Rodam em iframes de esquema claro. No tema escuro, um iframe com esquema diferente
-   da página ganha fundo opaco (cinza claro); declarar o iframe claro mantém o véu translúcido. */
+/* --- Ghost apps (Search, Portal) ---
+   Both render inside light-scheme iframes. Under dark theme, a mismatched color-scheme iframe gets
+   an opaque light-gray backdrop; declaring light keeps the scrim translucent. */
 :is(#sodo-search-root, #ghost-portal-root) iframe { color-scheme: light; }
 
 @media (max-width: 768px) {

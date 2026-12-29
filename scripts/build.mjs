@@ -21,15 +21,29 @@ const PRELOAD = [
 
 // Build stamp parsed by sibling CLI `cisma theme check` (frozen runtime contract).
 function buildStamp(rootDir) {
+    const isCI = Boolean(process.env.CI);
     const git = (...a) => execFileSync('git', a, { cwd: rootDir, encoding: 'utf8' }).trim();
+    const envSha = process.env.GITHUB_SHA?.trim();
+    let sha = envSha && SHA_RE.test(envSha) ? envSha : '';
+    if (!sha) {
+        try {
+            const head = git('rev-parse', 'HEAD');
+            if (SHA_RE.test(head)) sha = head;
+        } catch {
+            // Handled below based on CI mode.
+        }
+    }
+    if (!sha) {
+        if (isCI) {
+            throw new Error('Cannot resolve build commit SHA in CI: set a valid GITHUB_SHA or run inside a git checkout.');
+        }
+        return 'cisma-build unknown';
+    }
     try {
-        const envSha = process.env.GITHUB_SHA?.trim();
-        const sha = envSha && SHA_RE.test(envSha) ? envSha : git('rev-parse', 'HEAD');
-        if (!SHA_RE.test(sha)) return 'cisma-build unknown';
-        const dirty = git('status', '--porcelain', '--', 'theme', 'scripts', 'package.json', 'package-lock.json');
+        const dirty = git('status', '--porcelain', '--', 'theme', 'scripts', 'package.json', 'package-lock.json', '.nvmrc');
         return `cisma-build ${sha}${dirty ? '+dirty' : ''}`;
     } catch {
-        return 'cisma-build unknown';
+        return `cisma-build ${sha}`;
     }
 }
 
@@ -121,7 +135,7 @@ function swapInto(from, to) {
     rmSync(from, { recursive: true, force: true });
 }
 
-function writeFontPreload(metafile, outDir, preloadPath, preloadNames = PRELOAD) {
+function writeFontPreload(metafile, preloadPath, preloadNames = PRELOAD) {
     if (!preloadPath || !preloadNames.length) return;
     const files = Object.keys(metafile.outputs).filter((f) => f.endsWith('.woff2'));
     const links = preloadNames.map((name) => {
@@ -170,7 +184,7 @@ export async function buildTheme({
     try {
         const results = await Promise.all(configs.map(compile));
         swapInto(nextDir, outDir);
-        writeFontPreload(results[0].metafile, outDir, preloadPath, preloadNames);
+        writeFontPreload(results[0].metafile, preloadPath, preloadNames);
         return { stamp, metafile: results[0].metafile, outDir };
     } catch (e) {
         rmSync(nextDir, { recursive: true, force: true });
@@ -207,7 +221,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         const preloadPlugin = {
             name: 'font-preload',
             setup: (b) => b.onEnd((r) => {
-                if (r.metafile && !r.errors.length) writeFontPreload(r.metafile, outDir, preloadPath);
+                if (r.metafile && !r.errors.length) writeFontPreload(r.metafile, preloadPath);
             }),
         };
         const contexts = await Promise.all(

@@ -13,3 +13,6 @@ indent_size = 4
 
 [*.{json,yml,yaml}]
 indent_size = 2
+
+[theme/partials/section/if-section.hbs]
+insert_final_newline = false

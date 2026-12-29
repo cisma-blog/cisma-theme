@@ -1,6 +1,6 @@
 /**
  * Reader preferences UI controls: theme toggle (Drawer and Reading Panel) and reading steppers
- * (font scale, margins, line spacing, and reset). Lives outside #swup; zero overlay coupling.
+ * (font scale, width, line spacing, and reset). Lives outside #swup; zero overlay coupling.
  */
 import { createPrefs } from './prefs-core.js';
 

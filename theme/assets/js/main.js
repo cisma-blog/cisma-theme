@@ -8,6 +8,8 @@ import { initHeader, refreshHeader } from './modules/header.js';
 import { initOverlays, closeOverlays } from './modules/overlay.js';
 import { initProgress, refreshProgress } from './modules/progress.js';
 import { initPostParser } from './modules/post-parser.js';
+import { initFootnotesUI, closeFootnotePopover } from './modules/footnotes-ui.js';
+import { initCitation } from './modules/citation.js';
 import { initPrefsUI, refreshPrefsUI } from './modules/prefs-ui.js';
 import { initSwup } from './modules/swup-controller.js';
 import { initMembersForms, resetMembersForms } from './modules/members-forms.js';
@@ -27,6 +29,8 @@ function initOnce() {
 function initPage() {
     safe('header', refreshHeader);
     safe('notes', initPostParser);
+    safe('footnotes', initFootnotesUI);
+    safe('citation', initCitation);
     safe('progress', refreshProgress);
 }
 
@@ -36,6 +40,7 @@ function start() {
     safe('swup', () => initSwup({
         onVisitStart: () => {
             safe('overlays', closeOverlays);
+            safe('footnotes', closeFootnotePopover);
             safe('signup', resetMembersForms);
         },
         onContentReplace: initPage,

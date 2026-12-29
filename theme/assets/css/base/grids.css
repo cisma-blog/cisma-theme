@@ -1,10 +1,10 @@
-/* Grades e listas de posts (home, tag, autor). Layout escolhido no Admin: partials/post-feed.hbs */
+/* Post grids and lists (home, tag, author). Layout chosen in Admin: partials/feed/post-feed.hbs */
 
-/* --- Grades: o número de colunas segue a largura da lista ---
-   O contêiner é o invólucro .post-feed (partials/post-feed.hbs). Uma coluna até 38rem; daí duas; com 58rem,
-   o formato todo: Três colunas numa grade de 6 trilhas (cada card ocupa 2), Quatro colunas numa de 12 (cada
-   card ocupa 3). O formato Duas colunas (cards de destaque) só se divide a partir de 50rem, com cards de ao menos 24rem. Os limiares são
-   n × coluna mínima + vãos: 2 × 18rem + 2rem, 3 × 18rem + 2 × 2rem, 2 × 24rem + 2rem. */
+/* --- Grids: column count follows list width ---
+   Container is the .post-feed wrapper (partials/feed/post-feed.hbs). One column up to 38rem; then two;
+   at 58rem the full layout: three columns on a 6-track grid (each card spans 2), four columns on 12
+   tracks (each card spans 3). Two columns (wide cards) splits at 50rem with cards at least 24rem wide.
+   Thresholds are n × min column + gaps: 2 × 18rem + 2rem, 3 × 18rem + 2 × 2rem, 2 × 24rem + 2rem. */
 .post-feed { container: post-feed / inline-size; }
 
 .article-grid,
@@ -17,8 +17,8 @@
 
 .article-grid--four { gap: var(--space-6); }
 
-/* O card ocupa --span trilhas e é ele mesmo uma grade: uma coluna (imagem sobre o texto) ou, quando largo
-   (--card-cols, abaixo), duas: imagem à esquerda, texto à direita, centrado na altura da imagem */
+/* Card spans --span tracks and is itself a grid: one column (image above text) or, when wide
+   (--card-cols below), two columns: image left, text right, vertically centered against the image */
 :is(.article-grid, .article-grid--two, .article-grid--four) > .card {
   grid-column: span var(--span, 1);
   display: grid;
@@ -79,7 +79,7 @@
   .article-grid--four > .card:last-child:nth-child(4n + 1) { --span: var(--tracks); --card-cols: minmax(0, 7fr) minmax(0, 5fr); }
 }
 
-/* --- Listas: imagem e texto lado a lado (50/50) --- */
+/* --- Lists: side-by-side image and text (50/50) --- */
 .article-list,
 .article-list--alternating {
   display: flex;
@@ -104,10 +104,11 @@
 .article-list .card__body,
 .article-list--alternating .card__body {
   flex: 1;
+  min-width: 0;
   padding: 0 var(--space-4);
 }
 
-/* Intercalada: imagem alterna de lado */
+/* Alternating list: image flips side per row */
 .article-list--alternating .card:nth-child(even) { flex-direction: row-reverse; }
 
 @media (max-width: 768px) {

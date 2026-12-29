@@ -1,10 +1,10 @@
-/* Card de post: variantes lead, image, list e title (partials/card.hbs) */
+/* Post card: lead, image, list, and title variants (partials/feed/card.hbs) */
 .card {
   display: flex;
   flex-direction: column;
 }
 
-/* O quadro corta o zoom da imagem; sem feature_image o quadro nem existe */
+/* Frame clips hover zoom; omitted when feature_image is absent */
 .card__media {
   width: 100%;
   margin-bottom: var(--space-4);
@@ -24,8 +24,13 @@
 
 .card:hover .card__media img { transform: scale(1.02); }
 
-/* O rótulo herda o estilo compartilhado de base/typography.css */
-.card__label { display: inline-block; margin-bottom: var(--space-2); }
+/* Label inherits shared styles from base/typography.css; real 24px min-height satisfies WCAG 2.2 SC 2.5.8 */
+.card__label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.5rem;
+  margin-bottom: var(--space-1);
+}
 
 .card__title {
   margin: 0 0 var(--space-2);
@@ -34,7 +39,7 @@
   font-weight: 400;
   line-height: var(--line-height-tight);
   text-wrap: pretty;
-  overflow-wrap: break-word; /* palavra longa num card estreito não estoura a coluna */
+  overflow-wrap: break-word; /* prevent long words from overflowing narrow columns */
 }
 
 .card__title a { color: var(--color-text-main); }
@@ -48,8 +53,27 @@
   color: var(--color-text-secondary);
 }
 
-/* --- Variantes --- */
+/* --- Variants --- */
+/* Lead label stays block-level with fit-content width while keeping the 24px WCAG 2.2 SC 2.5.8 target */
+.card--lead .card__label {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 1.5rem;
+  line-height: var(--line-height-snug);
+}
+
 .card--lead .card__title { font-size: var(--text-2xl); }
+
+/* Viewport-budgeted leads (homepage Opening and lead-list Band) clamp deck to 2 lines on desktop */
+:is(.home-top, .band--lead-list) .card--lead .card__dek {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-home-dek);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 
 .card--list {
   flex-direction: row;
@@ -67,8 +91,15 @@
 
 .card--title .card__title { font-size: var(--text-lg); }
 
-/* --- Movimento: o hover só aproxima a imagem; o card não sai do lugar --- */
+/* --- Motion: hover zooms only the image; card box stays put --- */
 @media (prefers-reduced-motion: reduce) {
   .card__media img { transition: none; }
   .card:hover .card__media img { transform: none; }
+}
+
+@media (max-width: 768px) {
+  :is(.home-top, .band--lead-list) .card--lead .card__dek {
+    display: block;
+    -webkit-line-clamp: none;
+  }
 }

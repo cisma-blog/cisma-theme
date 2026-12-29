@@ -1,5 +1,5 @@
-/* Botão flutuante "Aa": só em leitura de posts e páginas, onde há texto de artigo para ajustar
-   (a classe do body vem do Ghost e o Swup a troca a cada navegação). Painel abre para cima. */
+/* Floating "Aa" toggle: shown only on posts and pages where article typography is adjustable
+   (body class comes from Ghost and Swup swaps it per navigation). Panel opens upward. */
 .reading-tools {
   position: fixed;
   right: var(--space-6);
@@ -32,10 +32,10 @@ body:is(.post-template, .page-template) .reading-tools { display: block; }
 
 .reading-tools__toggle:focus-visible { outline-offset: 3px; }
 
-/* --- Painel "Leitura": régua editorial ---
-   Título em itálico (a serifa do texto); cada ajuste numa linha (nome à esquerda, pílula − valor + à direita), com fios
-   entre as linhas; no rodapé, "Restaurar padrão" e a troca Claro/Escuro. Entra subindo e esmaecendo
-   (transform e opacity, como a gaveta); data-open e hidden vêm de js/modules/popover.js. */
+/* --- Reading Panel: editorial rule layout ---
+   Italic serif heading; each control sits in one row (label left, − value + pill right) separated
+   by hairlines; footer holds "Reset defaults" and Light/Dark switch. Enters rising and fading
+   (transform and opacity, matching Drawer); data-open and hidden are managed by js/modules/overlay.js. */
 .reading-tools__panel {
   position: absolute;
   right: 0;
@@ -45,7 +45,9 @@ body:is(.post-template, .page-template) .reading-tools { display: block; }
   gap: 0;
   width: min(20rem, calc(100vw - 2 * var(--space-4)));
   min-width: 0;
-  max-width: calc(100vw - 2 * var(--space-4));
+  max-height: calc(100svh - 6rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   padding: var(--space-4) var(--space-4) var(--space-2);
   border: var(--rule-control);
   border-radius: var(--radius);
@@ -69,8 +71,9 @@ html[data-theme="dark"] .reading-tools__panel { background: var(--color-surface-
 
 .reading-tools__title {
   margin: 0 0 var(--space-2);
-  font-family: var(--font-body); /* itálico verdadeiro: o Caslon Display não tem itálico */
+  font-family: var(--font-body); /* true italic: Caslon Display has no italic cut */
   font-size: var(--text-lg);
+  font-weight: 400;
   font-style: italic;
   line-height: var(--line-height-tight);
   color: var(--color-text-main);

@@ -1,17 +1,18 @@
-/* Fim do post: tags do texto, "Mais em <editoria>" e inscrição (post.hbs) */
+/* Post footer: article tags, "Read also", and signup box (post.hbs) */
 
-/* --- Rodapé do artigo: filete forte separa o texto das tags e do autor --- */
+/* --- Article footer: hairline rule separates prose and notes from tags and author --- */
 .article-footer {
   margin-top: var(--space-12);
   padding-top: var(--space-6);
-  border-top: var(--rule-heavy);
+  border-top: var(--rule);
 }
 
-/* --- Tags do texto: a partir da segunda (a primeira é a editoria) --- */
+/* --- Secondary article tags: everything after the primary section tag --- */
 .article-tags ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--space-6);
+  justify-content: center;
+  gap: var(--space-2) var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -20,18 +21,87 @@
 .article-tags a {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  min-width: var(--touch-target);
   min-height: var(--touch-target);
+  padding: var(--space-1) var(--space-3);
+  border: var(--rule);
+  border-radius: var(--radius-sm);
+  background: transparent;
   font-family: var(--font-ui);
   font-size: var(--text-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: var(--tracking-caps);
   color: var(--color-text-secondary);
+  transition: color var(--transition-fast), border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
-.article-tags a:hover { color: var(--color-accent); }
+.article-tags a:hover,
+.article-tags a:focus-visible {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  background: var(--color-surface-soft);
+}
 
-/* --- Mais em <editoria>: na largura do <main>, mais largo que a coluna --- */
+/* --- Cite this article (ABNT copy control) --- */
+.article-cite {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding-top: var(--space-6);
+  border-top: var(--rule);
+  text-align: center;
+}
+
+.article-cite__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--touch-target);
+  padding: var(--space-2) var(--space-4);
+  border: var(--rule-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-main);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.article-cite__btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.article-cite__btn[data-state="copied"] {
+  border-color: var(--color-status-success);
+  color: var(--color-status-success);
+}
+
+.article-cite__btn[data-state="error"] {
+  border-color: var(--color-status-error);
+  color: var(--color-status-error);
+}
+
+.article-cite__status {
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-snug);
+  color: var(--color-text-secondary);
+}
+
+.article-cite__status[data-state="copied"] { color: var(--color-status-success); }
+.article-cite__status[data-state="error"] { color: var(--color-status-error); }
+
+/* --- Read also: spans <main>, wider than the reading column --- */
 .more { margin-top: var(--space-12); }
 
 .more__head {
@@ -54,27 +124,13 @@
   text-wrap: balance;
 }
 
-.more__all {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--touch-target);
-  font-family: var(--font-ui);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-caps);
-  color: var(--color-accent);
-}
-
-.more__all:hover { color: var(--color-accent-strong); }
-
 .more__grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--col-min)), 1fr));
   gap: var(--space-8);
 }
 
-/* --- Inscrição: entre filetes, na largura da coluna --- */
+/* --- Signup box: framed by rules within the reading column --- */
 .article-signup {
   max-width: var(--content-width);
   margin: var(--space-16) auto var(--space-4);
@@ -85,6 +141,3 @@
   border-top: var(--rule-strong);
   border-bottom: var(--rule-strong);
 }
-
-/* Os cards de "Mais em" são todos da mesma editoria: o título da faixa já diz qual */
-.more .card__label { display: none; }

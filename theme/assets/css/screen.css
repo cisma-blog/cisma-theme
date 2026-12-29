@@ -14,7 +14,7 @@
 @import "base/typography.css";
 @import "base/animations.css";
 
-/* 2. Componentes */
+/* 2. Components */
 @import "components/header.css";
 @import "components/progress.css";
 @import "components/drawer.css";
@@ -37,6 +37,10 @@
 @import "layouts/tag.css";
 @import "layouts/error.css";
 
-/* 4. Sobreposições de conteúdo do post (após layouts/post.css para vencer regras de prosa) */
+/* 4. Post content overrides (after layouts/post.css so they override prose rules) */
 @import "components/footnotes.css";
+@import "components/footnote-popover.css";
 @import "components/ghost-cards.css";
+
+/* 5. Print stylesheet (last so overrides win cleanly without !important) */
+@import "components/print.css";

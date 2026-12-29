@@ -1,14 +1,14 @@
 /**
- * Notas e referências escritas à mão no editor do Ghost.
+ * Hand-authored footnotes and references written in the Ghost editor.
  *
- *   Texto com marcador[1] ou[^1].      → <sup><a href="#fn-1">1</a></sup>
- *   [1]: definição (parágrafo ou item)  → lista .footnotes no fim do post
- *   ## Referências / Bibliografia       → bloco .references depois das notas
+ *   Body text with marker[1] or[^1].     → <sup><a href="#fn-1">1</a></sup>
+ *   [1]: definition (paragraph or item)  → .footnotes list at the end of the post
+ *   ## Referências / Bibliografia / References → .references block after footnotes
  *
- * Também sobe o crédito da fonte das traduções para o cabeçalho e põe a marca de fim
- * (a barra do logo) no último parágrafo do texto de um post.
+ * Also hoists translation source credits into the article header and appends the end mark
+ * (the logo's "c" cut) to the final body paragraph of posts.
  *
- * Limite conhecido: um "[n]" literal fora de nota também vira link se existir a nota n.
+ * Known limit: a literal "[n]" outside a note is also linked if note n exists.
  */
 
 const DEFINITION = /^\s*\[\^?(\d+)\]:\s*/;
@@ -17,16 +17,36 @@ const NOTES_HEADINGS = ['notas', 'notes'];
 const REFERENCES_HEADINGS = ['referências', 'bibliografia', 'references'];
 const SKIP_REF_ANCESTORS = 'a, code, pre, script, style, textarea, svg, noscript, .footnotes, .references, sup.footnote-ref';
 
+const MESSAGES = {
+    pt: {
+        notesHeading: 'Notas',
+        noteLabel: (id) => `Nota ${id}`,
+        backrefLabel: (id) => `Voltar à nota ${id} no texto`,
+        tableRegion: 'Tabela',
+    },
+    en: {
+        notesHeading: 'Notes',
+        noteLabel: (id) => `Note ${id}`,
+        backrefLabel: (id) => `Back to note ${id} in text`,
+        tableRegion: 'Table',
+    },
+};
+
+function getMessages(doc = document) {
+    const lang = (doc?.documentElement?.lang || '').toLowerCase();
+    return lang.startsWith('en') ? MESSAGES.en : MESSAGES.pt;
+}
+
 const headingText = (h) => h.textContent.trim().toLowerCase();
 
-/** Remove títulos "Notas" digitados à mão: a lista gerada já inclui seu próprio <h2>. */
+/** Remove hand-typed "Notas"/"Notes" headings: the generated list renders its own <h2>. */
 function removeNotesHeadings(content) {
     content.querySelectorAll(':scope > h2, :scope > h3').forEach((h) => {
         if (NOTES_HEADINGS.includes(headingText(h))) h.remove();
     });
 }
 
-/** Remove o prefixo "[n]: " dos nós de texto iniciais preservando a árvore DOM interna. */
+/** Strip the leading "[n]: " prefix from initial text nodes while preserving inner DOM structure. */
 function stripDefinitionPrefix(el, prefixLength) {
     let remaining = prefixLength;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
@@ -52,7 +72,7 @@ function stripDefinitionPrefix(el, prefixLength) {
     }
 }
 
-/** Tira os parágrafos/itens "[n]: ..." do texto e devolve Map<id, DocumentFragment>. */
+/** Extract "[n]: ..." paragraphs/list items from body text and return Map<id, DocumentFragment>. */
 function extractDefinitions(content) {
     const notes = new Map();
     const candidates = [...content.querySelectorAll('p, li')];
@@ -76,8 +96,8 @@ function extractDefinitions(content) {
     return notes;
 }
 
-/** Substitui marcadores [n] apenas em nós de texto seguros (nunca em atributos, <code>, <script> ou <a>). */
-function linkReferences(content, notes) {
+/** Replace [n] markers only inside safe text nodes (never in attributes, <code>, <script>, or <a>). */
+function linkReferences(content, notes, messages) {
     if (!notes.size) return;
     const seen = new Map();
     const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
@@ -104,7 +124,8 @@ function linkReferences(content, notes) {
             const a = document.createElement('a');
             a.href = `#fn-${id}`;
             a.id = count === 1 ? `ref-${id}` : `ref-${id}-${count}`;
-            a.setAttribute('aria-label', `Nota ${id}`);
+            a.dataset.footnoteId = id;
+            a.setAttribute('aria-label', messages.noteLabel(id));
             a.textContent = id;
             sup.append(a);
             frag.append(sup);
@@ -117,21 +138,27 @@ function linkReferences(content, notes) {
     }
 }
 
-function createNotesHeading() {
+function createNotesHeading(messages) {
     const heading = document.createElement('h2');
     heading.className = 'footnotes__title';
-    heading.textContent = 'Notas';
+    heading.textContent = messages.notesHeading;
     return heading;
 }
 
-function renderFootnotes(content, notes) {
+function renderFootnotes(content, notes, messages) {
     const ids = [...notes.keys()].sort((a, b) => Number(a) - Number(b));
     if (!ids.length) {
-        // Notas nativas do Ghost: garante título semântico <h2>
+        // Native Ghost footnotes: ensure a semantic <h2> heading and data-footnote-id hooks
         content.querySelectorAll('.footnotes').forEach((section) => {
             if (!section.querySelector('.footnotes__title, h2, h3')) {
-                section.prepend(createNotesHeading());
+                section.prepend(createNotesHeading(messages));
             }
+            section.querySelectorAll('[id^="fn-"]').forEach((item) => {
+                if (!item.dataset.footnoteId) item.dataset.footnoteId = item.id.slice(3);
+            });
+        });
+        content.querySelectorAll('sup.footnote-ref a[href^="#fn-"]').forEach((a) => {
+            if (!a.dataset.footnoteId) a.dataset.footnoteId = a.getAttribute('href').slice(4);
         });
         return;
     }
@@ -140,22 +167,23 @@ function renderFootnotes(content, notes) {
     for (const id of ids) {
         const li = document.createElement('li');
         li.id = `fn-${id}`;
+        li.dataset.footnoteId = id;
         li.append(notes.get(id), ' ');
         const back = document.createElement('a');
         back.href = `#ref-${id}`;
         back.className = 'footnote-backref';
-        back.setAttribute('aria-label', `Voltar à nota ${id} no texto`);
+        back.setAttribute('aria-label', messages.backrefLabel(id));
         back.textContent = '↩';
         li.append(back);
         list.append(li);
     }
     const wrapper = document.createElement('div');
     wrapper.className = 'footnotes';
-    wrapper.append(createNotesHeading(), list);
+    wrapper.append(createNotesHeading(messages), list);
     content.append(wrapper);
 }
 
-/** Move o título de referências de topo e seus itens seguintes para o bloco .references no fim. */
+/** Group the last top-level references heading and its following items into a trailing .references block. */
 function groupReferences(content) {
     const heading = [...content.querySelectorAll(':scope > h2, :scope > h3')].reverse()
         .find((h) => REFERENCES_HEADINGS.includes(headingText(h)));
@@ -175,10 +203,10 @@ function groupReferences(content) {
     content.append(block);
 }
 
-/* --- Crédito da fonte nas traduções ---
-   As traduções terminam com uma divisória e um parágrafo curto ("Publicado em … no dia …").
-   O editor quer esse crédito no começo, junto da autoria, e não como fim do texto: ele sobe
-   para o cabeçalho e a divisória sai. Limite conhecido: sem JS, o crédito fica no fim do texto. */
+/* --- Translation source credit ---
+   Translations end with a divider and a short credit paragraph ("Publicado em … no dia …").
+   Editorial layout places this credit under the byline rather than at the end of the text,
+   so it moves to the header and removes the divider. Known limit: without JS, it stays at the end. */
 const SOURCE_MAX_CHARS = 280;
 
 function moveSourceCredit(content) {
@@ -197,7 +225,7 @@ function moveSourceCredit(content) {
     source.className = 'article-source';
     nonEmpty.forEach((p, i) => {
         if (i) source.append(' ');
-        source.append(...p.childNodes); // mantém links e itálico
+        source.append(...p.childNodes); // preserve links and italics
     });
     credit.forEach((p) => p.remove());
     children[hr].remove();
@@ -209,8 +237,8 @@ function moveSourceCredit(content) {
 const END_MARK_GLYPH = '∗';
 
 /**
- * Marca de fim: decorativa, no fim do último parágrafo de texto, antes das notas e referências
- * (que ficam em blocos próprios). Idempotente: o Swup pode rodar initPage de novo no mesmo conteúdo.
+ * End mark: decorative, placed after the last body paragraph (before footnotes and references).
+ * Idempotent: Swup may invoke initPage again on the same content.
  */
 function addEndMark(container) {
     if (!container || container.querySelector('.end-mark')) return;
@@ -230,17 +258,43 @@ function addEndMark(container) {
     last.appendChild(mark);
 }
 
+/** Wrap content tables in a keyboard-scrollable region while keeping table display semantics. */
+function wrapTables(content, messages) {
+    content.querySelectorAll('table').forEach((table) => {
+        if (table.closest('.table-scroll')) return;
+        const wrapper = document.createElement('div');
+        wrapper.className = 'table-scroll';
+        wrapper.setAttribute('tabindex', '0');
+        wrapper.setAttribute('role', 'region');
+        const caption = table.querySelector('caption')?.textContent?.trim();
+        wrapper.setAttribute('aria-label', caption || messages.tableRegion);
+        table.parentNode.insertBefore(wrapper, table);
+        wrapper.appendChild(table);
+    });
+}
+
+/** Make scrollable code blocks reachable by keyboard. */
+function enhanceCodeBlocks(content) {
+    content.querySelectorAll('pre').forEach((pre) => {
+        if (!pre.hasAttribute('tabindex')) pre.setAttribute('tabindex', '0');
+    });
+}
+
 export function initPostParser(root = document) {
     const content = root.querySelector('.gh-content');
     if (!content || content.dataset.cismaParsed) return; // idempotent (Swup)
     content.dataset.cismaParsed = '1';
 
+    const doc = content.ownerDocument;
+    const messages = getMessages(doc);
+
     removeNotesHeadings(content);
     const notes = extractDefinitions(content);
-    linkReferences(content, notes);
+    linkReferences(content, notes, messages);
     moveSourceCredit(content); // before groupReferences and end mark
-    renderFootnotes(content, notes);
+    renderFootnotes(content, notes, messages);
     groupReferences(content);
-    const doc = content.ownerDocument;
+    wrapTables(content, messages);
+    enhanceCodeBlocks(content);
     if (doc?.body?.classList.contains('post-template')) addEndMark(content); // posts only; pages get no end mark
 }

@@ -1,6 +1,6 @@
 {{!-- Deep author avatar partial: renders author photo when enabled in Admin, falling back to two-letter initials.
       Params: initials_class (required), size (optional, default 72), sizes (optional srcset sizes), eager (optional). --}}
-{{#*inline "initials"}}<span class="{{initials_class}}">{{#split name separator=" " as |words|}}{{#foreach words}}{{#if @first}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{else if @last}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{/if}}{{/foreach}}{{/split}}</span>{{/inline}}
+{{#*inline "initials"}}<span class="{{initials_class}}" aria-hidden="true">{{#split name separator=" " as |words|}}{{#foreach words}}{{#if @first}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{else if @last}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{/if}}{{/foreach}}{{/split}}</span>{{/inline}}
 {{#if profile_image}}{{#if @custom.author_photos}}
     <img
         src="{{img_url profile_image size="s"}}"
@@ -8,6 +8,6 @@
         width="{{#if size}}{{size}}{{else}}72{{/if}}"
         height="{{#if size}}{{size}}{{else}}72{{/if}}"
         alt=""
-        {{#if eager}}fetchpriority="high"{{else}}loading="lazy"{{/if}}
+        {{#if eager}}loading="eager" fetchpriority="high"{{else}}loading="lazy" decoding="async"{{/if}}
     />
 {{else}}{{> initials}}{{/if}}{{else}}{{> initials}}{{/if}}

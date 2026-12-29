@@ -7,11 +7,22 @@
  */
 
 const NAV_LINKS = '.hd__sections a, .drawer__nav a, .site-footer__nav a';
-const DATE_FORMAT = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+let cachedLang = null;
+let dateFormat = null;
+
+function getDateFormat() {
+    const lang = document.documentElement.lang || 'pt-BR';
+    if (!dateFormat || lang !== cachedLang) {
+        cachedLang = lang;
+        dateFormat = new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    }
+    return dateFormat;
+}
 
 let started = false;
 let row = null;
 let sections = null;
+let meta = null;
 let travel = 0;
 let queued = false;
 
@@ -27,7 +38,13 @@ function progress() {
 
 function update() {
     queued = false;
-    document.documentElement.style.setProperty('--p', progress().toFixed(4));
+    const p = progress();
+    document.documentElement.style.setProperty('--p', p.toFixed(4));
+    // Hide faded masthead meta from assistive tech once opacity hits 0
+    if (meta) {
+        if (p >= 0.4) meta.setAttribute('aria-hidden', 'true');
+        else meta.removeAttribute('aria-hidden');
+    }
 }
 
 function schedule() {
@@ -84,7 +101,7 @@ function writeDate() {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
     el.dateTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-    el.textContent = DATE_FORMAT.format(now);
+    el.textContent = getDateFormat().format(now);
 }
 
 /** Per-page update: Masthead date, scroll travel, --p, and active navigation links. */
@@ -100,6 +117,7 @@ export function initHeader() {
     if (started) return;
     row = document.querySelector('#site-header .hd__row');
     sections = document.querySelector('#site-header .hd__sections');
+    meta = document.querySelector('#site-header .hd__meta');
     if (!row || !sections) return;
     started = true;
     window.addEventListener('scroll', schedule, { passive: true });

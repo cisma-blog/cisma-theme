@@ -1,10 +1,11 @@
 {{!< default}}
 
-{{!-- Post template: editorial header, prose, secondary tags, author box, "Mais em <section>", and signup.
+{{!-- Post template: editorial header, prose, secondary tags, author box, "Read also", and signup.
       data-section-url is emitted only when primary_tag is one of the 5 sections (partials/section/if-section.hbs);
       header.js reads it to highlight the active section. data-translation marks posts with an internal #original-* tag
       so post-parser.js hoists the source credit into the header. --}}
 {{#post}}
+{{#if feature_image}}{{#contentFor "preload"}}<link rel="preload" as="image" imagesrcset="{{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 1000w, {{img_url feature_image size="xl"}} 2000w" imagesizes="(max-width: 768px) 100vw, 68rem" fetchpriority="high" />{{/contentFor}}{{/if}}
 <article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#match (tags visibility="internal" autolink="false") "~" "#original-"}} data-translation{{/match}}>
     {{> "post/header"}}
 
@@ -12,7 +13,7 @@
         {{content}}
     </div>
 
-    <footer class="article-footer">
+    <footer class="article-footer" data-article-url="{{url absolute="true"}}">
         {{#match (tags from="2" autolink="false") "!=" ""}}
         <nav class="article-tags" aria-label="{{t "Article topics"}}">
             <ul>
@@ -29,30 +30,30 @@
             <div class="author-box__body">
                 <h2 class="author-box__name"><a href="{{url}}">{{name}}</a></h2>
                 {{#if bio}}<p class="author-box__bio">{{bio}}</p>{{/if}}
-                <a class="author-box__all" href="{{url}}">{{t "All articles →"}}</a>
+                <a class="author-box__all" href="{{url}}">{{t "More from {name} →" name=name}}</a>
             </div>
         </section>
         {{/foreach}}
+
+        <div class="article-cite"
+            data-cite-title="{{title}}"
+            data-cite-authors="{{#foreach authors}}{{#unless @first}}; {{/unless}}{{name}}{{/foreach}}"
+            data-cite-date="{{date format="YYYY-MM-DD"}}"
+            data-cite-url="{{url absolute="true"}}"
+            data-cite-site="{{@site.title}}"
+            {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
+                data-cite-original="{{#foreach tags visibility="internal"}}{{#match name "~^" "#original-"}}{{#if description}}{{description}}|{{/if}}{{/match}}{{/foreach}}"
+                data-cite-translator="{{#foreach authors}}{{#unless @first}}; {{/unless}}{{name}}{{/foreach}}"
+            {{/match}}
+            data-cite-copied="{{t "Copied"}}"
+            data-cite-error="{{t "Copy failed"}}">
+            <button class="article-cite__btn" type="button" data-cite-copy>{{t "Cite this article"}}</button>
+            <span class="article-cite__status" role="status"></span>
+        </div>
     </footer>
 </article>
 
-{{#> "section/if-section"}}
-{{#get "posts" filter="primary_tag:{{primary_tag.slug}}+id:-{{id}}" include="tags,authors" limit="3" as |more|}}
-    {{#if more}}
-    <section class="more" aria-labelledby="more-title">
-        <header class="more__head">
-            <h2 class="more__title" id="more-title">{{t "More in {section}" section=../primary_tag.name}}</h2>
-            <a class="more__all" href="{{../primary_tag.url}}">{{t "See all →"}}</a>
-        </header>
-        <div class="more__grid">
-            {{#foreach more}}
-                {{> "feed/card" variant="image" sizes="(max-width: 768px) 100vw, 24rem"}}
-            {{/foreach}}
-        </div>
-    </section>
-    {{/if}}
-{{/get}}
-{{/section/if-section}}
+{{> "post/related"}}
 
 <section class="article-signup" aria-label="{{t "Email newsletter signup"}}">
     {{> "site/newsletter-box"}}

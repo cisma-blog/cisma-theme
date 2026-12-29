@@ -37,6 +37,7 @@ pairs pass WCAG AA (4.5:1) in both themes, verified by `npm run test:contrast`.
 | `--color-text-secondary` | `#5e544e` | `#b5a99d` | metadata, captions |
 | `--color-accent` | Admin; default `#c03a4a` | `#e36b78` | links, labels, drop cap, end mark, `c` cut |
 | `--color-border` | `#d9cfc2` | `#3b322c` | rules and dividers |
+| `--color-border-control` | `#8a7e76` | `#786d65` | interactive control borders (≥ 3:1, SC 1.4.11) |
 
 The default `#c03a4a` is the brand kit red (`#c43c4c`) darkened by the minimum step needed to pass
 AA (4.5:1) over `--color-surface-soft` as well. In Dark mode, the accent switches to `--raw-red-light`
@@ -53,7 +54,7 @@ All fonts come from npm (`@fontsource*`) and are self-hosted by the theme—no e
 | Labels, bylines, buttons, navigation | Libre Franklin (variable) | `--font-ui` |
 | Code | JetBrains Mono | `--font-mono` |
 
-Caslon and Source Serif are preloaded (`theme/partials/font-preload.hbs`) and paired with
+Libre Caslon Display, Source Serif 4, and Libre Franklin are preloaded (`theme/partials/font-preload.hbs`) and paired with
 metric-adjusted fallback faces (`size-adjust`, `ascent-override`) so text does not shift when web
 fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
 
@@ -94,13 +95,17 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   icon on mobile). In **Masthead** mode, shows the large logo, tagline, and date above the
   **Section** strip sourced from Primary navigation. The active **Section** is highlighted in
   accent red, including on post pages (matched via `article[data-section]` and `.is-section`).
-- **Drawer** (`partials/site/drawer.hbs`, `drawer.css`, `navigation.js`): left-side modal panel
-  over a dimmed veil with **Sections** in Caslon, Secondary navigation (About), and Light | Dark
-  theme toggle (`aria-pressed`). Closes on `Escape`, backdrop click, and navigation; restores focus
-  to the `☰` trigger.
+- **Drawer** (`partials/site/drawer.hbs`, `drawer.css`, `overlay.js`): left-side modal panel
+  over a dimmed veil with **Sections** in Caslon, Secondary navigation (About + plain-text RSS
+  link), and Light | Dark theme toggle (`aria-pressed`). Locks background scroll
+  and marks the rest of the page `inert` while open. Closes on `Escape`, backdrop click, and
+  navigation; restores focus to the `☰` trigger.
 - **Card** (`partials/feed/card.hbs`, `card.css`): `lead`, `image`, `list` (thumbnail), and `title`
   (text-only) variants. Accent-red Franklin **Section** label, Caslon title, italic excerpt, and
-  byline with reading time. Hover scales the image `1.02` inside its frame.
+  byline with reading time. Hover scales the image `1.02` inside its frame. `.card__label` is hidden
+  inside homepage **Bands** (`.band .card__label`) and fixed **Section** archive pages
+  (`.tag-page--section .card__label`), and remains visible in the **Opening**/`"Mais recentes"`,
+  **Archive** (`/textos/`), author pages, secondary tag pages, and `"Leia também"`.
 - **Band** (`partials/home/band.hbs`, `band.css`): one homepage strip per **Section** with a
   Caslon heading, `"Ver todos →"`, and a heavy rule; layouts `Lead with list`, `Three with image`,
   and `Titles only` are chosen in Ghost Admin. Posts shown in the **Opening** are excluded from all
@@ -108,17 +113,23 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
 - **Opening** (`partials/home/opening.hbs`, `home.css`): lead post title is the homepage `<h1>`.
   `Full screen` and `Classic` modes are documented in [docs/MODES.md](docs/MODES.md).
 - **Post** (`post.hbs`, `partials/post/header.hbs`, `post.css`, `post-parser.js`): centered header
-  (**Section**, Caslon title, italic excerpt, `"Por … · date · N min de leitura"` byline); `3:2`
+  (**Section**, Caslon title, italic excerpt, `"Por … · date · N min de leitura"` byline, and
+  optional server-rendered `#fonte-*` source credit); `3:2`
   feature image wider than the prose column with credit underneath; optional Caslon red drop cap;
   pull quote (`kg-blockquote-alt`) in Caslon between rules; `hr` styled as red `"∗ ∗ ∗"`; end mark
-  appended after the final word; bidirectional footnotes and
-  references; post footer with secondary tags, author box (`partials/post/author-avatar.hbs`),
-  `"Mais em {Section}"`, and newsletter signup. The **Reading Panel** (`reading-tools.hbs`,
-  `reading-tools.css`) adjusts font scale, margins, and line spacing only inside the article.
+  appended after the final word; popover-only interactive bidirectional
+  footnotes (no wide-screen sidenotes) and references; Option C post footer (hairline rule →
+  centered thin-bordered secondary tag chips with soft-surface hover → author box using
+  `partials/post/author-avatar.hbs` → hairline rule + centered ABNT NBR 6023
+  citation button); `"Leia também"` cross-section + closest-period related posts
+  (`partials/post/related*.hbs`, showing each card's `.card__label`); and newsletter signup. The
+  **Reading Panel** (`reading-tools.hbs`, `reading-tools.css`) adjusts font scale, width
+  (`"Largura"`, `width` key where higher = wider column, migrating legacy `margins` cookies), and
+  line spacing only inside the article.
 - **Footer** (`partials/site/footer.hbs`, `footer.css`): newsletter box (`"Receba o Cisma no seu
-  e-mail"`, or the Admin `signup_heading`), logo and tagline, **Sections**, institutional links, and
-  `"© {year} Cisma"`. Post pages hide the footer newsletter box because the post footer already has
-  one.
+  e-mail"`, or the Admin `signup_heading`), logo and tagline, **Sections**, institutional links
+  (including the plain-text RSS link), and `"© {year} Cisma"`. Post pages
+  hide the footer newsletter box because the post footer already has one.
 
 ## Motion
 
@@ -144,11 +155,12 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   Legacy URLs (`/secao/`, `/tag/`, `/author/`) 301-redirect via
   `redirects.yaml`. Templates never hardcode paths—they always use `{{url}}`.
 - **Secondary tags** (e.g., Palestina, imperialismo): public tags placed after the **Section**,
-  rendered without visual emphasis at the end of posts only.
+  rendered centered as thin-bordered chips with soft-surface hover above the author box in post footers.
 - **Translation:** public tag `"Traduções"` (`traducoes`) plus an internal `#original-<slug>` tag
-  carrying the original author's name in its description. The Ghost author is the translator, and
-  the byline becomes `"Por {original} · Tradução de {translator}"`. Editor guide:
-  [Marking a Translation](README.md#marking-a-translation).
+  carrying the original author's name in its description (and an optional internal `#fonte-*` tag
+  carrying the source credit in its description, rendered server-side with `0` CLS). The Ghost
+  author is the translator, and the byline becomes `"Por {original} · Tradução de {translator}"`.
+  Editor guide: [Marking a Translation](README.md#marking-a-translation).
 
 ## Intentional Deviations from Design Guidelines
 
@@ -164,8 +176,6 @@ it is deliberate:
 
 ## Known Limits
 
-- **Drawer does not lock background scroll:** when the **Drawer** is open, the page behind it can
-  still scroll (for example, by dragging on the backdrop on mobile).
 - **Legacy theme cookie:** returning readers with a `cisma_leitura` cookie from earlier versions
   keep their stored `"theme"` value (usually `"light"`) until they toggle it in the **Drawer**, even
   if the Admin changes `initial_theme`.
@@ -174,5 +184,24 @@ it is deliberate:
 - **Search and Portal rely on jsDelivr:** Ghost core loads `sodo-search` and Portal from the
   jsDelivr CDN. They can be self-hosted via `sodoSearch.url`/`sodoSearch.styles` and `portal.url`
   in `config.production.json`.
-- **Translation source credit moves via JS:** without JS, the final paragraph stays at the end of
-  the post; with JS, `post-parser.js` hoists it into the article header after initial paint.
+- **Legacy translation source credit moves via JS:** posts with an internal `#fonte-*` tag render
+  the source credit server-side with `0` CLS. Legacy posts without `#fonte-*` still rely on
+  `post-parser.js` to hoist the final paragraph into the article header after initial paint.
+- **Ghost `img_url` keeps native formats instead of forcing `format="webp"`:** tested empirically
+  on Ghost 6.84.0 with `sharp` active, `/content/images/size/w*/format/webp/...` returned `200 OK`
+  (`Content-Type: image/webp`) and reduced all 9 tested raster fixtures by 0%–93.2% (JPEGs −5.0% to
+  −24.3%, PNG screenshot −93.2% from 594 KB to 40 KB, existing WebP 0.0%). `images.unsplash.com`
+  URLs receive `fm=webp&w=...` and other external URLs pass through unchanged. However, Ghost 6.84.0
+  has two core caveats when `format="webp"` is requested on templates:
+  1. `handle-image-sizes.js` skips its `shouldResizeFileExtension` guard whenever `format` is set,
+     so vector `.svg` feature images get rasterized to WebP at each width.
+  2. `@tryghost/image-transform` (`unsafeResizeFromBuffer`) bypasses the
+     `resizedBuffer.length < originalBuffer.length` guard when `options.format` is set, so it can
+     serve a larger WebP than an already-optimized source; when `sharp` is unavailable or fails it
+     falls back via HTTP `302` to the unresized original, and cold requests run `sharp` at
+     `concurrency(1)` while doubling cached image files on disk alongside native `/size/w*/` copies.
+  For `1.1.6`, templates keep native formats and instead optimize LCP with `<link rel="preload"
+  as="image" imagesrcset="..." imagesizes="..." fetchpriority="high">` (via `{{{block "preload"}}}`),
+  `loading="eager"` + `fetchpriority="high"` on the hero/lead and top-of-feed first card, and
+  `loading="lazy" decoding="async"` on off-screen images. Revisit WebP delivery once Ghost guards
+  SVGs/size regressions or at the reverse-proxy/CDN layer with content negotiation.

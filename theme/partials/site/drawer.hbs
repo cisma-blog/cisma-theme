@@ -10,6 +10,7 @@
         </nav>
         <nav class="drawer__nav drawer__nav--small" aria-label="{{t "Institutional"}}">
             {{> "site/nav-links" items=@site.secondary_navigation}}
+            <a class="drawer__rss" href="{{@site.url}}/rss/">{{t "RSS"}}</a>
         </nav>
         <div class="drawer__theme">
             {{> "site/theme-choice"}}

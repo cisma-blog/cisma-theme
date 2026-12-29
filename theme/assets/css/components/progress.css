@@ -1,4 +1,4 @@
-/* Barra de progresso de leitura: o JS define a escala (0 a 1), só transform anima */
+/* Reading progress bar: JS sets scaleX (0 to 1); animates transform only */
 .reading-progress {
   position: fixed;
   top: 0;

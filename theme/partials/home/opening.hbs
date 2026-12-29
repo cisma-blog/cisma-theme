@@ -3,15 +3,19 @@
       Owns slice offsets, empty-state fallback, title-length modifiers, and the 5-ID band exclusion list. --}}
 {{#*inline "lead_card"}}
     {{#match @custom.opening_layout "=" "Classic"}}
+        {{#if feature_image}}{{#contentFor "preload"}}<link rel="preload" as="image" imagesrcset="{{img_url feature_image size="s"}} 300w, {{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 1000w, {{img_url feature_image size="xl"}} 2000w" imagesizes="(max-width: 768px) 100vw, 45rem" fetchpriority="high" />{{/contentFor}}{{/if}}
         {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 45rem"}}
-    {{else match title.length "<=" 60}}
-        {{> "feed/card" variant="lead" modifier="title-60" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
-    {{else match title.length "<=" 90}}
-        {{> "feed/card" variant="lead" modifier="title-90" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
-    {{else match title.length "<=" 120}}
-        {{> "feed/card" variant="lead" modifier="title-120" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
     {{else}}
-        {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{#if feature_image}}{{#contentFor "preload"}}<link rel="preload" as="image" imagesrcset="{{img_url feature_image size="s"}} 300w, {{img_url feature_image size="m"}} 600w, {{img_url feature_image size="l"}} 1000w, {{img_url feature_image size="xl"}} 2000w" imagesizes="(max-width: 768px) 100vw, 58vw" fetchpriority="high" />{{/contentFor}}{{/if}}
+        {{#match title.length "<=" 60}}
+            {{> "feed/card" variant="lead" modifier="title-60" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{else match title.length "<=" 90}}
+            {{> "feed/card" variant="lead" modifier="title-90" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{else match title.length "<=" 120}}
+            {{> "feed/card" variant="lead" modifier="title-120" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{else}}
+            {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+        {{/match}}
     {{/match}}
 {{/inline}}
 

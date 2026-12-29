@@ -11,12 +11,13 @@
             {{#if @site.description}}<p class="site-footer__tagline">{{@site.description}}</p>{{/if}}
         </div>
         <nav class="site-footer__nav" aria-label="{{t "Sections (footer)"}}">
-            <p class="site-footer__heading">{{t "Sections"}}</p>
+            <h2 class="site-footer__heading">{{t "Sections"}}</h2>
             {{> "site/nav-links" items=@site.navigation}}
         </nav>
         <nav class="site-footer__nav" aria-label="{{t "Institutional (footer)"}}">
-            <p class="site-footer__heading">{{t "About Cisma"}}</p>
+            <h2 class="site-footer__heading">{{t "About Cisma"}}</h2>
             {{> "site/nav-links" items=@site.secondary_navigation}}
+            <a class="site-footer__rss" href="{{@site.url}}/rss/">{{t "RSS"}}</a>
         </nav>
     </div>
 

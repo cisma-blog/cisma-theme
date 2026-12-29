@@ -3,7 +3,7 @@
 Editorial [Ghost](https://ghost.org) 6 theme for [cisma.blog](https://cisma.blog): long-form
 reading, disciplined typography, and reload-free navigation.
 
-**Version:** 1.0.4 · **Ghost:** 6.x · **License:** MIT
+**Ghost:** 6.x · **License:** MIT
 
 ## Contents
 - [Features](#features)
@@ -25,13 +25,18 @@ reading, disciplined typography, and reload-free navigation.
   Franklin for UI labels. The full design system is documented in [DESIGN.md](DESIGN.md).
 - **Single Header** that transitions from the **Masthead** (large logo, tagline, and date) to the
   **Compact Bar** as the page scrolls, without layout shift; menu button (`☰`) opens a
-  **Drawer** with **Sections**, About (`/sobre/`), and Light | Dark theme toggle.
+  **Drawer** with **Sections**, About (`/sobre/`), plain-text RSS link (`/rss/`), and Light | Dark theme
+  toggle (RSS link also appears in the institutional **Footer**).
 - **Editorial post layout.** Drop cap, pull quote, `"∗ ∗ ∗"` divider, end mark, image caption
-  credit, bidirectional `[1]`/`[^1]` footnotes, tags, author box, and "Mais em {Section}".
-  **Translations** display `"Por {original} · Tradução de {translator}"` and hoist the source
-  credit into the article header.
-- **Reading Panel ("Aa").** Available on posts and pages: adjusts article font scale, margins, and
-  line spacing across the entire article before first paint.
+  credit, popover-only interactive bidirectional `[1]`/`[^1]` footnotes, Option C post footer
+  (centered secondary tags, author box, centered ABNT citation button), and `"Leia também"`
+  cross-section + closest-period related posts (with visible section labels).
+  **Translations** display `"Por {original} · Tradução de {translator}"` and support an optional
+  server-rendered `#fonte-*` source credit (with automatic header hoisting fallback for legacy
+  posts).
+- **Reading Panel ("Aa").** Available on posts and pages: adjusts article font scale, width
+  (`"Largura"`, migrating legacy `margins` cookies), and line spacing across the entire article
+  before first paint.
 - **Light and Dark themes**, defaulting to Light (configurable in Admin); the reader's choice
   always wins.
 - **Reload-free navigation** ([Swup](https://swup.js.org)), with `<head>` and `<body>` classes kept
@@ -51,7 +56,7 @@ reading, disciplined typography, and reload-free navigation.
 Requirements: [Node.js](https://nodejs.org) (the version in [`.nvmrc`](.nvmrc), via nvm) and `zip`.
 
 ```bash
-git clone git@github.com:mateusforli/cisma.git && cd cisma
+git clone git@github.com:cisma-blog/cisma-theme.git && cd cisma-theme
 npm install
 npm run zip          # builds dist/cisma.zip
 ```
@@ -73,7 +78,8 @@ npm run dev          # watch build + local Ghost at http://localhost:2368 (admin
 | `npm run build` | `theme/assets/{css,js}` → `theme/assets/built/` (single bundle stamped with commit SHA) |
 | `npm run zip` | Build + `dist/cisma.zip` (templates and `assets/built` only) |
 | `npm run local:start` · `stop` · `restart` · `log` | Manage local Ghost. Run `restart` after editing `.hbs` files |
-| `npm test` | Unit tests + AA contrast + build + gscan + E2E: **run before every commit** |
+| `npm run local:fixtures` | Start local Ghost and seed E2E fixture content |
+| `npm test` | Unit tests + AA contrast + build + `gscan` + component tests + E2E: **run before every commit** |
 
 The build fails on **any** esbuild CSS warning (such as a stray brace or broken `@import`) and
 preserves the previous `theme/assets/built/` output. CSS warnings usually mean rules a browser
@@ -85,9 +91,11 @@ Coding standards (CSS, JS, Handlebars, comments, accessibility) and shared domai
 ## Testing
 | Command | Coverage |
 |---|---|
-| `npm run test:unit` | `node --test` on build/contrast scripts: verifies CSS warning failure and atomic `built/` swap |
-| `npm run test:contrast` | AA contrast (4.5:1) for color tokens in both themes; `-- --accent=#864343` tests the Admin accent |
-| `npm run test:theme` | [gscan](https://github.com/TryGhost/gscan), the official Ghost theme validator (`--v6`) |
+| `npm run test:unit` | `node --test` on `scripts/*.test.mjs` and `tests/unit/*.test.mjs`: build, contrast, overlay state machine, Swup/link sync, preferences, and theme manifest/locale/CSS contracts |
+| `npm run test:contrast` | AA contrast (4.5:1 text) and UI control border contrast (3:1) in both themes; `-- --accent=#864343` tests the Admin accent |
+| `npm run test:component` | Playwright synthetic browser component suite (runs in CI without local Ghost) |
+| `npm run test:theme` | [gscan](https://github.com/TryGhost/gscan), the official Ghost theme validator (`--v6`) on `theme/` |
+| `npm run test:zip` | [gscan](https://github.com/TryGhost/gscan) (`--zip --v6`) on the packaged `dist/cisma.zip` |
 | `npm run test:e2e` | Playwright suite (desktop and Pixel 7 mobile) against local Ghost |
 
 The E2E suite covers:
@@ -102,15 +110,21 @@ Failure report: `tests/.output/report` (`npx playwright show-report tests/.outpu
 
 ## Deployment and releases
 ```
-branch → PR ──► CI: build + gscan + zip
-            merge to main ──► Deploy: publish to cisma.blog ──► Release (if version changed)
+branch → PR ──► CI: unit + contrast + build + zip + gscan (theme & zip) + component
+            merge to main ──► Deploy: verify SHA-256 & publish to cisma.blog ──► Release (if version changed)
 ```
 
-- **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR and blocks themes that fail `gscan`.
-- **Deploy** ([`deploy.yml`](.github/workflows/deploy.yml)): publishes via the Ghost Admin API on every push to `main`.
-- **Release**: when `version` in [`theme/package.json`](theme/package.json) does not yet have a tag,
-  deploy creates `vX.Y.Z` with `cisma.zip` attached. Bump the version and document changes in
-  [ROADMAP](docs/ROADMAP.md).
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR (unit tests, contrast, build +
+  zip, `gscan --v6` on `theme/` and `dist/cisma.zip`, and Playwright component tests) and blocks
+  themes that fail validation.
+- **Deploy** ([`deploy.yml`](.github/workflows/deploy.yml)): verifies package SHA-256 and publishes
+  via the Ghost Admin API on every push to `main`.
+- **Release**: only `minor` (`1.x.0`) and `major` (`x.0.0`) versions are published as releases;
+  patches, hardening, and hygiene accumulate on the active release branch. When `version` in
+  [`theme/package.json`](theme/package.json) does not yet have a tag on `main`, deploy verifies
+  manifest/zip version parity and creates `vX.Y.Z` with `cisma.zip` and `cisma.zip.sha256`
+  attached. Document releases in [ROADMAP](docs/ROADMAP.md).
+- **Server-side handoff:** standing infrastructure and Ghost Admin items outside the zip are
 - **Renamed settings:** when `config.custom` keys change, Ghost discards values saved under the old
   keys. After deploying, review *Design & branding → Customize* to re-apply any non-default
   settings.
@@ -160,9 +174,11 @@ always its **first tag**; additional tags follow it and appear only at the end o
    *Tags → Internal tags* and fill in its description—the theme displays the description, not the
    tag name. Works for organizations (`#original-npa`, description `"NPA"`) and multiple authors
    (one tag per author).
-4. **Source credit:** end the post with a divider (`---` in the editor) and a short paragraph (under
-   280 characters), e.g. `"Publicado em *Jacobin* no dia …"`. It moves to the article header below
-   the byline, and the divider is removed.
+4. **Source credit:** add an internal tag `#fonte-<slug>` (e.g., `#fonte-jacobin`) whose
+   **description** holds the credit line (e.g., `"Publicado em Jacobin no dia …"`). It renders
+   server-side in `<p class="article-source">` with zero CLS. Legacy posts without `#fonte-*` can
+   still end with a divider (`---` in the editor) and a short paragraph (under 280 characters);
+   `post-parser.js` hoists it into the article header and removes the divider.
 
 The result renders as `"Por Gilbert Achcar · Tradução de {translator}"` on the post and on cards.
 
@@ -170,12 +186,13 @@ The result renders as `"Por Gilbert Achcar · Tradução de {translator}"` on th
 ```text
 cisma/
 ├── theme/                         # The Ghost theme (only contents packaged in the zip)
-│   ├── home.hbs, index.hbs, archive.hbs, default.hbs, post.hbs, page.hbs, tag.hbs, author.hbs
+│   ├── home.hbs, index.hbs, archive.hbs, default.hbs, post.hbs, page.hbs, tag.hbs, author.hbs, error.hbs, error-404.hbs
+│   ├── locales/                   # Ghost 6 i18n strings (pt-BR.json, pt.json, en.json)
 │   ├── partials/
 │   │   ├── font-preload.hbs       # Build-generated preload links
 │   │   ├── site/                  # header, drawer, footer, logo, nav-links, newsletter-box, reading-tools, theme-choice
 │   │   ├── home/                  # opening, band
-│   │   ├── post/                  # header, byline, author-avatar
+│   │   ├── post/                  # header, byline, author-avatar, related, related-query, related-collect, related-render
 │   │   ├── feed/                  # archive, card, pagination, post-feed
 │   │   ├── section/               # if-section, label
 │   │   └── icons/                 # account, close, menu, moon, search, sun
@@ -184,7 +201,10 @@ cisma/
 │   ├── assets/built/              # Build output (gitignored)
 │   └── package.json               # Theme manifest (19 config.custom keys, image_sizes)
 ├── scripts/build.mjs              # Build (esbuild), watch, and zip
-├── docs/                          # ROADMAP, MODES (+ screenshots), brand/, routes.yaml, redirects.yaml
+├── tests/
+│   ├── unit/                      # Pure module and static contract tests (node:test)
+│   ├── component/                 # Synthetic Playwright component tests (run in CI)
+│   └── e2e/                       # Playwright E2E tests against local Ghost
 ├── GLOSSARY.md                    # Canonical English domain terms
 ├── DESIGN.md                      # Design system: direction, tokens, components, motion
 ├── .github/                       # CI, deploy, Dependabot
@@ -204,6 +224,7 @@ it sits beside sibling repositories:
 | [DESIGN.md](DESIGN.md) | Direction, tokens, components, motion, sections, known limits |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Version history and next steps |
 | [docs/MODES.md](docs/MODES.md) | Homepage modes (**Opening** and **Bands**) with screenshots, plus all 19 Admin settings |
+| [docs/adr/0001-explicit-partial-seams.md](docs/adr/0001-explicit-partial-seams.md) | Architecture Decision Record for explicit navigation/pagination partial seams |
 | [Ghost Admin brand assets/README.md](Ghost Admin brand assets/README.md) | Logo kit, brand colors, favicons, and app icons |
 
 ## License

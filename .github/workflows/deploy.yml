@@ -69,6 +69,7 @@ jobs:
           zip_ver="$(unzip -p dist/cisma.zip package.json | node -e "const fs=require('fs'); console.log(JSON.parse(fs.readFileSync(0,'utf8')).version);")"
           test "$repo_ver" = "$zip_ver"
 
+      # actions/attest-build-provenance requires a public repo or GitHub Team/Enterprise plan.
       - name: Create release for new version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,7 +80,7 @@ jobs:
           if [ "$status" = "200" ]; then
             echo "Release $tag already exists."
           elif [ "$status" = "404" ]; then
-            sha256sum dist/cisma.zip > dist/cisma.zip.sha256
+            (cd dist && sha256sum cisma.zip > cisma.zip.sha256)
             gh release create "$tag" dist/cisma.zip dist/cisma.zip.sha256 --title "Cisma $tag" --target "$GITHUB_SHA" --generate-notes
           else
             echo "Unexpected error checking release $tag (HTTP ${status:-unknown})." >&2

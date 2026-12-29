@@ -5,17 +5,20 @@
 
     <form data-members-form="subscribe" method="post" class="newsletter-form">
         <div class="newsletter-form-group">
-            <input data-members-email type="email" name="email" aria-label="{{t "Your email"}}" spellcheck="false" placeholder="{{t "your@email.com"}}" required autocomplete="email" />
+            <label class="newsletter-form__field">
+                <span class="newsletter-form__label">{{t "Your email"}}</span>
+                <input data-members-email type="email" name="email" spellcheck="false" placeholder="{{t "your@email.com"}}" required autocomplete="email" />
+            </label>
             <button type="submit">
                 <span class="button-text">{{t "Subscribe"}}</span>
                 <span class="button-loader" aria-hidden="true">…</span>
             </button>
         </div>
 
-        <div class="message-success" role="status" aria-live="polite">
+        <div class="message-success message-live" role="status">
             <strong>{{t "Almost there!"}}</strong> {{t "Check your inbox to confirm your subscription."}}
         </div>
-        <div class="message-error" role="alert" aria-live="assertive">
+        <div class="message-error message-live" role="alert">
             <span data-members-error>{{t "Something went wrong. Please try again with a valid email."}}</span>
         </div>
     </form>

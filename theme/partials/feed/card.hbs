@@ -14,7 +14,7 @@
                 src="{{img_url feature_image size="m"}}"
                 width="600" height="400"
                 alt=""
-                {{#if eager}}fetchpriority="high"{{else}}loading="lazy"{{/if}}
+                {{#if eager}}loading="eager" fetchpriority="high"{{else}}loading="lazy" decoding="async"{{/if}}
             />
         </a>
     </div>

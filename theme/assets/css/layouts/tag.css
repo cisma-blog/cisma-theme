@@ -1,7 +1,5 @@
-/* Editoria (tag.hbs): descrição e contagem; na primeira página, o destaque largo (texto e imagem lado a lado)
-   e a lista. Moldura e título do cabeçalho: base/typography.css; a grade: base/grids.css. */
-
-.tag-header__page { color: var(--color-text-secondary); }
+/* Section page (tag.hbs): description and count; page 1 leads with a wide side-by-side card above
+   the feed. Header rule and heading size: base/typography.css; feed grids: base/grids.css. */
 
 .tag-header__description {
   max-width: var(--content-width);
@@ -20,9 +18,8 @@
   color: var(--color-text-secondary);
 }
 
-/* --- Destaque largo: fora da lista, na largura da coluna, como a abertura da home em Tela cheia ---
-   Texto à esquerda (5/12), a partir do alto; imagem 3:2 à direita (7/12), inteira, sem recorte pela altura.
-   Um fio fino o separa da lista. */
+/* --- Wide lead: outside the grid, full column width, matching the Full screen Opening ---
+   Text left (5/12) from top; uncropped 3:2 image right (7/12). Hairline separates it from feed. */
 .tag-lead {
   margin-bottom: var(--space-8);
   padding-bottom: var(--space-8);
@@ -44,12 +41,6 @@
 
 .tag-lead .card--lead .card__body { grid-row: 1; }
 
-.tag-lead .card--lead .card__label {
-  display: block;
-  width: fit-content;
-  line-height: var(--line-height-snug);
-}
-
 .tag-lead .card--lead .card__title {
   font-size: var(--text-4xl);
   line-height: var(--line-height-display);
@@ -68,3 +59,6 @@
   .tag-lead .card--lead .card__media { grid-column: 1; }
   .tag-lead .card--lead .card__body { grid-row: 2; }
 }
+
+/* Cards on fixed Section archive pages already sit beneath that Section's heading */
+.tag-page--section .card__label { display: none; }

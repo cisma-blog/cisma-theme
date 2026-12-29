@@ -1,12 +1,11 @@
-/* Faixa de editoria da home (partials/home-band.hbs): filete grosso sob o nome e três composições,
-   lead-list (destaque + lista), three (três com imagem e resumo) e titles (seis títulos com resumo, em três colunas).
-   A tela sob a barra compacta é só teto: cada faixa cabe inteira nela (os tamanhos abaixo encolhem pela
-   altura), sem reservá-la; as faixas seguem uma depois da outra, com --band-pad acima e abaixo do filete,
-   o mesmo respiro antes de "Todos os textos". */
+/* Homepage section band (partials/home/band.hbs): heavy rule under the heading and three layouts:
+   lead-list (lead + list), three (three with image and deck), and titles (six titles with deck in
+   three columns). Viewport height under the compact bar is a ceiling, not a minimum: each band fits
+   inside one screen while following sequentially with --band-pad above and below the rule. */
 .band {
-  --room: calc(100svh - var(--header-height)); /* a barra compacta é o que está no topo quando a faixa chega */
+  --room: calc(100svh - var(--header-height)); /* compact bar is pinned when bands scroll into view */
   --band-pad: var(--space-12);
-  --band-head: 4.5rem; /* nome da faixa (até 3rem × 1,2), filete e margem */
+  --band-head: 4.5rem; /* band heading (up to 3rem × 1.2), rule, and margin */
   container-type: inline-size;
   padding: var(--band-pad) 0;
   border-top: var(--rule);
@@ -35,7 +34,7 @@
 .band__title a { color: var(--color-text-main); }
 .band__title a:hover { color: var(--color-accent); }
 
-/* O rótulo compartilhado é bloco; aqui é link com área de toque */
+/* Shared label style is block; here it is a link with full touch target */
 .band__more {
   display: inline-flex;
   align-items: center;
@@ -45,10 +44,10 @@
 
 .band__more:hover { color: var(--color-accent-strong); text-decoration: underline; }
 
-/* --- lead-list: destaque à esquerda, lista com miniaturas à direita ---
-   Mesma conta da abertura (layouts/home.css): imagem 3:2 = 2/3·L, título com 4 linhas de no máximo
-   --fs-home-band-lead-max (entrelinha 1,2) e --lead-c; L = (tela − respiros − nome da faixa − c − título) · 3/2,
-   até 60% da faixa. A lista fica com o resto da largura e passa a duas colunas quando o destaque estreita. */
+/* --- lead-list: lead on the left, thumbnail list on the right ---
+   Same height-budget formula as the Opening (layouts/home.css): 3:2 image = 2/3·W, 4-line headline
+   at --fs-home-band-lead-max (line-height 1.2), and --lead-c; W = (room − pads − head − c − title) × 1.5,
+   capped at 60% of the band. The list takes remaining space and splits into two columns when wide. */
 .band--lead-list { --lead-c: 4.5rem; }
 
 .band--lead-list:has(.card__dek) { --lead-c: 9rem; }
@@ -68,20 +67,7 @@
 
 .band--lead-list .card--lead { container-type: inline-size; }
 .band--lead-list .card--lead .card__media { margin-bottom: var(--space-3); }
-.band--lead-list .card--lead .card__label {
-  display: block;
-  width: fit-content;
-  line-height: var(--line-height-snug);
-}
 .band--lead-list .card--lead .card__title { font-size: var(--fs-home-band-lead); }
-.band--lead-list .card--lead .card__dek {
-  display: -webkit-box;
-  overflow: hidden;
-  font-size: var(--fs-home-dek);
-  margin-bottom: var(--space-2);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
 
 .band__list {
   display: grid;
@@ -97,15 +83,15 @@
   border-bottom: var(--rule);
 }
 
-.band__list .card__media { flex-basis: clamp(3.5rem, 25%, 7rem); } /* menor quando a lista vira duas colunas */
+.band__list .card__media { flex-basis: clamp(3.5rem, 25%, 7rem); } /* narrower when the list splits into two columns */
 .band__list .card__title { font-size: var(--fs-home-list); }
 
-/* --- three e titles: com resumo ---
-   O resumo (custom_excerpt ou início do texto) fica sob o título, em até 3 linhas. Grade de no máximo
-   três colunas: cada coluna mede ao menos um terço da faixa, e cai para menos quando ele não cabe. */
+/* --- three and titles: cards with deck ---
+   Deck sits below the title (up to 3 lines in three, 2 in titles). Up to 3 columns: each column is
+   at least one third of the band width, dropping to fewer columns when narrow. */
 .band--three .band__grid,
 .band--titles .band__grid {
-  container-type: inline-size; /* as letras em cqi seguem a largura da grade */
+  container-type: inline-size; /* cqi sizing tracks the grid width */
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(var(--col-min), (100% - 2 * var(--gap-home)) / 3)), 1fr));
 }
@@ -120,13 +106,12 @@
   -webkit-line-clamp: 3;
 }
 
-.band--titles .card__dek { -webkit-line-clamp: 2; } /* seis textos: duas linhas, para caberem duas fileiras */
+.band--titles .card__dek { -webkit-line-clamp: 2; } /* six posts: two lines so two rows fit on screen */
 
-/* --- three: três textos com imagem ---
-   A grade fica na largura da coluna; em telas baixas, a imagem (sempre 3:2, sem recorte) fica mais estreita
-   que o card, com a altura que sobra depois do texto: título com 4 linhas de --fs-home-card (entrelinha 1,2),
-   resumo com 3 linhas de --fs-home-band-dek (entrelinha 1,5), rótulo, autoria e margens (6rem) e 1,5rem do
-   nome da faixa acima do que --band-head reserva. Em telas altas, a imagem tem a largura do card. */
+/* --- three: three posts with image ---
+   On short viewports, the 3:2 image shrinks horizontally to fit the height left after text:
+   4 title lines at --fs-home-card (1.2), 3 deck lines at --fs-home-band-dek (1.5), metadata/margins
+   (6rem), plus 1.5rem heading buffer above --band-head. On tall viewports, image fills the card. */
 .band--three .band__grid { gap: var(--gap-home); }
 
 .band--three .card__media {
@@ -140,11 +125,10 @@
 
 .band--three .card__title { font-size: var(--fs-home-card); }
 
-/* --- titles: seis textos sem imagem, em três colunas e duas fileiras, separados por filetes ---
-   A grade fica na largura da coluna; em telas baixas, o título diminui até as duas fileiras caberem.
-   Por fileira: título com 4 linhas (a folga da quebra em colunas estreitas, entrelinha 1,2) e resumo com
-   2 linhas de --fs-home-band-dek (entrelinha 1,5); respiros, rótulo e autoria somam 7rem por fileira,
-   mais 2rem do nome da faixa acima do que --band-head reserva. Duas fileiras × 4 linhas × 1,2 = 9,6. */
+/* --- titles: six imageless posts in three columns and two rows separated by rules ---
+   On short viewports, titles shrink so both rows fit inside the screen ceiling: 4 title lines per
+   row (1.2) + 2 deck lines at --fs-home-band-dek (1.5) + 7rem metadata/padding per row + 2rem buffer.
+   Two rows × 4 lines × 1.2 = 9.6. */
 .band--titles .band__grid { gap: 0 var(--gap-home); }
 
 .band--titles .card {
@@ -171,8 +155,6 @@
 
   .band--lead-list .band__grid { grid-template-columns: 1fr; }
 
-  .band--lead-list .card--lead .card__dek { display: block; -webkit-line-clamp: none; }
-
   .band__list {
     padding-left: 0;
     border-left: 0;
@@ -180,7 +162,10 @@
 
   .band__list .card:first-child { border-top: var(--rule); }
 
-  /* Fluxo natural: sem altura de tela, a imagem e o título voltam ao tamanho da coluna */
+  /* Natural vertical flow: drop viewport-height sizing so media and titles fill the column */
   .band--three .card__media { width: 100%; }
   .band--titles .card__title { font-size: var(--fs-home-titles); }
 }
+
+/* Cards inside a homepage Band already sit beneath that section's heading */
+.band .card__label { display: none; }

@@ -7,7 +7,7 @@
         {{> "post/author-avatar" initials_class="author-hero__initials" size="160" sizes="10rem" eager=true}}
     </div>
     <div class="author-hero__body">
-        <p class="author-label">{{t "Author"}}</p>
+        <p class="author-label">{{t "Author"}}{{#if ../pagination.pages}} · {{t "Page {page} of {pages}" page=../pagination.page pages=../pagination.pages}}{{/if}}</p>
         <h1 class="author-hero__name">{{name}}</h1>
         {{#if bio}}
             <p class="author-hero__bio">{{bio}}</p>
@@ -24,7 +24,7 @@
 {{/author}}
 
 <section class="author-feed" aria-labelledby="author-feed-title">
-    <h2 class="author-feed__title" id="author-feed-title">{{t "Articles"}}{{#is "paged"}} {{t "· page {page}" page=pagination.page}}{{/is}}</h2>
+    <h2 class="author-feed__title" id="author-feed-title">{{t "Articles"}}</h2>
     {{#if posts}}
         {{> "feed/post-feed" layout=@custom.feed_layout}}
     {{else}}

@@ -10,6 +10,7 @@ const themeDir = path.join(root, 'theme');
 
 test('theme/package.json satisfies Ghost 6 custom setting and image size contracts', () => {
     const pkg = JSON.parse(readFileSync(path.join(themeDir, 'package.json'), 'utf8'));
+    assert.equal(pkg.type, 'module');
     assert.equal(pkg.engines.ghost, '>=6.0.0');
     assert.deepEqual(pkg.config.image_sizes.icon, { width: 180, height: 180 });
     const keys = Object.keys(pkg.config.custom);
@@ -21,14 +22,18 @@ test('theme/package.json satisfies Ghost 6 custom setting and image size contrac
     }
 });
 
-test('default.hbs preserves critical head ordering (prefs.js → main.js → ghost_head → screen.css)', () => {
+test('default.hbs preserves critical head ordering (prefs.js → font-preload → preload block → main.js → ghost_head → screen.css)', () => {
     const hbs = readFileSync(path.join(themeDir, 'default.hbs'), 'utf8');
     const iPrefs = hbs.indexOf('built/prefs.js');
+    const iFontPreload = hbs.indexOf('{{> "font-preload"}}');
+    const iPreload = hbs.indexOf('{{{block "preload"}}}');
     const iMain = hbs.indexOf('built/main.js');
     const iGhostHead = hbs.indexOf('{{ghost_head}}');
     const iCss = hbs.indexOf('built/screen.css');
-    assert.ok(iPrefs > 0 && iPrefs < iMain && iMain < iGhostHead && iGhostHead < iCss,
-        `unexpected head order: prefs=${iPrefs} main=${iMain} ghost_head=${iGhostHead} css=${iCss}`);
+    assert.ok(
+        iPrefs > 0 && iPrefs < iFontPreload && iFontPreload < iPreload && iPreload < iMain && iMain < iGhostHead && iGhostHead < iCss,
+        `unexpected head order: prefs=${iPrefs} fontPreload=${iFontPreload} preload=${iPreload} main=${iMain} ghost_head=${iGhostHead} css=${iCss}`,
+    );
 });
 
 test('CSS outside base/variables.css has zero raw hex/rgb colors, zero --raw-* refs, and zero !important', () => {
@@ -74,4 +79,15 @@ test('all {{t "..."}} keys across theme templates exist in pt-BR, pt, and en loc
     const unused = keysPtBR.filter((k) => !used.has(k));
     assert.deepEqual(missing, [], `missing locale keys: ${missing.join(', ')}`);
     assert.deepEqual(unused, [], `unused locale keys: ${unused.join(', ')}`);
+});
+
+test('date format locale key exists in all 3 locales with English override', () => {
+    const localesDir = path.join(themeDir, 'locales');
+    const ptBR = JSON.parse(readFileSync(path.join(localesDir, 'pt-BR.json'), 'utf8'));
+    const pt = JSON.parse(readFileSync(path.join(localesDir, 'pt.json'), 'utf8'));
+    const en = JSON.parse(readFileSync(path.join(localesDir, 'en.json'), 'utf8'));
+    const key = 'D [de] MMMM [de] YYYY';
+    assert.equal(ptBR[key], 'D [de] MMMM [de] YYYY');
+    assert.equal(pt[key], 'D [de] MMMM [de] YYYY');
+    assert.equal(en[key], 'MMMM D, YYYY');
 });

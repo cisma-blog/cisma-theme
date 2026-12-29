@@ -1,0 +1,17 @@
+{{!< default}}
+{{#contentFor "header_mode"}}masthead{{/contentFor}}
+{{!-- Selectable Ghost page template for institutional pages that open with the Masthead. --}}
+
+{{#page}}
+    <article class="article {{post_class}}">
+        {{#if @page.show_title_and_feature_image}}
+            {{> "post/header"}}
+        {{else}}
+            <h1 class="visually-hidden">{{title}}</h1>
+        {{/if}}
+
+        <div class="article-content gh-content">
+            {{content}}
+        </div>
+    </article>
+{{/page}}
