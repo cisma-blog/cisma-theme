@@ -134,6 +134,23 @@ test('progress.js performs zero layout reads inside scroll rAF', async ({ page }
     expect(await page.evaluate(() => window.__rectReads)).toBe(0);
 });
 
+test('progress.js refreshes cached metrics when layout height changes outside .article-content', async ({ page }) => {
+    await loadSyntheticArticlePage(page, {
+        htmlAttrs: 'style="overflow-anchor:none"',
+        articleHeaderHtml: '<div id="above-spacer" style="height:0px"></div><h1 class="article-title">Artigo</h1>',
+        bodyHtml: '<div style="height:2400px"><p>Texto longo</p></div>',
+    });
+
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    await expect.poll(() => page.evaluate(() => document.getElementById('reading-progress').style.transform)).toMatch(/scaleX\(0\.[1-9]|scaleX\(1/);
+
+    // Grow an element outside .article-content without scroll anchoring so only ResizeObserver(body) updates metrics
+    await page.evaluate(() => {
+        document.getElementById('above-spacer').style.height = '2400px';
+    });
+    await expect.poll(() => page.evaluate(() => document.getElementById('reading-progress').style.transform)).toBe('scaleX(0)');
+});
+
 /* --- Overlays, reading panel, and drawer --- */
 test('320px mobile: Reading Panel fits inside viewport and Drawer locks scroll + marks siblings inert', async ({ page }) => {
     await loadSyntheticArticlePage(page, {
@@ -235,6 +252,7 @@ test('reading-tools stacks above reading-progress and below drawer, and short la
     expect(layers.tools).toBeLessThan(layers.drawer);
     expect(layers.hdPos).toBe('relative');
     expect(layers.wrapperPad).toBe('0px');
+    expect(layers.scrollPadTop).toBe('8px');
 
     await page.setViewportSize({ width: 1280, height: 800 });
     const desktopMetrics = await page.evaluate(() => {
@@ -269,6 +287,7 @@ test('reading-tools stacks above reading-progress and below drawer, and short la
             panelTransform: panel.transform,
             metaDisplay: meta.display,
             wrapperPad: getComputedStyle(document.querySelector('.site-wrapper')).paddingTop,
+            scrollPadTop: getComputedStyle(document.documentElement).scrollPaddingTop,
         };
     });
     expect(mastheadShort).toEqual({
@@ -279,6 +298,7 @@ test('reading-tools stacks above reading-progress and below drawer, and short la
         panelTransform: 'none',
         metaDisplay: 'none',
         wrapperPad: '0px',
+        scrollPadTop: '8px',
     });
 });
 
@@ -599,7 +619,7 @@ test('brand extension point: site/logo.hbs defaults to wordmark, uses @site.logo
     expect(svgColors.cut).toBe(svgColors.accent);
 });
 
-test('ergonomics: footnote gap, article-tags control border, cite status height, author meta underline, footer touch target, justification cutoff, and fullscreen lead min-height', async ({ page }) => {
+test('ergonomics: footnote gap, article-tags control border, cite status height, author meta underline, footer touch target, justification cutoff, and fullscreen lead definite height', async ({ page }) => {
     await loadSyntheticArticlePage(page, {
         viewport: { width: 850, height: 800 },
         withFooter: true,
@@ -645,25 +665,30 @@ test('ergonomics: footnote gap, article-tags control border, cite status height,
             <div class="author-hero"><div class="author-hero__meta"><a href="https://example.org">Site</a></div></div>
             <section class="home-top home-top--fullscreen">
                 <article class="card card--lead card--title-60">
-                    <div class="card__media"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" /></div>
+                    <div class="card__media"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='2400'%3E%3C/svg%3E" alt="" /></div>
                     <div class="card__body"><h1 class="card__title">Manchete</h1><p class="card__dek">Resumo</p></div>
                 </article>
             </section>`,
     });
     const layout = await page.evaluate(() => {
+        const rootFs = parseFloat(getComputedStyle(document.documentElement).fontSize);
         const lead = getComputedStyle(document.querySelector('.home-top--fullscreen .card--lead'));
         const leadRect = document.querySelector('.home-top--fullscreen .card--lead').getBoundingClientRect();
         const titleFs = parseFloat(getComputedStyle(document.querySelector('.home-top--fullscreen .card__title')).fontSize);
         const authorLink = getComputedStyle(document.querySelector('.author-hero__meta a'));
         return {
-            leadMinHeight: parseFloat(lead.minHeight),
+            rootFs,
+            leadMinHeight: lead.minHeight,
+            leadCssHeight: parseFloat(lead.height),
             leadHeight: leadRect.height,
             titleFs,
             authorLinkDec: authorLink.textDecorationLine,
         };
     });
-    expect(layout.leadMinHeight).toBeGreaterThan(0);
-    expect(layout.leadHeight).toBeGreaterThanOrEqual(layout.leadMinHeight);
+    expect(layout.leadMinHeight).toBe('0px');
+    expect(layout.leadHeight).toBeCloseTo(layout.leadCssHeight, 1);
+    expect(layout.leadHeight).toBeGreaterThanOrEqual(26 * layout.rootFs);
+    expect(layout.leadHeight).toBeLessThanOrEqual(56 * layout.rootFs);
     expect(layout.titleFs).toBeGreaterThan(22);
     expect(layout.authorLinkDec).toBe('underline');
 });

@@ -294,37 +294,76 @@ function addEndMark(container, doc = container?.ownerDocument) {
 }
 
 /* --- Table & code accessibility --- */
+let scrollResizeObserver = null;
+let scrollResizeCleanup = null;
+
+function syncScrollTabindex(el) {
+    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth) {
+        el.setAttribute('tabindex', '0');
+    } else {
+        el.removeAttribute('tabindex');
+    }
+}
+
 /** Wrap content tables in a responsive scroll region, numbering untitled regions and enabling tabindex only on overflow. */
 function wrapTables(content, messages, doc) {
     let index = 0;
+    const wrappers = [];
     content.querySelectorAll('table').forEach((table) => {
-        index++;
         let wrapper = table.closest('.table-scroll');
         if (!wrapper) {
             wrapper = doc.createElement('div');
             wrapper.className = 'table-scroll';
             wrapper.setAttribute('role', 'region');
             const caption = table.querySelector('caption')?.textContent?.trim();
-            wrapper.setAttribute('aria-label', caption || `${messages.tableRegion} ${index}`);
+            if (caption) {
+                wrapper.setAttribute('aria-label', caption);
+            } else {
+                index++;
+                wrapper.setAttribute('aria-label', `${messages.tableRegion} ${index}`);
+            }
             table.parentNode.insertBefore(wrapper, table);
             wrapper.appendChild(table);
         }
-        if (wrapper.clientWidth > 0 && wrapper.scrollWidth > wrapper.clientWidth) {
-            wrapper.setAttribute('tabindex', '0');
-        } else {
-            wrapper.removeAttribute('tabindex');
-        }
+        syncScrollTabindex(wrapper);
+        wrappers.push(wrapper);
     });
+    return wrappers;
 }
 
 /** Make horizontally overflowing code blocks reachable by keyboard without adding dead tab stops. */
 function enhanceCodeBlocks(content) {
+    const tracked = [];
     content.querySelectorAll('pre').forEach((pre) => {
-        if (pre.hasAttribute('tabindex')) return;
-        if (pre.clientWidth > 0 && pre.scrollWidth > pre.clientWidth) {
-            pre.setAttribute('tabindex', '0');
-        }
+        if (pre.hasAttribute('tabindex') && !pre.dataset.cismaScrollable) return;
+        pre.dataset.cismaScrollable = '1';
+        syncScrollTabindex(pre);
+        tracked.push(pre);
     });
+    return tracked;
+}
+
+/** Re-evaluate keyboard scrollability on resize/zoom, disconnecting any observer from the prior Swup page. */
+function observeScrollableElements(elements, doc) {
+    const win = doc?.defaultView;
+    if (!win) return;
+    scrollResizeObserver?.disconnect();
+    scrollResizeObserver = null;
+    scrollResizeCleanup?.();
+    scrollResizeCleanup = null;
+    if (!elements.length) return;
+    const RO = win.ResizeObserver;
+    if (typeof RO === 'function') {
+        const ro = new RO((entries) => {
+            for (const entry of entries) syncScrollTabindex(entry.target);
+        });
+        elements.forEach((el) => ro.observe(el));
+        scrollResizeObserver = ro;
+    } else {
+        const onResize = () => elements.forEach(syncScrollTabindex);
+        win.addEventListener('resize', onResize, { passive: true });
+        scrollResizeCleanup = () => win.removeEventListener('resize', onResize);
+    }
 }
 
 /* --- Pipeline --- */
@@ -352,7 +391,8 @@ export function initPostParser(root = document) {
     moveSourceCredit(content, doc);
     renderFootnotes(content, notes, messages, doc);
     groupReferences(content, doc);
-    wrapTables(content, messages, doc);
-    enhanceCodeBlocks(content);
+    const wrappers = wrapTables(content, messages, doc);
+    const pres = enhanceCodeBlocks(content);
+    observeScrollableElements([...new Set([...wrappers, ...pres])], doc);
     if (doc?.body?.classList.contains('post-template')) addEndMark(content, doc); // posts only; pages get no end mark
 }

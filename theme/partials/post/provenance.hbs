@@ -2,7 +2,8 @@
       Legacy plain descriptions (no "|") stay <p class="article-source">.
       Structured "|"-delimited descriptions render <aside class="article-provenance">:
         Publication | Original Title | https://... | Original Date | Permission note
-      Ghost 6 split.js filters empty segments without trimming, so check " | " before "|". --}}
+      Ghost 6 split.js filters empty segments without trimming, so check " | " before "|"
+      and omit optional trailing fields from the right only (never insert empty "| |" placeholders). --}}
 {{#*inline "provenance-card"}}{{#if parts.[0]}}<aside class="article-provenance" aria-label="{{t "Original publication"}}">
     <span class="article-provenance__label">{{t "Original publication"}}</span>
     <span class="article-provenance__source">{{parts.[0]}}</span>

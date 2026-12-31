@@ -527,3 +527,40 @@ test('moveSourceCredit hoists 279-character credit and rejects credits at or abo
     await expect(page.locator('.gh-content hr')).toHaveCount(1);
     await expect(page.locator('.gh-content')).toContainText(credit280);
 });
+
+test('tables and code blocks toggle tabindex="0" across viewport resize and zoom', async ({ page }) => {
+    await renderPost(page, {
+        viewport: { width: 1280, height: 800 },
+        bodyHtml: `
+            <table style="min-width:480px"><thead><tr><th>Coluna A</th><th>Coluna B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>
+            <pre style="white-space:pre"><code>${'x'.repeat(55)}</code></pre>
+        `,
+    });
+
+    const wrapper = page.locator('.gh-content .table-scroll').first();
+    const pre = page.locator('.article-content pre').first();
+    await expect(wrapper).not.toHaveAttribute('tabindex');
+    await expect(pre).not.toHaveAttribute('tabindex');
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(wrapper).toHaveAttribute('tabindex', '0');
+    await expect(pre).toHaveAttribute('tabindex', '0');
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(wrapper).not.toHaveAttribute('tabindex');
+    await expect(pre).not.toHaveAttribute('tabindex');
+});
+
+test('captioned table does not consume fallback counter for subsequent uncaptioned table', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <table><caption>Dados econômicos</caption><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>
+            <table><thead><tr><th>B</th></tr></thead><tbody><tr><td>2</td></tr></tbody></table>
+        `,
+    });
+
+    const wrappers = page.locator('.gh-content .table-scroll');
+    await expect(wrappers).toHaveCount(2);
+    await expect(wrappers.nth(0)).toHaveAttribute('aria-label', 'Dados econômicos');
+    await expect(wrappers.nth(1)).toHaveAttribute('aria-label', 'Tabela 1');
+});

@@ -61,7 +61,7 @@
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--gap-home);
-  min-height: clamp(26rem, calc(100svh - var(--mast-h) - var(--sections-h) - var(--space-8)), 56rem); /* viewport below Masthead and .main-content top padding */
+  height: clamp(26rem, calc(100svh - var(--mast-h) - var(--sections-h) - var(--space-8)), 56rem); /* viewport below Masthead and .main-content top padding */
   padding-bottom: var(--space-8);
 }
 
@@ -74,6 +74,7 @@
 
 .home-top--fullscreen .card--lead:not(:has(.card__media)) {
   grid-template-columns: minmax(0, 1fr);
+  height: auto;
   min-height: 22rem;
 }
 
@@ -226,7 +227,7 @@
   .home-top--fullscreen .card--lead {
     display: flex;
     gap: 0;
-    min-height: 0;
+    height: auto;
     padding-bottom: 0;
   }
 

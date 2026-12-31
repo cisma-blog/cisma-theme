@@ -17,10 +17,13 @@ const EXTRA_FIELDS = 'input[data-members-label]:not(:disabled), input[type=hidde
     + 'input[type=checkbox][data-members-newsletter]:checked:not(:disabled), input[type=radio][data-members-newsletter]:checked:not(:disabled)';
 
 /* --- DOM-clobber-safe prototype accessors --- */
+const NODE_PROTO = Node.prototype;
 const ELEMENT_PROTO = Element.prototype;
 const HTML_ELEMENT_PROTO = HTMLElement.prototype;
 const FORM_PROTO = HTMLFormElement.prototype;
 
+const getIsConnected = Object.getOwnPropertyDescriptor(NODE_PROTO, 'isConnected').get;
+const getNodeType = Object.getOwnPropertyDescriptor(NODE_PROTO, 'nodeType').get;
 const getClassList = Object.getOwnPropertyDescriptor(ELEMENT_PROTO, 'classList').get;
 const getDataset = Object.getOwnPropertyDescriptor(HTML_ELEMENT_PROTO, 'dataset').get;
 const noValidateDesc = Object.getOwnPropertyDescriptor(FORM_PROTO, 'noValidate');
@@ -101,7 +104,7 @@ function syncFormState(form, state, { initial = false } = {}) {
     if (isLoading) {
         state.loadingTimer = setTimeout(() => {
             state.loadingTimer = 0;
-            if (!classListOf(form).contains('loading')) return;
+            if (!getIsConnected.call(form) || !classListOf(form).contains('loading')) return;
             classListOf(form).remove('loading');
             setOfflineError(form);
         }, LOADING_TIMEOUT_MS);
@@ -343,7 +346,7 @@ export function initMembersForms() {
         new MutationObserver((mutations) => {
             for (const mutation of mutations) {
                 for (const node of mutation.addedNodes) {
-                    if (node.nodeType !== 1) continue;
+                    if (getNodeType.call(node) !== 1) continue;
                     if (elMatches.call(node, 'form[data-members-form]')) observeFormState(node);
                     elQueryAll.call(node, 'form[data-members-form]').forEach(observeFormState);
                 }

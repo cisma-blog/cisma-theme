@@ -63,7 +63,7 @@ export function initProgress() {
     window.addEventListener('resize', onMeasure, { passive: true });
 }
 
-/** Called per page: observe the new article (or hide the bar) so lazy media/font changes recompute cached metrics. */
+/** Called per page: observe the article and document.body (or hide the bar) so lazy media/font/chrome changes recompute cached metrics. */
 export function refreshProgress() {
     if (!bar) return;
     resizeObserver?.disconnect();
@@ -75,6 +75,7 @@ export function refreshProgress() {
     if (article && typeof ResizeObserver === 'function') {
         resizeObserver = new ResizeObserver(onMeasure);
         resizeObserver.observe(article);
+        if (document.body) resizeObserver.observe(document.body);
     }
     schedule();
 }

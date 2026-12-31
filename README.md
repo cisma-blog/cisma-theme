@@ -200,8 +200,10 @@ always its **first tag**; additional tags follow it and appear only at the end o
    Publication | Original Title | https://example.com/article | Original Date | Permission note
    ```
 
-   Only the publication is required; subsequent fields are optional, and unsafe URLs fall back to
-   plain escaped text via `partials/guard/safe-url.hbs`. Structured `#fonte-*` tags render
+   Only the publication is required; optional trailing fields (`Original Title`, `URL`, `Date`,
+   `Permission note`) may only be omitted from the right—never insert empty `| |` placeholders,
+   because Ghost's `{{#split}}` strips empty segments and shifts subsequent fields. Unsafe URLs
+   fall back to plain escaped text via `partials/guard/safe-url.hbs`. Structured `#fonte-*` tags render
    server-side as `<aside class="article-provenance">` with zero CLS and populate `isBasedOn` in the
    post's JSON-LD `@graph` emitted into `{{{block "head_extra"}}}` (while Ghost's built-in schema
    is excluded on translations via `{{ghost_head exclude="schema"}}` to avoid duplicate graphs).
