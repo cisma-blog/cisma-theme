@@ -88,3 +88,14 @@ test('computePopoverPosition converts viewport coords using scroll offsets or of
     });
     assert.deepEqual(withParent, { left: 240, top: 480 });
 });
+
+test('computePopoverPosition clamps flipped popover below minTop (live header height)', () => {
+    const pos = computePopoverPosition({
+        ...baseMetrics,
+        viewportHeight: 260,
+        popoverHeight: 160,
+        minTop: 80,
+        triggerRect: { left: 490, top: 200, bottom: 220, width: 20 },
+    });
+    assert.equal(pos.top, 80);
+});

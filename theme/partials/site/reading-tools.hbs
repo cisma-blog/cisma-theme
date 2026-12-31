@@ -5,7 +5,7 @@
             <span class="reading-row__label" id="{{id}}">{{label}}</span>
             <div class="reading-pill">
                 <button class="reading-pill__btn" type="button" data-step="{{step}}" data-dir="-1" aria-label="{{dec}}">−</button>
-                <output class="reading-pill__value" data-step-value="{{step}}" aria-live="polite"></output>
+                <output class="reading-pill__value" data-step-value="{{step}}"></output>
                 <button class="reading-pill__btn" type="button" data-step="{{step}}" data-dir="1" aria-label="{{inc}}">+</button>
             </div>
         </div>
@@ -18,7 +18,7 @@
         {{> reading_row id="reading-width-label" label=(t "Width") step="width" dec=(t "Decrease width") inc=(t "Increase width")}}
         {{> reading_row id="reading-spacing-label" label=(t "Line spacing") step="spacing" dec=(t "Decrease line spacing") inc=(t "Increase line spacing")}}
         <div class="reading-tools__foot">
-            <button class="reading-tools__reset" type="button" data-prefs-reset>{{t "Reset defaults"}}</button>
+            <button class="reading-tools__reset" type="button" data-prefs-reset data-reset-msg="{{t "Defaults restored"}}">{{t "Reset defaults"}}</button>
             <div class="reading-tools__theme" role="group" aria-label="{{t "Theme"}}">
                 <button class="reading-tools__theme-btn" type="button" data-theme-set="light" aria-pressed="true">{{t "Light"}}</button>
                 <span class="reading-tools__theme-sep" aria-hidden="true">·</span>
@@ -26,4 +26,5 @@
             </div>
         </div>
     </div>
+    <div class="visually-hidden" id="reading-status" role="status" aria-atomic="true"></div>
 </div>

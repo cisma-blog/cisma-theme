@@ -169,3 +169,32 @@ test('createPrefs.step ignores prototype keys without throwing or writing', () =
     assert.equal(adapter.state.storage, beforeStorage);
     assert.equal(adapter.state.writes, 0);
 });
+
+test('createPrefs caps cookie/storage length at 512 chars, treats null width as unset, and enforces strict dir in step()', () => {
+    const oversize = JSON.stringify({ scale: 1.2, pad: 'x'.repeat(520) });
+    const cappedAdapter = createMemoryAdapter({
+        cookie: oversize,
+        storage: JSON.stringify({ scale: 1.35, width: 75 }),
+    });
+    const capped = applyPrefs(cappedAdapter);
+    assert.equal(capped.vars['--font-scale'], '1.35');
+    assert.equal(capped.vars['--measure-scale'], '1.125');
+
+    const bothOversize = applyPrefs(createMemoryAdapter({ cookie: oversize, storage: oversize }));
+    assert.equal(bothOversize.vars['--font-scale'], '1');
+
+    const nullWidth = createPrefs(createMemoryAdapter({
+        cookie: JSON.stringify({ width: null, margins: 50 }),
+    })).read();
+    assert.equal(nullWidth.controls.width.value, 150);
+
+    const dirAdapter = createMemoryAdapter({ cookie: JSON.stringify({ scale: 1 }) });
+    const dirPrefs = createPrefs(dirAdapter);
+    for (const badDir of [0, 2, -2, '1', '-1', NaN, null, undefined, true]) {
+        const view = dirPrefs.step('scale', badDir);
+        assert.equal(view.controls.scale.value, 1, String(badDir));
+    }
+    assert.equal(dirAdapter.state.writes, 0);
+    assert.equal(dirPrefs.step('scale', 1).controls.scale.value, 1.1);
+    assert.equal(dirPrefs.step('scale', -1).controls.scale.value, 1);
+});

@@ -10,6 +10,7 @@
  */
 const KEY = 'cisma_leitura';
 const MAX_AGE = 60 * 60 * 24 * 365;
+const MAX_PREFS_LENGTH = 512;
 
 const STEPS = {
     scale: [0.75, 0.9, 1, 1.1, 1.2, 1.35, 1.5],
@@ -29,8 +30,8 @@ function pick(kind, value, legacy = null) {
 }
 
 function resolveWidth(p) {
-    if (p.width !== undefined) return pick('width', p.width);
-    if (p.margins !== undefined) {
+    if (p.width != null) return pick('width', p.width);
+    if (p.margins != null) {
         const mapped = typeof p.margins === 'string' && Object.hasOwn(OLD_MARGINS, p.margins)
             ? OLD_MARGINS[p.margins]
             : p.margins;
@@ -40,7 +41,7 @@ function resolveWidth(p) {
 }
 
 function parseJson(raw) {
-    if (!raw || typeof raw !== 'string') return null;
+    if (!raw || typeof raw !== 'string' || raw.length > MAX_PREFS_LENGTH) return null;
     try {
         const parsed = JSON.parse(raw);
         return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
@@ -107,7 +108,7 @@ function buildView(prefs, theme) {
 function createBrowserHeadAdapter() {
     return {
         readCookie(key) {
-            const raw = document.cookie.split('; ').find((c) => c.startsWith(`${key}=`));
+            const raw = document.cookie.split(/;\s*/).find((c) => c.startsWith(`${key}=`));
             return raw ? decodeURIComponent(raw.slice(key.length + 1)) : null;
         },
         readStorage(key) {
@@ -159,8 +160,10 @@ export function createPrefs(adapter = createBrowserPrefsAdapter()) {
 
     function persistAndApply(prefs) {
         const serialized = JSON.stringify(prefs);
-        try { adapter.writeCookie?.(KEY, serialized); } catch { /* cookie write blocked */ }
-        try { adapter.writeStorage?.(KEY, serialized); } catch { /* private browsing */ }
+        if (serialized.length <= MAX_PREFS_LENGTH) {
+            try { adapter.writeCookie?.(KEY, serialized); } catch { /* cookie write blocked */ }
+            try { adapter.writeStorage?.(KEY, serialized); } catch { /* private browsing */ }
+        }
         const theme = resolveTheme(prefs, adapter);
         adapter.apply(theme, computeVars(prefs));
         return buildView(prefs, theme);
@@ -181,9 +184,9 @@ export function createPrefs(adapter = createBrowserPrefsAdapter()) {
     function step(kind, dir) {
         const steps = Object.hasOwn(STEPS, kind) ? STEPS[kind] : null;
         const prefs = load();
-        if (!steps) return buildView(prefs, resolveTheme(prefs, adapter));
+        if (!steps || (dir !== -1 && dir !== 1)) return buildView(prefs, resolveTheme(prefs, adapter));
         const currentIndex = steps.indexOf(prefs[kind]);
-        const nextIndex = Math.max(0, Math.min(steps.length - 1, currentIndex + (Number(dir) < 0 ? -1 : 1)));
+        const nextIndex = Math.max(0, Math.min(steps.length - 1, currentIndex + dir));
         if (nextIndex === currentIndex) return buildView(prefs, resolveTheme(prefs, adapter));
         return persistAndApply({ ...prefs, [kind]: steps[nextIndex] });
     }

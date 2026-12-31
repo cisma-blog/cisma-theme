@@ -82,15 +82,6 @@ function cloneNoteContent(noteEl) {
 /* --- Popover lifecycle --- */
 function getOrCreatePopover(doc) {
     if (popoverEl && popoverEl.isConnected) return popoverEl;
-    const existing = doc.getElementById(POPOVER_ID);
-    if (existing) {
-        popoverEl = existing;
-        popoverLabel = existing.querySelector('.footnote-popover__label');
-        popoverBody = existing.querySelector('.footnote-popover__body');
-        popoverJump = existing.querySelector('.footnote-popover__jump');
-        popoverClose = existing.querySelector('.footnote-popover__close');
-        return popoverEl;
-    }
 
     const messages = getMessages(doc);
     const el = makeEl(doc, 'div', 'footnote-popover', {
@@ -138,6 +129,8 @@ function getOrCreatePopover(doc) {
     overlayHandle = registerOverlay('footnote', {
         panel: el,
         modal: false,
+        dismissOnOutsideClick: true,
+        outsideIgnoreSelector: REF_SELECTOR,
         getToggle: () => activeTrigger,
         initialFocus: () => popoverClose,
         focusOptions: { preventScroll: true },
@@ -162,13 +155,15 @@ export function computePopoverPosition({
     parentRect = null,
     gap = POPOVER_GAP,
     edgePad = POPOVER_EDGE_PAD,
+    minTop = edgePad,
 }) {
+    const topFloor = Math.max(edgePad, minTop);
     const maxLeft = Math.max(edgePad, viewportWidth - popoverWidth - edgePad);
     const vpLeft = Math.max(edgePad, Math.min(maxLeft, triggerRect.left + triggerRect.width / 2 - popoverWidth / 2));
     const spaceBelow = viewportHeight - triggerRect.bottom - gap - edgePad;
-    const spaceAbove = triggerRect.top - gap - edgePad;
+    const spaceAbove = triggerRect.top - gap - topFloor;
     const vpTop = popoverHeight > spaceBelow && spaceAbove > spaceBelow
-        ? Math.max(edgePad, triggerRect.top - gap - popoverHeight)
+        ? Math.max(topFloor, triggerRect.top - gap - popoverHeight)
         : Math.max(edgePad, triggerRect.bottom + gap);
     return {
         left: Math.round(vpLeft - (parentRect ? parentRect.left : -scrollX)),
@@ -176,12 +171,14 @@ export function computePopoverPosition({
     };
 }
 
-/** Clamp horizontally inside viewport padding, flip above if tighter below, and convert to offsetParent coords
- *  (needed because .site-wrapper establishes a containing block via container-type: inline-size). */
+/** Clamp horizontally inside viewport padding, flip above if tighter below, stay below live .hd, and convert to offsetParent coords. */
 function positionPopover(trigger) {
     if (!popoverEl || !trigger?.isConnected) return;
     const doc = popoverEl.ownerDocument;
     const parent = popoverEl.offsetParent;
+    const hd = doc.querySelector('.hd');
+    const hdBottom = hd ? Math.max(0, hd.getBoundingClientRect().bottom) : 0;
+    const minTop = hdBottom > 0 ? hdBottom + POPOVER_EDGE_PAD : POPOVER_EDGE_PAD;
     const pos = computePopoverPosition({
         triggerRect: trigger.getBoundingClientRect(),
         popoverWidth: popoverEl.offsetWidth,
@@ -191,6 +188,7 @@ function positionPopover(trigger) {
         scrollX: window.scrollX,
         scrollY: window.scrollY,
         parentRect: parent && parent !== doc.body && parent !== doc.documentElement ? parent.getBoundingClientRect() : null,
+        minTop,
     });
     popoverEl.style.left = `${pos.left}px`;
     popoverEl.style.top = `${pos.top}px`;
@@ -215,11 +213,6 @@ function populatePopover({ content, trigger }) {
 function bindGlobalListeners() {
     if (globalBound) return;
     globalBound = true;
-    document.addEventListener('click', (e) => {
-        if (!overlayHandle?.isOpen() || !popoverEl) return;
-        if (popoverEl.contains(e.target) || activeTrigger?.contains(e.target) || e.target.closest?.(REF_SELECTOR)) return;
-        overlayHandle.close('outside', e.target);
-    });
     window.addEventListener('resize', () => {
         if (!activeTrigger || !overlayHandle?.isOpen() || resizeRaf) return;
         resizeRaf = requestAnimationFrame(() => {

@@ -6,6 +6,18 @@ import { createPrefs } from './prefs-core.js';
 
 let started = false;
 let store = null;
+let statusRaf = 0;
+
+function announce(message) {
+    const status = document.getElementById('reading-status');
+    if (!status || !message) return;
+    status.textContent = '';
+    if (statusRaf) cancelAnimationFrame(statusRaf);
+    statusRaf = requestAnimationFrame(() => {
+        statusRaf = 0;
+        status.textContent = message;
+    });
+}
 
 function render(view) {
     document.querySelectorAll('[data-theme-set]').forEach((btn) => {
@@ -25,10 +37,20 @@ function render(view) {
 function onControlClick(e) {
     const theme = e.target.closest('[data-theme-set]');
     if (theme) { render(store.setTheme(theme.dataset.themeSet)); return; }
-    if (e.target.closest('[data-prefs-reset]')) { render(store.reset()); return; }
+    const reset = e.target.closest('[data-prefs-reset]');
+    if (reset) {
+        render(store.reset());
+        announce(reset.dataset.resetMsg || '');
+        return;
+    }
     const step = e.target.closest('[data-step]');
     if (!step || step.getAttribute('aria-disabled') === 'true') return;
-    render(store.step(step.dataset.step, Number(step.dataset.dir)));
+    const kind = step.dataset.step;
+    const view = store.step(kind, Number(step.dataset.dir));
+    render(view);
+    const label = step.closest('.reading-row')?.querySelector('.reading-row__label')?.textContent?.trim();
+    const value = view.controls[kind]?.label;
+    if (label && value) announce(`${label}: ${value}`);
 }
 
 /** Sync all preference controls when the Reading Panel opens or preferences change outside it. */

@@ -4,8 +4,10 @@
  *
  * Exports:
  *  - createOverlayRegistry(adapter): pure animated disclosure state machine (closed | open | closing),
- *    mutual exclusion, 5-reason focus policy, reduced-motion 0ms fast path, and modal inert/scroll-lock.
- *  - registerOverlay(id, config): register or update an overlay on the shared singleton registry.
+ *    mutual exclusion, 5-reason focus policy, modal-first Escape precedence, reduced-motion 0ms fast path,
+ *    and modal inert/scroll-lock.
+ *  - registerOverlay(id, config): register or update an overlay on the shared singleton registry
+ *    (supports declarative dismissOnOutsideClick + outsideIgnoreSelector).
  *  - initOverlays({ onReadingOpen }): idempotent browser wiring for #drawer and #reading-panel.
  *  - closeAllOverlays(reason): closes any open overlay with the given reason (default 'programmatic').
  *  - closeOverlays(): closes any open overlay with reason 'programmatic' (never steals focus).
@@ -43,13 +45,21 @@ export function createOverlayRegistry(adapter) {
             clearTimer(entry.hideTimer);
             entry.hideTimer = null;
         }
-        if (entry.state !== 'open') {
-            entry.state = 'closed';
-            adapter.setHidden(entry.id, true);
-        }
+        entry.state = 'closed';
+        adapter.setHidden(entry.id, true);
     }
 
     function register({ id, modal = false, beforeOpen = null, onOpen = null, onClose = null, shouldRestoreFocus = null } = {}) {
+        const prev = entries.get(id);
+        if (prev) {
+            if (prev.hideTimer) {
+                clearTimer(prev.hideTimer);
+                prev.hideTimer = null;
+            }
+            if (prev.modal && prev.state === 'open') {
+                adapter.setModalBackground(id, false);
+            }
+        }
         entries.set(id, { id, modal, beforeOpen, onOpen, onClose, shouldRestoreFocus, state: 'closed', hideTimer: null });
     }
 
@@ -117,34 +127,63 @@ export function createOverlayRegistry(adapter) {
         }
     }
 
+    function closeTop(reason = 'dismiss') {
+        let nonModalId = null;
+        for (const entry of entries.values()) {
+            if (entry.state !== 'open') continue;
+            if (entry.modal) return close(entry.id, reason);
+            nonModalId = entry.id;
+        }
+        return nonModalId ? close(nonModalId, reason) : false;
+    }
+
     function finishExit(id) {
         const entry = entries.get(id);
         if (entry && entry.state === 'closing') hideNow(entry);
     }
 
-    return { register, open, close, toggle, closeAll, isOpen, finishExit };
+    return { register, open, close, toggle, closeAll, closeTop, isOpen, finishExit };
 }
 
 const nodes = new Map();
+const savedInert = new WeakMap();
 let registry = null;
-let keydownBound = false;
+let globalListenersBound = false;
 let started = false;
 
-// Inert both siblings inside .site-wrapper and top-level siblings (Portal/Sodo-Search roots)
+// Inert siblings inside .site-wrapper and top-level siblings (Portal/Sodo-Search roots),
+// preserving elements that were already inert before the modal opened.
 function setBackgroundInert(drawer, active) {
-    const wrapper = drawer.parentElement;
-    if (wrapper) {
-        for (const el of wrapper.children) {
-            if (el !== drawer) el.inert = active;
-        }
-        if (wrapper.parentElement) {
-            for (const el of wrapper.parentElement.children) {
-                if (el !== wrapper) el.inert = active;
+    if (active) {
+        if (savedInert.has(drawer)) return;
+        const changed = [];
+        const wrapper = drawer.parentElement;
+        if (wrapper) {
+            for (const el of wrapper.children) {
+                if (el !== drawer && !el.inert) {
+                    el.inert = true;
+                    changed.push(el);
+                }
+            }
+            if (wrapper.parentElement) {
+                for (const el of wrapper.parentElement.children) {
+                    if (el !== wrapper && !el.inert) {
+                        el.inert = true;
+                        changed.push(el);
+                    }
+                }
             }
         }
+        savedInert.set(drawer, changed);
+        document.documentElement.dataset.scrollLock = 'true';
+    } else {
+        const changed = savedInert.get(drawer);
+        if (changed) {
+            for (const el of changed) el.inert = false;
+            savedInert.delete(drawer);
+        }
+        delete document.documentElement.dataset.scrollLock;
     }
-    if (active) document.documentElement.dataset.scrollLock = 'true';
-    else delete document.documentElement.dataset.scrollLock;
 }
 
 function createBrowserAdapter(map) {
@@ -175,14 +214,19 @@ function createBrowserAdapter(map) {
 
 function ensureRegistry() {
     if (!registry) registry = createOverlayRegistry(createBrowserAdapter(nodes));
-    if (!keydownBound) {
-        keydownBound = true;
+    if (!globalListenersBound) {
+        globalListenersBound = true;
         document.addEventListener('keydown', (e) => {
-            if (e.key !== 'Escape') return;
-            // Precedence: modal drawer → reading panel → any dynamic overlay (e.g. footnote popover)
-            if (registry.isOpen('drawer')) registry.close('drawer', 'dismiss');
-            else if (registry.isOpen('reading')) registry.close('reading', 'dismiss');
-            else registry.closeAll('dismiss');
+            if (e.key === 'Escape') registry.closeTop('dismiss');
+        });
+        document.addEventListener('click', (e) => {
+            for (const [id, cfg] of nodes) {
+                if (!cfg.dismissOnOutsideClick || !registry.isOpen(id)) continue;
+                const toggle = cfg.getToggle ? cfg.getToggle() : cfg.toggle;
+                if (cfg.panel?.contains(e.target) || toggle?.contains(e.target)) continue;
+                if (cfg.outsideIgnoreSelector && e.target.closest?.(cfg.outsideIgnoreSelector)) continue;
+                registry.close(id, 'outside', e.target);
+            }
         });
     }
     return registry;
@@ -191,6 +235,10 @@ function ensureRegistry() {
 /** Register or update an overlay on the shared singleton registry and return its control handle. */
 export function registerOverlay(id, config = {}) {
     const reg = ensureRegistry();
+    const prev = nodes.get(id);
+    if (prev && prev.modal && reg.isOpen(id)) {
+        setBackgroundInert(prev.panel, false);
+    }
     nodes.set(id, config);
     reg.register({ id, ...config });
     return {
@@ -233,6 +281,7 @@ export function initOverlays({ onReadingOpen } = {}) {
             toggle: readingToggle,
             panel: readingPanel,
             modal: false,
+            dismissOnOutsideClick: true,
             onOpen: onReadingOpen ? () => onReadingOpen() : null,
         });
         readingToggle.addEventListener('click', () => reading.toggle());
@@ -242,11 +291,6 @@ export function initOverlays({ onReadingOpen } = {}) {
         readingPanel.addEventListener('focusout', (e) => {
             const next = e.relatedTarget;
             if (reading.isOpen() && next && !readingPanel.contains(next) && !readingToggle.contains(next)) {
-                reading.close('outside');
-            }
-        });
-        document.addEventListener('click', (e) => {
-            if (reading.isOpen() && !readingPanel.contains(e.target) && !readingToggle.contains(e.target)) {
                 reading.close('outside');
             }
         });

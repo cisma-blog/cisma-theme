@@ -206,3 +206,39 @@ test('shouldRestoreFocus(reason, target) controls focus restoration and closeAll
         ['programmatic', null],
     ]);
 });
+
+test('closeTop derives Escape precedence from modal: true before non-modal overlays', () => {
+    const adapter = createFakeAdapter(0);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'reading', modal: false });
+    reg.register({ id: 'custom-modal', modal: true });
+
+    reg.open('reading');
+    assert.equal(reg.closeTop('dismiss'), true);
+    assert.equal(reg.isOpen('reading'), false);
+    assert.equal(adapter.events.at(-1), 'focusToggle:reading');
+
+    reg.open('custom-modal');
+    assert.equal(reg.closeTop('dismiss'), true);
+    assert.equal(reg.isOpen('custom-modal'), false);
+    assert.equal(adapter.events.at(-1), 'focusToggle:custom-modal');
+    assert.equal(reg.closeTop('dismiss'), false);
+});
+
+test('re-registering an open modal overlay cleans modal background and pending timers', () => {
+    const adapter = createFakeAdapter(200);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'drawer', modal: true });
+
+    reg.open('drawer');
+    assert.equal(adapter.state.drawer.modalBg, true);
+    reg.register({ id: 'drawer', modal: false });
+    assert.equal(adapter.state.drawer.modalBg, false);
+    assert.equal(reg.isOpen('drawer'), false);
+
+    reg.open('drawer');
+    reg.close('drawer', 'dismiss');
+    assert.equal(adapter.timers.size, 1);
+    reg.register({ id: 'drawer', modal: false });
+    assert.equal(adapter.timers.size, 0);
+});

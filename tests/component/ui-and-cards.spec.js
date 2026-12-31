@@ -45,12 +45,23 @@ test('Koenig button and callout cards keep legible contrast in both light and da
     }
 });
 
-test('members-forms blocks native submission and shows error when Portal is absent (zero PII leak)', async ({ page }) => {
+test('members-forms blocks native submission, announces offline error with aria-invalid, and clears on input', async ({ page }) => {
     await loadSyntheticPage(page, { bodyHtml: '<p>Conteúdo.</p>' });
-    await page.fill('.article-signup input[data-members-email]', 'leitor@example.org');
+    const form = page.locator('.article-signup form');
+    const email = page.locator('.article-signup input[data-members-email]');
+    await email.fill('leitor@example.org');
     await page.click('.article-signup button[type="submit"]');
-    await expect(page.locator('.article-signup form')).toHaveClass(/\berror\b/);
+    await expect(form).toHaveClass(/\berror\b/);
+    await expect(form.locator('[data-members-error]')).toHaveText('Não foi possível conectar agora. Tente novamente em instantes.');
+    await expect(email).toHaveAttribute('aria-invalid', 'true');
+    const describedBy = await email.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    await expect(form.locator(`#${describedBy}`)).toHaveClass(/\bmessage-error\b/);
     expect(page.url()).not.toContain('email=');
+
+    await email.fill('outro@example.org');
+    await expect(form).not.toHaveClass(/\berror\b/);
+    await expect(email).not.toHaveAttribute('aria-invalid');
 });
 
 test('reading progress bar is fixed, visible, and updates transform on scroll', async ({ page }) => {
@@ -1020,7 +1031,7 @@ test('author.hbs website-link rejects whitespace, backslash, bare scheme, and tr
     }
 });
 
-test('Swup rerunScripts blocks empty/cross-origin src and reinitGhostCards requires exact same-origin /public/cards.min.js', async ({ page }) => {
+test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, and preserves nonce', async ({ page }) => {
     const requested = [];
     const htmlPageA = `<!DOCTYPE html>
 <html lang="pt-BR" data-header="reading" data-theme-default="light">
@@ -1033,7 +1044,7 @@ test('Swup rerunScripts blocks empty/cross-origin src and reinitGhostCards requi
   <script src="https://evil.example/public/cards.min.js?v=1"></script>
   <script src="/other/public/cards.min.js?v=1"></script>
   <script src="/foo?x=/public/cards.min.js"></script>
-  <script src="/public/cards.min.js?v=1"></script>
+  <script src="/public/cards.min.js?v=1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body class="post-template">
 <div class="site-wrapper">
@@ -1041,6 +1052,7 @@ test('Swup rerunScripts blocks empty/cross-origin src and reinitGhostCards requi
     <h1>Page A</h1>
     <a id="go-b" href="/b/">Go B</a>
   </main>
+  <div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>
 </div>
 </body></html>`;
 
@@ -1058,12 +1070,16 @@ test('Swup rerunScripts blocks empty/cross-origin src and reinitGhostCards requi
   <main class="main-content transition-fade" id="swup" tabindex="-1">
     <h1>Page B</h1>
     <div class="kg-toggle-card"></div>
+    <script>window.__inlineRan = true;</script>
+    <svg><script href="/assets/svg.js"></script></svg>
+    <script src="/content/files/upload.js"></script>
     <script src=""></script>
     <script src="   "></script>
     <script src="https://evil.example/evil.js"></script>
     <script src="blob:https://cisma.test/evil"></script>
-    <script src="/assets/ok.js"></script>
+    <script id="ok-script" src="/assets/ok.js" data-extra="strip" onload="window.__onloadAttr = true" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   </main>
+  <div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>
 </div>
 </body></html>`;
 
@@ -1081,14 +1097,38 @@ test('Swup rerunScripts blocks empty/cross-origin src and reinitGhostCards requi
     await page.goto('https://cisma.test/a/');
     await page.evaluate(() => {
         window.__okRan = 0;
+        window.__inlineRan = false;
         window.__badRan = false;
+        window.__onloadAttr = false;
         window.__cardsLoaded = [];
         window.__blobScriptInserts = 0;
+        window.__okScriptAttrs = null;
+        window.__cardScriptAttrs = null;
+        window.__swupBusySeen = false;
+        const swupEl = document.getElementById('swup');
+        new MutationObserver(() => {
+            if (swupEl.getAttribute('aria-busy') === 'true') window.__swupBusySeen = true;
+        }).observe(swupEl, { attributes: true, attributeFilter: ['aria-busy'] });
         new MutationObserver((mutations) => {
             for (const m of mutations) {
                 for (const node of m.addedNodes) {
                     if (node.tagName === 'SCRIPT' && node.getAttribute('src')?.startsWith('blob:')) {
                         window.__blobScriptInserts++;
+                    }
+                    if (node.tagName === 'SCRIPT' && node.getAttribute('src')?.endsWith('/assets/ok.js')) {
+                        window.__okScriptAttrs = {
+                            src: node.getAttribute('src'),
+                            dataExtra: node.getAttribute('data-extra'),
+                            onload: node.getAttribute('onload'),
+                            crossorigin: node.getAttribute('crossorigin'),
+                            referrerpolicy: node.getAttribute('referrerpolicy'),
+                        };
+                    }
+                    if (node.tagName === 'SCRIPT' && node.hasAttribute('data-cisma-reinit')) {
+                        window.__cardScriptAttrs = {
+                            crossorigin: node.getAttribute('crossorigin'),
+                            referrerpolicy: node.getAttribute('referrerpolicy'),
+                        };
                     }
                 }
             }
@@ -1101,11 +1141,26 @@ test('Swup rerunScripts blocks empty/cross-origin src and reinitGhostCards requi
     await page.click('#go-b');
     await page.waitForURL('https://cisma.test/b/');
     await expect(page.locator('#swup h1')).toHaveText('Page B');
+    await expect(page.locator('#swup')).not.toHaveAttribute('aria-busy');
     await expect.poll(() => page.evaluate(() => window.__okRan)).toBe(1);
     await expect.poll(() => page.evaluate(() => window.__cardsLoaded)).toEqual(['https://cisma.test/public/cards.min.js?v=1']);
+    expect(await page.evaluate(() => window.__swupBusySeen)).toBe(true);
+    expect(await page.evaluate(() => window.__inlineRan)).toBe(false);
     expect(await page.evaluate(() => window.__badRan)).toBe(false);
+    expect(await page.evaluate(() => window.__onloadAttr)).toBe(false);
     expect(await page.evaluate(() => window.__blobScriptInserts)).toBe(0);
-    expect(requested.filter((u) => u.includes('evil.example'))).toEqual([]);
+    expect(await page.evaluate(() => window.__okScriptAttrs)).toEqual({
+        src: 'https://cisma.test/assets/ok.js',
+        dataExtra: null,
+        onload: null,
+        crossorigin: 'anonymous',
+        referrerpolicy: 'no-referrer',
+    });
+    expect(await page.evaluate(() => window.__cardScriptAttrs)).toEqual({
+        crossorigin: 'anonymous',
+        referrerpolicy: 'no-referrer',
+    });
+    expect(requested.filter((u) => u.includes('evil.example') || u.includes('/content/files/'))).toEqual([]);
     expect(requested.filter((u) => u === 'https://cisma.test/b/')).toHaveLength(1);
 });
 
@@ -1556,4 +1611,161 @@ test('tag.hbs page 1 preloads lead image and feed/card.hbs compact_srcset emits 
     expect(await leadImg.getAttribute('srcset')).toContain('2000w');
     await expect(leadImg).toHaveAttribute('width', '600');
     await expect(leadImg).toHaveAttribute('height', '400');
+});
+
+test('members-forms resists DOM clobbering, allowlists form type, skips disabled extra fields, and recovers after 25s loading stall', async ({ page }) => {
+    await page.clock.install();
+    const boxHtml = renderNewsletterBox();
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        withFooter: true,
+        mainHtml: '',
+        footerHtml: boxHtml,
+    });
+
+    const result = await page.evaluate(async (signupHtml) => {
+        const swup = document.getElementById('swup');
+        const section = document.createElement('section');
+        section.innerHTML = signupHtml;
+        const source = section.querySelector('form[data-members-form]');
+        source.dataset.membersForm = 'evil-action';
+        source.insertAdjacentHTML('beforeend', `
+            <input name="classList" type="hidden" value="x" />
+            <input name="matches" type="hidden" value="x" />
+            <input name="closest" type="hidden" value="x" />
+            <input name="dataset" type="hidden" value="x" />
+            <input name="querySelector" type="hidden" value="x" />
+            <input type="hidden" data-members-label value="enabled-label" />
+            <input type="hidden" data-members-label value="disabled-label" disabled />
+        `);
+        swup.append(section);
+        await new Promise((r) => queueMicrotask(r));
+
+        const proxy = document.querySelector('.site-footer form[data-members-form]');
+        let observed = null;
+        proxy.addEventListener('submit', (e) => {
+            e.preventDefault();
+            observed = {
+                type: proxy.dataset.membersForm,
+                labels: [...proxy.querySelectorAll('input[data-members-label]')].map((el) => el.value),
+            };
+            proxy.classList.add('loading');
+        });
+
+        Element.prototype.querySelector.call(source, 'input[data-members-email]').value = 'reader@example.org';
+        const ev = new Event('submit', { bubbles: true, cancelable: true });
+        source.dispatchEvent(ev);
+        await new Promise((r) => queueMicrotask(r));
+        const getClassList = Object.getOwnPropertyDescriptor(Element.prototype, 'classList').get;
+        return { prevented: ev.defaultPrevented, observed, loadingNow: getClassList.call(source).contains('loading') };
+    }, boxHtml);
+
+    expect(result).toEqual({
+        prevented: true,
+        observed: { type: 'subscribe', labels: ['enabled-label'] },
+        loadingNow: true,
+    });
+
+    await page.clock.fastForward(25001);
+    const sourceForm = page.locator('#swup form[data-members-form]');
+    await expect.poll(() => sourceForm.evaluate((el) => {
+        const list = Object.getOwnPropertyDescriptor(Element.prototype, 'classList').get.call(el);
+        return { loading: list.contains('loading'), error: list.contains('error') };
+    })).toEqual({ loading: false, error: true });
+    await expect(sourceForm.locator('[data-members-error]')).toHaveText('Não foi possível conectar agora. Tente novamente em instantes.');
+});
+
+test('members-forms surfaces error when proxy form lacks email input', async ({ page }) => {
+    const boxHtml = renderNewsletterBox();
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        withFooter: true,
+        mainHtml: '',
+        footerHtml: boxHtml,
+    });
+
+    await page.evaluate(async (signupHtml) => {
+        document.querySelector('.site-footer input[data-members-email]').remove();
+        const section = document.createElement('section');
+        section.innerHTML = signupHtml;
+        document.getElementById('swup').append(section);
+        await new Promise((r) => queueMicrotask(r));
+        section.querySelector('input[data-members-email]').value = 'reader@example.org';
+        section.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    }, boxHtml);
+
+    const sourceForm = page.locator('#swup form[data-members-form]');
+    await expect(sourceForm).toHaveClass(/\berror\b/);
+    await expect(sourceForm.locator('[data-members-error]')).toHaveText('Não foi possível conectar agora. Tente novamente em instantes.');
+});
+
+test('overlay preserves pre-existing inert siblings and supports declarative dismissOnOutsideClick', async ({ page }) => {
+    await loadSyntheticPage(page, {
+        viewport: { width: 320, height: 640 },
+        bodyHtml: '<p>Texto.</p>',
+        afterArticleHtml: '<div id="already-inert" inert>Pre-inert</div>',
+    });
+
+    await page.click('#reading-toggle');
+    await expect(page.locator('#reading-panel')).toBeVisible();
+    await page.locator('body').click({ position: { x: 10, y: 10 } });
+    await expect(page.locator('#reading-panel')).toBeHidden();
+
+    await page.evaluate(() => { document.getElementById('swup').inert = false; });
+    await page.evaluate(() => {
+        const sibling = document.createElement('div');
+        sibling.id = 'pre-inert-sibling';
+        sibling.inert = true;
+        document.querySelector('.site-wrapper').append(sibling);
+    });
+    await page.click('#menu-toggle');
+    expect(await page.evaluate(() => document.getElementById('swup').inert)).toBe(true);
+    expect(await page.evaluate(() => document.getElementById('pre-inert-sibling').inert)).toBe(true);
+    await page.keyboard.press('Escape');
+    expect(await page.evaluate(() => document.getElementById('swup').inert)).toBe(false);
+    expect(await page.evaluate(() => document.getElementById('pre-inert-sibling').inert)).toBe(true);
+});
+
+test('header.js reading mode skips writeDate and markActiveLinks rejects non-http URLs', async ({ page }) => {
+    await mountSyntheticPage(page, {
+        url: 'https://cisma.test/categoria/brasil/',
+        headerMode: 'reading',
+        bodyClass: 'tag-template',
+        headerHtml: '<header class="hd" id="site-header"><div class="hd__row"></div><div class="hd__meta"><time class="hd__date">keep</time></div><nav class="hd__sections"><a id="js-link" href="javascript:alert(1)">Bad</a></nav></header>',
+        mainHtml: '<p>Lista.</p>',
+    });
+    await expect(page.locator('.hd__date')).toHaveText('keep');
+    await expect(page.locator('#js-link')).not.toHaveAttribute('aria-current');
+});
+
+test('progress.js performs zero layout reads inside scroll rAF', async ({ page }) => {
+    await loadSyntheticPage(page, { bodyHtml: '<div style="height:3000px"><p>Texto longo</p></div>' });
+    const reads = await page.evaluate(async () => {
+        const article = document.querySelector('body.post-template .article-content');
+        let rectReads = 0;
+        const origRect = article.getBoundingClientRect.bind(article);
+        article.getBoundingClientRect = () => {
+            rectReads++;
+            return origRect();
+        };
+        window.scrollTo(0, 600);
+        window.dispatchEvent(new Event('scroll'));
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        return { rectReads, transform: document.getElementById('reading-progress').style.transform };
+    });
+    expect(reads.rectReads).toBe(0);
+    expect(reads.transform).toMatch(/scaleX\(0\.[1-9]|scaleX\(1/);
+});
+
+test('reading-tools announces contextual changes via single #reading-status region instead of output aria-live', async ({ page }) => {
+    await loadSyntheticPage(page, { bodyHtml: '<p>Texto.</p>' });
+    const liveAttrs = await page.locator('.reading-pill__value').evaluateAll((els) => els.map((el) => el.getAttribute('aria-live')));
+    expect(liveAttrs).toEqual([null, null, null]);
+
+    await page.click('#reading-toggle');
+    await page.click('[data-step="scale"][data-dir="1"]');
+    await expect(page.locator('#reading-status')).toHaveText('Tamanho do texto: 110%');
+
+    await page.click('[data-prefs-reset]');
+    await expect(page.locator('#reading-status')).toHaveText('Padrão restaurado');
 });

@@ -6,22 +6,51 @@
  */
 let started = false;
 let watching = null; // { observer, detach, finish, proxy } for the in-flight submission
+let errorIdSeq = 0;
 const formStates = new WeakMap();
 
 const STATES = ['loading', 'success', 'error'];
+const ALLOWED_FORM_TYPES = new Set(['subscribe', 'signin', 'signup']);
+const LOADING_TIMEOUT_MS = 25000;
 // Extra fields read synchronously by Portal at submit time alongside email
-const EXTRA_FIELDS = 'input[data-members-label], input[type=hidden][data-members-newsletter], '
-    + 'input[type=checkbox][data-members-newsletter]:checked, input[type=radio][data-members-newsletter]:checked';
+const EXTRA_FIELDS = 'input[data-members-label]:not(:disabled), input[type=hidden][data-members-newsletter]:not(:disabled), '
+    + 'input[type=checkbox][data-members-newsletter]:checked:not(:disabled), input[type=radio][data-members-newsletter]:checked:not(:disabled)';
 
+/* --- DOM-clobber-safe prototype accessors --- */
+const ELEMENT_PROTO = Element.prototype;
+const HTML_ELEMENT_PROTO = HTMLElement.prototype;
+const FORM_PROTO = HTMLFormElement.prototype;
+
+const getClassList = Object.getOwnPropertyDescriptor(ELEMENT_PROTO, 'classList').get;
+const getDataset = Object.getOwnPropertyDescriptor(HTML_ELEMENT_PROTO, 'dataset').get;
+const noValidateDesc = Object.getOwnPropertyDescriptor(FORM_PROTO, 'noValidate');
+const elMatches = ELEMENT_PROTO.matches;
+const elClosest = ELEMENT_PROTO.closest;
+const elQuery = ELEMENT_PROTO.querySelector;
+const elQueryAll = ELEMENT_PROTO.querySelectorAll;
+const elHasAttr = ELEMENT_PROTO.hasAttribute;
+const elGetAttr = ELEMENT_PROTO.getAttribute;
+const elSetAttr = ELEMENT_PROTO.setAttribute;
+const elRemoveAttr = ELEMENT_PROTO.removeAttribute;
+const elAppend = ELEMENT_PROTO.append;
+const formRequestSubmit = FORM_PROTO.requestSubmit;
+
+const classListOf = (el) => getClassList.call(el);
+const datasetOf = (el) => getDataset.call(el);
+const query = (el, sel) => elQuery.call(el, sel);
+const queryAll = (el, sel) => elQueryAll.call(el, sel);
+const matchesForm = (node) => node instanceof HTMLFormElement && elMatches.call(node, 'form[data-members-form]');
+
+/* --- Form state & accessibility --- */
 /** Toggle aria-busy on the form and its submit button during in-flight requests. */
 function setAriaBusy(form, busy) {
-    const submitBtn = form.querySelector('button[type="submit"]');
+    const submitBtn = query(form, 'button[type="submit"]');
     if (busy) {
-        form.setAttribute('aria-busy', 'true');
-        submitBtn?.setAttribute('aria-busy', 'true');
+        elSetAttr.call(form, 'aria-busy', 'true');
+        if (submitBtn) elSetAttr.call(submitBtn, 'aria-busy', 'true');
     } else {
-        form.removeAttribute('aria-busy');
-        submitBtn?.removeAttribute('aria-busy');
+        elRemoveAttr.call(form, 'aria-busy');
+        if (submitBtn) elRemoveAttr.call(submitBtn, 'aria-busy');
     }
 }
 
@@ -29,16 +58,50 @@ function clearNode(el) {
     if (el && el.childNodes.length) el.textContent = '';
 }
 
-/** Sync aria-busy on the form/button and populate live regions only on state transitions. */
+function setOfflineError(form) {
+    const offlineMsg = elGetAttr.call(form, 'data-offline-msg') || '';
+    const errorEl = query(form, '[data-members-error]') || query(form, '.message-error');
+    if (errorEl && offlineMsg) errorEl.textContent = offlineMsg;
+    classListOf(form).add('error');
+}
+
+function clearEmailInvalid(form, errorWrap) {
+    const emailInput = query(form, 'input[data-members-email]');
+    if (!emailInput) return;
+    elRemoveAttr.call(emailInput, 'aria-invalid');
+    if (errorWrap?.id && elGetAttr.call(emailInput, 'aria-describedby') === errorWrap.id) {
+        elRemoveAttr.call(emailInput, 'aria-describedby');
+    }
+}
+
+/** Sync aria-busy, aria-invalid/describedby, live regions, and 25s loading timeout recovery. */
 function syncFormState(form, state, { initial = false } = {}) {
-    const isLoading = form.classList.contains('loading');
-    const isSuccess = form.classList.contains('success');
-    const isError = form.classList.contains('error');
-    const successEl = form.querySelector('.message-success');
-    const errorWrap = form.querySelector('.message-error');
-    const errorEl = form.querySelector('[data-members-error]') || errorWrap;
+    const classes = classListOf(form);
+    const isLoading = classes.contains('loading');
+    const isSuccess = classes.contains('success');
+    const isError = classes.contains('error');
+    const successEl = query(form, '.message-success');
+    const errorWrap = query(form, '.message-error');
+    const errorEl = query(form, '[data-members-error]') || errorWrap;
+    const emailInput = query(form, 'input[data-members-email]');
 
     setAriaBusy(form, isLoading);
+
+    if (state.loadingTimer) {
+        clearTimeout(state.loadingTimer);
+        state.loadingTimer = 0;
+    }
+    if (isLoading) {
+        state.loadingTimer = setTimeout(() => {
+            state.loadingTimer = 0;
+            if (!classListOf(form).contains('loading')) return;
+            const offlineMsg = elGetAttr.call(form, 'data-offline-msg') || '';
+            const currentErr = query(form, '[data-members-error]') || query(form, '.message-error');
+            if (currentErr && offlineMsg) currentErr.textContent = offlineMsg;
+            classListOf(form).remove('loading');
+            classListOf(form).add('error');
+        }, LOADING_TIMEOUT_MS);
+    }
 
     const enteringLoading = isLoading && !state.wasLoading;
     const leftSuccess = !isSuccess && state.wasSuccess && !isLoading;
@@ -64,23 +127,35 @@ function syncFormState(form, state, { initial = false } = {}) {
         }
     }
 
+    if (isError) {
+        if (emailInput) {
+            if (errorWrap && !errorWrap.id) errorWrap.id = `cisma-members-error-${++errorIdSeq}`;
+            elSetAttr.call(emailInput, 'aria-invalid', 'true');
+            if (errorWrap?.id) elSetAttr.call(emailInput, 'aria-describedby', errorWrap.id);
+        }
+    } else {
+        clearEmailInvalid(form, errorWrap);
+    }
+
     state.wasLoading = isLoading;
     state.wasSuccess = isSuccess;
     state.wasError = isError;
 }
 
 function observeFormState(form) {
-    if (!(form instanceof HTMLFormElement) || formStates.has(form)) return;
-    const successEl = form.querySelector('.message-success');
-    const errorWrap = form.querySelector('.message-error');
-    const errorEl = form.querySelector('[data-members-error]') || errorWrap;
+    if (!matchesForm(form) || formStates.has(form)) return;
+    const classes = classListOf(form);
+    const successEl = query(form, '.message-success');
+    const errorWrap = query(form, '.message-error');
+    const errorEl = query(form, '[data-members-error]') || errorWrap;
     // Clone initial feedback markup/text so live regions stay empty while idle and re-announce on transition
     const state = {
         savedSuccess: successEl ? [...successEl.childNodes].map((n) => n.cloneNode(true)) : [],
         savedError: errorEl ? errorEl.textContent.trim() : '',
-        wasLoading: form.classList.contains('loading'),
-        wasSuccess: form.classList.contains('success'),
-        wasError: form.classList.contains('error'),
+        wasLoading: classes.contains('loading'),
+        wasSuccess: classes.contains('success'),
+        wasError: classes.contains('error'),
+        loadingTimer: 0,
         observer: null,
     };
     formStates.set(form, state);
@@ -89,6 +164,7 @@ function observeFormState(form) {
     state.observer.observe(form, { attributes: true, attributeFilter: ['class'] });
 }
 
+/* --- Proxy relay --- */
 /** Footer form: the only form permanently bound by Portal because it never leaves the page. */
 const proxyForm = () => document.querySelector('.site-footer form[data-members-form][data-portal-owned]');
 
@@ -102,15 +178,17 @@ function mirror(proxy, source, restore) {
     stopWatching();
     let activeSource = source;
     const sync = () => {
+        const proxyClasses = classListOf(proxy);
         if (activeSource) {
-            STATES.forEach((c) => activeSource.classList.toggle(c, proxy.classList.contains(c)));
-            const proxyErr = proxy.querySelector('[data-members-error]');
-            const sourceErr = activeSource.querySelector('[data-members-error]');
+            const sourceClasses = classListOf(activeSource);
+            STATES.forEach((c) => sourceClasses.toggle(c, proxyClasses.contains(c)));
+            const proxyErr = query(proxy, '[data-members-error]');
+            const sourceErr = query(activeSource, '[data-members-error]');
             if (proxyErr && sourceErr && proxyErr.textContent.trim()) {
                 sourceErr.textContent = proxyErr.textContent;
             }
         }
-        if (proxy.classList.contains('success') || proxy.classList.contains('error')) stopWatching();
+        if (proxyClasses.contains('success') || proxyClasses.contains('error')) stopWatching();
     };
     const observer = new MutationObserver(sync);
     observer.observe(proxy, { attributes: true, attributeFilter: ['class'] });
@@ -130,82 +208,95 @@ function appendHidden(extras, attr, value) {
     const copy = document.createElement('input');
     copy.type = 'hidden';
     copy.value = value;
-    copy.setAttribute(attr, '');
-    extras.append(copy);
+    elSetAttr.call(copy, attr, '');
+    elAppend.call(extras, copy);
 }
 
 /** Submit through the footer form using the source form's email, name, type, and extra fields. */
 function relay(source, proxy) {
+    const proxyClasses = classListOf(proxy);
     // Previous submission still in flight: Portal disables the footer form until response, so re-submitting would trigger native GET
-    if (proxy.classList.contains('loading')) return;
+    if (proxyClasses.contains('loading')) return;
 
-    const email = proxy.querySelector('input[data-members-email]');
-    if (!email) return;
-    const proxyErr = proxy.querySelector('[data-members-error]');
+    const email = query(proxy, 'input[data-members-email]');
+    if (!email) {
+        setOfflineError(source);
+        return;
+    }
+    const proxyErr = query(proxy, '[data-members-error]');
+    const proxyDs = datasetOf(proxy);
+    const sourceDs = datasetOf(source);
     const previous = {
         email: email.value,
-        type: proxy.dataset.membersForm,
-        redirect: proxy.dataset.membersAutoredirect,
-        noValidate: proxy.noValidate,
-        states: STATES.filter((c) => proxy.classList.contains(c)),
+        type: proxyDs.membersForm,
+        redirect: proxyDs.membersAutoredirect,
+        noValidate: noValidateDesc.get.call(proxy),
+        states: STATES.filter((c) => proxyClasses.contains(c)),
         errorText: proxyErr ? proxyErr.textContent : '',
     };
     // Clear previous footer state and error text before mirroring starts
-    proxy.classList.remove('success', 'error');
+    proxyClasses.remove('success', 'error');
     if (proxyErr) proxyErr.textContent = '';
-    email.value = source.querySelector('input[data-members-email]')?.value ?? '';
+    email.value = query(source, 'input[data-members-email]')?.value ?? '';
 
     // Portal reads name, type, labels, and newsletters synchronously on submit, so borrowed fields
     // only need to exist during dispatch
     const extras = document.createElement('div');
     extras.hidden = true;
-    const name = source.querySelector('input[data-members-name]');
-    if (name) appendHidden(extras, 'data-members-name', name.value);
-    source.querySelectorAll(EXTRA_FIELDS).forEach((input) => {
-        const attr = input.hasAttribute('data-members-label') ? 'data-members-label' : 'data-members-newsletter';
+    const name = query(source, 'input[data-members-name]');
+    if (name && !name.disabled) appendHidden(extras, 'data-members-name', name.value);
+    queryAll(source, EXTRA_FIELDS).forEach((input) => {
+        const attr = elHasAttr.call(input, 'data-members-label') ? 'data-members-label' : 'data-members-newsletter';
         appendHidden(extras, attr, input.value);
     });
-    proxy.dataset.membersForm = source.dataset.membersForm || 'subscribe';
-    const autoredirect = source.dataset.membersAutoredirect;
-    if (autoredirect === 'true' || autoredirect === 'false') proxy.dataset.membersAutoredirect = autoredirect;
-    proxy.noValidate = true; // source form already passed native validation
-    proxy.append(extras);
+    const requestedType = sourceDs.membersForm;
+    proxyDs.membersForm = ALLOWED_FORM_TYPES.has(requestedType) ? requestedType : 'subscribe';
+    const autoredirect = sourceDs.membersAutoredirect;
+    if (autoredirect === 'true' || autoredirect === 'false') proxyDs.membersAutoredirect = autoredirect;
+    noValidateDesc.set.call(proxy, true); // source form already passed native validation
+    elAppend.call(proxy, extras);
 
     mirror(proxy, source, () => {
         // Restore footer form state once the relayed submission settles
-        proxy.classList.remove('loading', 'success', 'error');
-        previous.states.forEach((c) => proxy.classList.add(c));
+        const restored = classListOf(proxy);
+        restored.remove('loading', 'success', 'error');
+        previous.states.forEach((c) => restored.add(c));
         email.value = previous.email;
         if (proxyErr) proxyErr.textContent = previous.errorText;
     });
     try {
-        if (typeof proxy.requestSubmit === 'function') proxy.requestSubmit();
+        if (typeof formRequestSubmit === 'function') formRequestSubmit.call(proxy);
         else proxy.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     } catch (err) {
         stopWatching();
         throw err;
     } finally {
         extras.remove();
-        proxy.noValidate = previous.noValidate;
-        proxy.dataset.membersForm = previous.type;
-        if (previous.redirect === undefined) delete proxy.dataset.membersAutoredirect;
-        else proxy.dataset.membersAutoredirect = previous.redirect;
+        noValidateDesc.set.call(proxy, previous.noValidate);
+        proxyDs.membersForm = previous.type;
+        if (previous.redirect === undefined) delete proxyDs.membersAutoredirect;
+        else proxyDs.membersAutoredirect = previous.redirect;
     }
 }
 
+/* --- Event handlers & init --- */
 function onSubmit(event) {
     const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.matches('form[data-members-form]')) return;
+    if (!matchesForm(form)) return;
+    const isPortalOwned = elHasAttr.call(form, 'data-portal-owned');
+    const inSwup = Boolean(elClosest.call(form, '#swup'));
+    // Prevent native GET before inspecting mutable form state on #swup forms
+    if (!isPortalOwned && inSwup) {
+        event.preventDefault();
+        event.stopPropagation(); // guard against double submit if Portal did bind this form
+    }
     // Prevent duplicate submits while a request is already in flight
-    if (form.classList.contains('loading')) {
+    if (classListOf(form).contains('loading')) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
     }
-    if (form.hasAttribute('data-portal-owned') || !form.closest('#swup')) return;
-    // Portal is not bound to this form: prevent native GET and relay through the footer form
-    event.preventDefault();
-    event.stopPropagation(); // guard against double submit if Portal did bind this form
+    if (isPortalOwned || !inSwup) return;
     const proxy = proxyForm();
     if (proxy) {
         relay(form, proxy);
@@ -219,9 +310,19 @@ function onSubmit(event) {
 /** Any form[data-members-form] submission unhandled by Portal (blocked/offline): never leak email via GET. */
 function onUnhandledSubmit(event) {
     const form = event.target;
-    if (event.defaultPrevented || !(form instanceof HTMLFormElement) || !form.matches('form[data-members-form]')) return;
+    if (event.defaultPrevented || !matchesForm(form)) return;
     event.preventDefault();
-    form.classList.add('error');
+    setOfflineError(form);
+}
+
+function onInput(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const form = elClosest.call(target, 'form[data-members-form]');
+    if (!matchesForm(form)) return;
+    const classes = classListOf(form);
+    if (classes.contains('error')) classes.remove('error');
+    clearEmailInvalid(form, query(form, '.message-error'));
 }
 
 export function initMembersForms() {
@@ -229,7 +330,7 @@ export function initMembersForms() {
     started = true;
     // Forms present on initial load are bound directly by Portal on startup
     document.querySelectorAll('form[data-members-form]').forEach((form) => {
-        form.dataset.portalOwned = '';
+        datasetOf(form).portalOwned = '';
         observeFormState(form);
     });
     const swup = document.getElementById('swup');
@@ -239,8 +340,8 @@ export function initMembersForms() {
             for (const mutation of mutations) {
                 for (const node of mutation.addedNodes) {
                     if (node.nodeType !== 1) continue;
-                    if (node.matches('form[data-members-form]')) observeFormState(node);
-                    node.querySelectorAll('form[data-members-form]').forEach(observeFormState);
+                    if (elMatches.call(node, 'form[data-members-form]')) observeFormState(node);
+                    elQueryAll.call(node, 'form[data-members-form]').forEach(observeFormState);
                 }
             }
         }).observe(swup, { childList: true });
@@ -249,11 +350,12 @@ export function initMembersForms() {
     // bubble catches submissions left unhandled when Portal is blocked or offline so emails never leak via GET.
     document.addEventListener('submit', onSubmit, true);
     document.addEventListener('submit', onUnhandledSubmit);
+    document.addEventListener('input', onInput);
 }
 
 /** New Swup visit: detach mirroring from the outgoing source form, keeping footer cleanup if in flight. */
 export function resetMembersForms() {
     if (!watching) return;
-    if (watching.proxy.classList.contains('loading')) watching.detach();
+    if (classListOf(watching.proxy).contains('loading')) watching.detach();
     else stopWatching();
 }
