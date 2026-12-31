@@ -37,5 +37,5 @@ The chronological listing of all published posts at `/textos/` and on page 2+ of
 _Avoid_: Arquivo, all-posts
 
 **Translation**:
-A post carrying an internal `#original-*` tag whose description names the original author, attributing the Ghost author as translator and displaying the source credit in the article header (rendered server-side from an optional internal `#fonte-*` tag, with legacy client-side hoisting fallback).
+A post carrying an internal `#original-*` tag whose description names the original author, attributing the Ghost author as translator and displaying provenance in the article header (rendered server-side from an optional internal `#fonte-*` tag as `<aside class="article-provenance">` for structured metadata or `<p class="article-source">` for legacy plain descriptions, with client-side hoisting fallback when absent).
 _Avoid_: Tradução, translated post

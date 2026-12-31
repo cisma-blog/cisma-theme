@@ -6,8 +6,8 @@ Security fixes are applied to the latest minor release on `main`:
 
 | Version | Supported |
 |---|---|
-| `1.3.x` / `1.4.x` | Yes |
-| `< 1.3.0` | No |
+| `1.4.x` / `1.5.x` | Yes |
+| `< 1.4.0` | No |
 
 ## Reporting a Vulnerability
 
@@ -25,3 +25,13 @@ When reporting, include:
 
 You can expect an acknowledgment and triage decision through the advisory thread. Once a fix is
 verified and released, credit can be included in the advisory upon request.
+
+## Verifying Releases
+
+GitHub Releases attach `cisma.zip`, `cisma.zip.sha256`, and SLSA build provenance attestations
+generated via `actions/attest` in [`release.yml`](.github/workflows/release.yml):
+
+```bash
+sha256sum --strict -c cisma.zip.sha256
+gh attestation verify cisma.zip --repo cisma-blog/cisma-theme
+```
