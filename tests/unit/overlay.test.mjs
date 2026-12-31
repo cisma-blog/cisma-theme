@@ -78,6 +78,21 @@ test('animated exit keeps overlay visible until finishExit or timer, and cancels
     assert.equal(adapter.timers.size, 0);
 });
 
+test('animated exit hides overlay when fallback timer fires via flushTimers()', () => {
+    const adapter = createFakeAdapter(200);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'drawer', modal: true });
+
+    reg.open('drawer');
+    reg.close('drawer', 'dismiss');
+    assert.equal(adapter.state.drawer.hidden, false);
+    assert.equal(adapter.timers.size, 1);
+
+    adapter.flushTimers();
+    assert.equal(adapter.state.drawer.hidden, true);
+    assert.equal(adapter.timers.size, 0);
+});
+
 test('reduced motion (0ms) hides synchronously without scheduling a timer', () => {
     const adapter = createFakeAdapter(0);
     const reg = createOverlayRegistry(adapter);

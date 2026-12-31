@@ -124,7 +124,7 @@ export async function mountSyntheticPage(page, {
   ${header}
   ${drawer}
   <main class="main-content" id="swup" tabindex="-1">${mainInner}</main>
-  ${withFooter ? `<footer class="site-footer">${footerHtml}</footer>` : ''}
+  ${withFooter ? (footerHtml.trimStart().startsWith('<footer') ? footerHtml : `<footer class="site-footer">${footerHtml}</footer>`) : ''}
   ${withReadingTools ? renderPartial('site/reading-tools.hbs', { lang }) : ''}
   ${withAnnouncer ? '<div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>' : ''}
 </div>

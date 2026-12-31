@@ -495,3 +495,35 @@ test('initPostParser uses content.ownerDocument when invoked on a separate HTML 
     });
     expect(result).toEqual({ heading: 'Notes', sameOwner: true, endMarkOwner: true });
 });
+
+test('footnotes render in numeric order rather than lexicographic order', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <p>References[10], [2], and [1].</p>
+            <p>[10]: Tenth note.</p>
+            <p>[2]: Second note.</p>
+            <p>[1]: First note.</p>
+        `,
+    });
+
+    const ids = await page.locator('.footnotes-list > li').evaluateAll((els) => els.map((el) => el.id));
+    expect(ids).toEqual(['fn-1', 'fn-2', 'fn-10']);
+});
+
+test('moveSourceCredit hoists 279-character credit and rejects credits at or above 280 characters', async ({ page }) => {
+    const credit279 = 'a'.repeat(279);
+    await renderPost(page, {
+        translation: true,
+        bodyHtml: `<p>Body.</p><hr><p>${credit279}</p>`,
+    });
+    await expect(page.locator('.article-header .article-source')).toHaveText(credit279);
+
+    const credit280 = 'b'.repeat(280);
+    await renderPost(page, {
+        translation: true,
+        bodyHtml: `<p>Body.</p><hr><p>${credit280}</p>`,
+    });
+    await expect(page.locator('.article-header .article-source')).toHaveCount(0);
+    await expect(page.locator('.gh-content hr')).toHaveCount(1);
+    await expect(page.locator('.gh-content')).toContainText(credit280);
+});

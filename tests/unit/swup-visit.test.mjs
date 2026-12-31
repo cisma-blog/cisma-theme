@@ -90,6 +90,17 @@ test('shouldIgnoreVisit bypasses data-no-swup, protocol-relative, backslash, cro
     assert.equal(shouldIgnoreVisit(123), true);
     assert.equal(shouldIgnoreVisit(''), true);
     assert.equal(shouldIgnoreVisit('   '), true);
+
+    // Opaque 'null' origin and uppercase URL schemes.
+    assert.equal(shouldIgnoreVisit('/sobre/', { origin: 'null' }), false);
+    assert.equal(shouldIgnoreVisit('https://cisma.blog/sobre/', { origin: 'null' }), true);
+    assert.equal(shouldIgnoreVisit('JAVASCRIPT:alert(1)', { origin: 'https://cisma.blog' }), true);
+    assert.equal(shouldIgnoreVisit('DATA:text/html,test', { origin: 'https://cisma.blog' }), true);
+    assert.equal(shouldIgnoreVisit('BLOB:https://cisma.blog/abc', { origin: 'https://cisma.blog' }), true);
+    assert.equal(shouldIgnoreVisit('FTP://cisma.blog/sobre/', { origin: 'https://cisma.blog' }), true);
+    assert.equal(shouldIgnoreVisit('HTTP://cisma.blog/sobre/', { origin: 'https://cisma.blog' }), true);
+    assert.equal(shouldIgnoreVisit('HTTPS://cisma.blog/sobre/', { origin: 'https://cisma.blog' }), false);
+    assert.equal(shouldIgnoreVisit('HTTPS://cisma.blog/sobre/', { origin: 'null' }), true);
 });
 
 test('extractAssetVersion parses ?v= across relative and absolute URLs and returns null when absent/invalid', () => {

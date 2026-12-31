@@ -10,52 +10,47 @@ import {
     mountSyntheticPage,
 } from './render.js';
 
-const LOGO_HTML = renderPartial('site/logo.hbs', { vars: { '@site.title': 'Cisma' } });
-const MENU_ICON = renderPartial('icons/menu.hbs');
-const CLOSE_ICON = renderPartial('icons/close.hbs');
-const SEARCH_ICON = renderPartial('icons/search.hbs');
-const ACCOUNT_ICON = renderPartial('icons/account.hbs');
-const THEME_CHOICE = renderPartial('site/theme-choice.hbs');
+const SITE = {
+    title: 'Cisma',
+    url: 'https://cisma.test',
+    description: 'Revista crítica',
+    locale: 'pt-BR',
+    navigation: [
+        { label: 'Brasil', url: '/categoria/brasil/' },
+        { label: 'Mundo', url: '/categoria/mundo/' },
+    ],
+    secondary_navigation: [
+        { label: 'Sobre', url: '/sobre/' },
+    ],
+};
 
-const FULL_HEADER = `
-  <a class="skip-link" href="#swup">Pular para o conteúdo</a>
-  <header class="hd" id="site-header">
-    <div class="hd__panel" aria-hidden="true"></div>
-    <div class="hd__row">
-      <div class="hd__side">
-        <button class="icon-btn" id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer">${MENU_ICON}</button>
-        <button class="icon-btn" type="button" data-ghost-search aria-label="Buscar">${SEARCH_ICON}</button>
-      </div>
-      <div class="hd__side hd__side--end">
-        <a class="hd__login" href="#/portal/signin">Entrar</a>
-        <a class="hd__signup" href="#/portal/signup">Inscrever-se</a>
-        <a class="icon-btn hd__account" href="#/portal/signup" aria-label="Entrar ou inscrever-se">${ACCOUNT_ICON}</a>
-      </div>
-    </div>
-    <a class="hd__logo" href="/" aria-label="Cisma, página inicial" translate="no">${LOGO_HTML}</a>
-    <div class="hd__meta"><span class="hd__tagline">Revista crítica</span><time class="hd__date"></time></div>
-    <nav class="hd__sections" aria-label="Editorias">
-      <a href="/categoria/brasil/">Brasil</a>
-      <a href="/categoria/mundo/" aria-current="page">Mundo</a>
-    </nav>
-  </header>`;
+const REAL_HEADER = renderPartial('site/header.hbs', { site: SITE });
+const REAL_FOOTER = renderPartial('site/footer.hbs', { site: SITE });
 
-const FULL_DRAWER = `
-  <div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Menu" hidden>
-    <div class="drawer__scrim" data-drawer-close></div>
-    <div class="drawer__panel">
-      <button class="icon-btn drawer__close" type="button" aria-label="Fechar menu" data-drawer-close>${CLOSE_ICON}</button>
-      <nav class="drawer__nav" aria-label="Editorias">
-        <a href="/categoria/brasil/">Brasil</a>
-        <a href="/categoria/mundo/" aria-current="page">Mundo</a>
-      </nav>
-      <nav class="drawer__nav drawer__nav--small" aria-label="Institucional">
-        <a href="/sobre/">Sobre</a>
-        <a class="drawer__rss" href="/rss/">RSS</a>
-      </nav>
-      <div class="drawer__theme">${THEME_CHOICE}</div>
-    </div>
-  </div>`;
+const PLACEHOLDER_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400" viewBox="0 0 600 400"><rect width="600" height="400" fill="#2c2420"/></svg>';
+
+function makePost(idx, { section = 'Mundo', slug = 'mundo', title = `Ensaio editorial ${idx}` } = {}) {
+    return {
+        id: `post-${idx}`,
+        title,
+        url: `/ensaio-${idx}/`,
+        custom_excerpt: 'Uma análise breve e direta sobre conjuntura e método editorial.',
+        excerpt: 'Uma análise breve e direta sobre conjuntura e método editorial.',
+        feature_image: `https://cisma.test/content/images/post-${idx}.svg`,
+        published_at: '2026-12-12T12:00:00Z',
+        reading_time: 5,
+        primary_tag: { name: section, slug, url: `/categoria/${slug}/` },
+        tags: [{ name: section, slug, visibility: 'public', url: `/categoria/${slug}/` }],
+        authors: [{ name: 'Maria Silva', url: '/autor/maria-silva/' }],
+    };
+}
+
+function fulfillPlaceholderImages(page) {
+    return page.route('https://cisma.test/content/images/**', (route) => route.fulfill({
+        contentType: 'image/svg+xml',
+        body: PLACEHOLDER_SVG,
+    }));
+}
 
 const loadPost = (page, { theme, bodyClass = 'post-template', url = 'https://cisma.test/post/' }) => {
     const newsletter = renderNewsletterBox();
@@ -63,8 +58,7 @@ const loadPost = (page, { theme, bodyClass = 'post-template', url = 'https://cis
         url,
         theme,
         bodyClass,
-        headerHtml: FULL_HEADER,
-        drawerHtml: FULL_DRAWER,
+        headerHtml: REAL_HEADER,
         withProgress: true,
         withDrawer: true,
         withReadingTools: true,
@@ -105,24 +99,85 @@ const loadPost = (page, { theme, bodyClass = 'post-template', url = 'https://cis
             ${renderCiteBlock({ title: 'Ensaio de acessibilidade', authors: 'Maria Silva', date: '2026-12-12', url: 'https://cisma.test/post/' })}
           </footer>`,
         afterArticleHtml: `<section class="article-signup" aria-label="Inscrição por e-mail">${newsletter}</section>`,
-        footerHtml: `
-          ${newsletter}
-          <div class="site-footer__main">
-            <div class="site-footer__brand">
-              <a class="footer-logo" href="/" aria-label="Cisma, página inicial" translate="no">${LOGO_HTML}</a>
-            </div>
-            <nav class="site-footer__nav" aria-label="Editorias (rodapé)">
-              <h2 class="site-footer__heading">Editorias</h2>
-              <a href="/categoria/brasil/">Brasil</a>
-              <a href="/categoria/mundo/" aria-current="page">Mundo</a>
-            </nav>
-            <nav class="site-footer__nav" aria-label="Institucional (rodapé)">
-              <h2 class="site-footer__heading">O Cisma</h2>
-              <a href="/sobre/">Sobre</a>
-              <a class="site-footer__rss" href="/rss/">RSS</a>
-            </nav>
-          </div>
-          <p class="site-footer__legal">&copy; 2026 Cisma</p>`,
+        footerHtml: REAL_FOOTER,
+    });
+};
+
+const loadHome = async (page, { theme }) => {
+    const openingPosts = [
+        makePost(1, { title: 'Manchete principal da edição de abertura' }),
+        makePost(2, { title: 'Segundo ensaio da abertura' }),
+        makePost(3, { title: 'Terceiro ensaio da abertura' }),
+        makePost(4, { title: 'Quarto ensaio da abertura' }),
+        makePost(5, { title: 'Quinto ensaio da abertura' }),
+    ];
+    const bandPosts = [
+        makePost(6, { section: 'Brasil', slug: 'brasil', title: 'Destaque da faixa Brasil' }),
+        makePost(7, { section: 'Brasil', slug: 'brasil', title: 'Segundo item da faixa Brasil' }),
+        makePost(8, { section: 'Brasil', slug: 'brasil', title: 'Terceiro item da faixa Brasil' }),
+    ];
+    const homeMain = renderGhostTemplate('partials/home/opening.hbs', {
+        site: SITE,
+        custom: {
+            opening_layout: 'Fullscreen',
+            opening_image_fit: 'Crop',
+            band_1: 'brasil',
+            band_1_layout: 'Lead with list',
+        },
+        data: { posts: openingPosts },
+        helpers: {
+            get(_resource, options) {
+                return options.fn({ band: bandPosts }, { blockParams: [bandPosts] });
+            },
+        },
+    });
+    await fulfillPlaceholderImages(page);
+    return mountSyntheticPage(page, {
+        url: 'https://cisma.test/',
+        theme,
+        headerMode: 'masthead',
+        bodyClass: 'home-template',
+        headerHtml: REAL_HEADER,
+        withDrawer: true,
+        withReadingTools: true,
+        withFooter: true,
+        withAnnouncer: true,
+        settle: true,
+        mainHtml: `${homeMain}<p class="home-archive"><a class="home-archive__link" href="https://cisma.test/textos/">Todos os textos →</a></p>`,
+        footerHtml: REAL_FOOTER,
+    });
+};
+
+const loadTag = async (page, { theme }) => {
+    const tagPosts = [
+        makePost(1, { section: 'Brasil', slug: 'brasil', title: 'Ensaio de capa da editoria Brasil' }),
+        makePost(2, { section: 'Brasil', slug: 'brasil', title: 'Segundo ensaio da editoria Brasil' }),
+        makePost(3, { section: 'Brasil', slug: 'brasil', title: 'Terceiro ensaio da editoria Brasil' }),
+    ];
+    const tagMain = renderGhostTemplate('tag.hbs', {
+        site: SITE,
+        context: ['tag'],
+        custom: { feed_layout: 'Three columns' },
+        data: {
+            tag: { name: 'Brasil', slug: 'brasil', description: 'Cobertura e análise política.', url: '/categoria/brasil/' },
+            posts: tagPosts,
+            pagination: { total: 3, page: 1, pages: 1 },
+        },
+    });
+    await fulfillPlaceholderImages(page);
+    return mountSyntheticPage(page, {
+        url: 'https://cisma.test/categoria/brasil/',
+        theme,
+        headerMode: 'masthead',
+        bodyClass: 'tag-template',
+        headerHtml: REAL_HEADER,
+        withDrawer: true,
+        withReadingTools: true,
+        withFooter: true,
+        withAnnouncer: true,
+        settle: true,
+        mainHtml: tagMain,
+        footerHtml: REAL_FOOTER,
     });
 };
 
@@ -131,6 +186,20 @@ for (const theme of ['light', 'dark']) {
         test('post with table, footnotes, and newsletter box has zero violations', async ({ page, makeAxeBuilder }) => {
             await loadPost(page, { theme });
             await expect(page.locator('.article-provenance')).toBeVisible();
+            expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+        });
+
+        test('homepage Opening and Band have zero violations', async ({ page, makeAxeBuilder }) => {
+            await loadHome(page, { theme });
+            await expect(page.locator('.home-top')).toBeVisible();
+            await expect(page.locator('.band')).toHaveCount(1);
+            expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+        });
+
+        test('tag archive page has zero violations', async ({ page, makeAxeBuilder }) => {
+            await loadTag(page, { theme });
+            await expect(page.locator('.tag-header')).toBeVisible();
+            await expect(page.locator('.tag-lead')).toBeVisible();
             expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
         });
 

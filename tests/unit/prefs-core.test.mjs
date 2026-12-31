@@ -198,3 +198,36 @@ test('createPrefs caps cookie/storage length at 512 chars, treats null width as 
     assert.equal(dirPrefs.step('scale', 1).controls.scale.value, 1.1);
     assert.equal(dirPrefs.step('scale', -1).controls.scale.value, 1);
 });
+
+test('createPrefs handles QuotaExceededError, enforces min clamps without redundant writes, and falls back on invalid themeDefault', () => {
+    const quotaAdapter = {
+        ...createMemoryAdapter({ themeDefault: 'sepia' }),
+        writeStorage: () => {
+            const err = new Error('Quota exceeded');
+            err.name = 'QuotaExceededError';
+            throw err;
+        },
+    };
+    const quotaPrefs = createPrefs(quotaAdapter);
+    assert.equal(quotaPrefs.read().theme, 'light');
+    const themed = quotaPrefs.setTheme('dark');
+    assert.equal(themed.theme, 'dark');
+    assert.equal(quotaAdapter.state.applied.theme, 'dark');
+    assert.equal(JSON.parse(quotaAdapter.state.cookie).theme, 'dark');
+
+    for (const invalidDefault of ['sepia', '', null, undefined, 'system']) {
+        const res = applyPrefs(createMemoryAdapter({ themeDefault: invalidDefault, dark: false }));
+        assert.equal(res.theme, 'light', String(invalidDefault));
+    }
+
+    const minAdapter = createMemoryAdapter({ cookie: JSON.stringify({ scale: 0.75, width: 50, spacing: 0.85 }) });
+    const minPrefs = createPrefs(minAdapter);
+    const minView = minPrefs.read();
+    assert.equal(minView.controls.scale.atMin, true);
+    assert.equal(minView.controls.width.atMin, true);
+    assert.equal(minView.controls.spacing.atMin, true);
+    minPrefs.step('scale', -1);
+    minPrefs.step('width', -1);
+    minPrefs.step('spacing', -1);
+    assert.equal(minAdapter.state.writes, 0);
+});
