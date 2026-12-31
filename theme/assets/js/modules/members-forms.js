@@ -58,8 +58,15 @@ function clearNode(el) {
     if (el && el.childNodes.length) el.textContent = '';
 }
 
+function getOfflineMessage(form) {
+    const direct = elGetAttr.call(form, 'data-offline-msg');
+    if (direct) return direct;
+    const proxy = proxyForm();
+    return proxy ? (elGetAttr.call(proxy, 'data-offline-msg') || '') : '';
+}
+
 function setOfflineError(form) {
-    const offlineMsg = elGetAttr.call(form, 'data-offline-msg') || '';
+    const offlineMsg = getOfflineMessage(form);
     const errorEl = query(form, '[data-members-error]') || query(form, '.message-error');
     if (errorEl && offlineMsg) errorEl.textContent = offlineMsg;
     classListOf(form).add('error');
@@ -95,11 +102,8 @@ function syncFormState(form, state, { initial = false } = {}) {
         state.loadingTimer = setTimeout(() => {
             state.loadingTimer = 0;
             if (!classListOf(form).contains('loading')) return;
-            const offlineMsg = elGetAttr.call(form, 'data-offline-msg') || '';
-            const currentErr = query(form, '[data-members-error]') || query(form, '.message-error');
-            if (currentErr && offlineMsg) currentErr.textContent = offlineMsg;
             classListOf(form).remove('loading');
-            classListOf(form).add('error');
+            setOfflineError(form);
         }, LOADING_TIMEOUT_MS);
     }
 

@@ -207,20 +207,26 @@ test('shouldRestoreFocus(reason, target) controls focus restoration and closeAll
     ]);
 });
 
-test('closeTop derives Escape precedence from modal: true before non-modal overlays', () => {
-    const adapter = createFakeAdapter(0);
+test('closeTop dismisses the active overlay (modal or non-modal), skips closing overlays, and returns false when idle', () => {
+    const adapter = createFakeAdapter(200);
     const reg = createOverlayRegistry(adapter);
     reg.register({ id: 'reading', modal: false });
     reg.register({ id: 'custom-modal', modal: true });
+
+    // Mutual exclusion in open() ensures at most one overlay is open via the public API;
+    // closeTop() dismisses whichever overlay is open and skips entries already in 'closing'.
+    assert.equal(reg.closeTop('dismiss'), false);
 
     reg.open('reading');
     assert.equal(reg.closeTop('dismiss'), true);
     assert.equal(reg.isOpen('reading'), false);
     assert.equal(adapter.events.at(-1), 'focusToggle:reading');
+    assert.equal(reg.closeTop('dismiss'), false); // 'reading' is still 'closing'
 
     reg.open('custom-modal');
     assert.equal(reg.closeTop('dismiss'), true);
     assert.equal(reg.isOpen('custom-modal'), false);
+    assert.equal(adapter.state['custom-modal'].modalBg, false);
     assert.equal(adapter.events.at(-1), 'focusToggle:custom-modal');
     assert.equal(reg.closeTop('dismiss'), false);
 });

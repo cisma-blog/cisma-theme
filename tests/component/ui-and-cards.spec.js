@@ -2,6 +2,7 @@
 // reading progress bar, Drawer scroll-lock, 320px Reading Panel containment, and lang="en" localization.
 import { test, expect } from './fixtures.js';
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import {
     JS,
     ERROR_HBS,
@@ -1031,7 +1032,12 @@ test('author.hbs website-link rejects whitespace, backslash, bare scheme, and tr
     }
 });
 
-test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, and preserves nonce', async ({ page }) => {
+test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, and preserves nonce and integrity', async ({ page }) => {
+    const sri = (body) => `sha384-${createHash('sha384').update(body).digest('base64')}`;
+    const okBody = 'window.__okRan = (window.__okRan || 0) + 1;';
+    const okSri = sri(okBody);
+    const cardsBody = 'window.__cardsLoaded = (window.__cardsLoaded || []).concat(document.currentScript.src);';
+    const cardsSri = sri(cardsBody);
     const requested = [];
     const htmlPageA = `<!DOCTYPE html>
 <html lang="pt-BR" data-header="reading" data-theme-default="light">
@@ -1044,7 +1050,7 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
   <script src="https://evil.example/public/cards.min.js?v=1"></script>
   <script src="/other/public/cards.min.js?v=1"></script>
   <script src="/foo?x=/public/cards.min.js"></script>
-  <script src="/public/cards.min.js?v=1" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="/public/cards.min.js?v=1" nonce="cards-nonce-1" integrity="${cardsSri}" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body class="post-template">
 <div class="site-wrapper">
@@ -1077,7 +1083,7 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
     <script src="   "></script>
     <script src="https://evil.example/evil.js"></script>
     <script src="blob:https://cisma.test/evil"></script>
-    <script id="ok-script" src="/assets/ok.js" data-extra="strip" onload="window.__onloadAttr = true" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script id="ok-script" src="/assets/ok.js" nonce="ok-nonce-1" integrity="${okSri}" data-extra="strip" onload="window.__onloadAttr = true" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   </main>
   <div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>
 </div>
@@ -1089,8 +1095,8 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
         if (url === 'https://cisma.test/a/') return route.fulfill({ contentType: 'text/html', body: htmlPageA });
         if (url === 'https://cisma.test/b/') return route.fulfill({ contentType: 'text/html', body: htmlPageB });
         if (url.startsWith('https://cisma.test/assets/built/screen.css')) return route.fulfill({ contentType: 'text/css', body: '' });
-        if (url === 'https://cisma.test/assets/ok.js') return route.fulfill({ contentType: 'application/javascript', body: 'window.__okRan = (window.__okRan || 0) + 1;' });
-        if (url.includes('/public/cards.min.js')) return route.fulfill({ contentType: 'application/javascript', body: `window.__cardsLoaded = (window.__cardsLoaded || []).concat(${JSON.stringify(url)});` });
+        if (url === 'https://cisma.test/assets/ok.js') return route.fulfill({ contentType: 'application/javascript', body: okBody });
+        if (url.includes('/public/cards.min.js')) return route.fulfill({ contentType: 'application/javascript', body: cardsBody });
         return route.fulfill({ contentType: 'application/javascript', body: 'window.__badRan = true;' });
     });
 
@@ -1120,12 +1126,16 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
                             src: node.getAttribute('src'),
                             dataExtra: node.getAttribute('data-extra'),
                             onload: node.getAttribute('onload'),
+                            nonce: node.nonce,
+                            integrity: node.getAttribute('integrity'),
                             crossorigin: node.getAttribute('crossorigin'),
                             referrerpolicy: node.getAttribute('referrerpolicy'),
                         };
                     }
                     if (node.tagName === 'SCRIPT' && node.hasAttribute('data-cisma-reinit')) {
                         window.__cardScriptAttrs = {
+                            nonce: node.nonce,
+                            integrity: node.getAttribute('integrity'),
                             crossorigin: node.getAttribute('crossorigin'),
                             referrerpolicy: node.getAttribute('referrerpolicy'),
                         };
@@ -1143,7 +1153,9 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
     await expect(page.locator('#swup h1')).toHaveText('Page B');
     await expect(page.locator('#swup')).not.toHaveAttribute('aria-busy');
     await expect.poll(() => page.evaluate(() => window.__okRan)).toBe(1);
-    await expect.poll(() => page.evaluate(() => window.__cardsLoaded)).toEqual(['https://cisma.test/public/cards.min.js?v=1']);
+    await expect.poll(() => page.evaluate(() => window.__cardsLoaded)).toEqual([
+        'https://cisma.test/public/cards.min.js?v=1',
+    ]);
     expect(await page.evaluate(() => window.__swupBusySeen)).toBe(true);
     expect(await page.evaluate(() => window.__inlineRan)).toBe(false);
     expect(await page.evaluate(() => window.__badRan)).toBe(false);
@@ -1153,15 +1165,107 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
         src: 'https://cisma.test/assets/ok.js',
         dataExtra: null,
         onload: null,
+        nonce: 'ok-nonce-1',
+        integrity: okSri,
         crossorigin: 'anonymous',
         referrerpolicy: 'no-referrer',
     });
     expect(await page.evaluate(() => window.__cardScriptAttrs)).toEqual({
+        nonce: 'cards-nonce-1',
+        integrity: cardsSri,
         crossorigin: 'anonymous',
         referrerpolicy: 'no-referrer',
     });
     expect(requested.filter((u) => u.includes('evil.example') || u.includes('/content/files/'))).toEqual([]);
     expect(requested.filter((u) => u === 'https://cisma.test/b/')).toHaveLength(1);
+});
+
+test('Swup reinitGhostCards recovers reinitInFlight after 15s stalled script load', async ({ page }) => {
+    await page.clock.install();
+    const pageHtml = (heading, nextHref, withCard = true) => `<!DOCTYPE html>
+<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf6f1" />
+  <title>${heading}</title>
+  <link rel="stylesheet" href="/assets/built/screen.css?v=1" />
+  <script src="/public/cards.min.js?v=1"></script>
+</head>
+<body class="post-template">
+<div class="site-wrapper">
+  <main class="main-content transition-fade" id="swup" tabindex="-1">
+    <h1>${heading}</h1>
+    ${withCard ? '<div class="kg-toggle-card"></div>' : ''}
+    <a id="next" href="${nextHref}">Next</a>
+  </main>
+</div>
+</body></html>`;
+
+    let cardsRequests = 0;
+    let reinitCount = 0;
+    let stalledRoute = null;
+    await page.route('**/*', (route) => {
+        const url = route.request().url();
+        if (url === 'https://cisma.test/a/') return route.fulfill({ contentType: 'text/html', body: pageHtml('A', '/b/', false) });
+        if (url === 'https://cisma.test/b/') return route.fulfill({ contentType: 'text/html', body: pageHtml('B', '/c/', true) });
+        if (url === 'https://cisma.test/c/') return route.fulfill({ contentType: 'text/html', body: pageHtml('C', '/b/', true) });
+        if (url.startsWith('https://cisma.test/assets/built/screen.css')) return route.fulfill({ contentType: 'text/css', body: '' });
+        if (url === 'https://cisma.test/public/cards.min.js?v=1') {
+            cardsRequests++;
+            // Stall first reinit request (call #2 after initial <head> load) until recovery is verified
+            if (cardsRequests === 2) {
+                stalledRoute = route;
+                return;
+            }
+            return route.fulfill({
+                contentType: 'application/javascript',
+                headers: { 'cache-control': 'no-store' },
+                body: 'window.__cardsReinitRuns = (window.__cardsReinitRuns || 0) + 1;',
+            });
+        }
+        return route.abort();
+    });
+
+    await page.goto('https://cisma.test/a/');
+    await page.evaluate(() => {
+        window.__cardsReinitRuns = 0;
+        window.__reinitAppends = 0;
+        new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                for (const node of m.addedNodes) {
+                    if (node.tagName === 'SCRIPT' && node.hasAttribute('data-cisma-reinit')) window.__reinitAppends++;
+                }
+            }
+        }).observe(document.body, { childList: true });
+    });
+    await page.addScriptTag({ path: JS });
+    await page.waitForFunction(() => document.documentElement.classList.contains('swup-enabled'));
+
+    // First swap starts stalled reinit (#1)
+    await page.click('#next');
+    await expect(page.locator('#swup h1')).toHaveText('B');
+    reinitCount = await page.evaluate(() => window.__reinitAppends);
+    expect(reinitCount).toBe(1);
+
+    // Second swap before 15s is blocked while reinitInFlight is true
+    await page.click('#next');
+    await expect(page.locator('#swup h1')).toHaveText('C');
+    expect(await page.evaluate(() => window.__reinitAppends)).toBe(1);
+
+    // After 15s timeout recovery, next swap re-appends cards.min.js
+    await page.clock.fastForward(15001);
+    await page.click('#next');
+    await expect(page.locator('#swup h1')).toHaveText('B');
+    await expect.poll(() => page.evaluate(() => window.__reinitAppends)).toBe(2);
+    if (stalledRoute) {
+        await stalledRoute.fulfill({
+            contentType: 'application/javascript',
+            headers: { 'cache-control': 'no-store' },
+            body: 'window.__cardsReinitRuns = (window.__cardsReinitRuns || 0) + 1;',
+        });
+    }
+    await expect.poll(() => page.evaluate(() => window.__cardsReinitRuns)).toBeGreaterThanOrEqual(1);
 });
 
 test('members-forms allowlists data-members-autoredirect to true/false only', async ({ page }) => {
@@ -1635,6 +1739,7 @@ test('members-forms resists DOM clobbering, allowlists form type, skips disabled
             <input name="closest" type="hidden" value="x" />
             <input name="dataset" type="hidden" value="x" />
             <input name="querySelector" type="hidden" value="x" />
+            <input type="text" data-members-name value="Disabled Name" disabled />
             <input type="hidden" data-members-label value="enabled-label" />
             <input type="hidden" data-members-label value="disabled-label" disabled />
         `);
@@ -1647,6 +1752,7 @@ test('members-forms resists DOM clobbering, allowlists form type, skips disabled
             e.preventDefault();
             observed = {
                 type: proxy.dataset.membersForm,
+                names: [...proxy.querySelectorAll('input[data-members-name]')].map((el) => el.value),
                 labels: [...proxy.querySelectorAll('input[data-members-label]')].map((el) => el.value),
             };
             proxy.classList.add('loading');
@@ -1662,7 +1768,7 @@ test('members-forms resists DOM clobbering, allowlists form type, skips disabled
 
     expect(result).toEqual({
         prevented: true,
-        observed: { type: 'subscribe', labels: ['enabled-label'] },
+        observed: { type: 'subscribe', names: [], labels: ['enabled-label'] },
         loadingNow: true,
     });
 
@@ -1697,6 +1803,34 @@ test('members-forms surfaces error when proxy form lacks email input', async ({ 
     const sourceForm = page.locator('#swup form[data-members-form]');
     await expect(sourceForm).toHaveClass(/\berror\b/);
     await expect(sourceForm.locator('[data-members-error]')).toHaveText('Não foi possível conectar agora. Tente novamente em instantes.');
+});
+
+test('members-forms falls back to footer proxy offline message for native .kg-signup-card forms', async ({ page }) => {
+    const boxHtml = renderNewsletterBox();
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        withFooter: true,
+        mainHtml: '',
+        footerHtml: boxHtml,
+    });
+
+    await page.evaluate(async () => {
+        document.querySelector('.site-footer input[data-members-email]').remove();
+        const card = document.createElement('div');
+        card.className = 'kg-card kg-signup-card';
+        card.innerHTML = `
+            <form data-members-form="subscribe">
+                <input data-members-email type="email" value="reader@example.org" />
+                <div class="message-error"><span data-members-error>Generic invalid email</span></div>
+            </form>`;
+        document.getElementById('swup').append(card);
+        await new Promise((r) => queueMicrotask(r));
+        card.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    });
+
+    const cardForm = page.locator('.kg-signup-card form[data-members-form]');
+    await expect(cardForm).toHaveClass(/\berror\b/);
+    await expect(cardForm.locator('[data-members-error]')).toHaveText('Não foi possível conectar agora. Tente novamente em instantes.');
 });
 
 test('overlay preserves pre-existing inert siblings and supports declarative dismissOnOutsideClick', async ({ page }) => {
