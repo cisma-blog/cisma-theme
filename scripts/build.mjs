@@ -339,6 +339,21 @@ function normalizeTimestamps(dir, epoch) {
     utimesSync(dir, epoch, epoch);
 }
 
+function collectSortedFiles(root) {
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.isFile() && isPackagedFile(full)) {
+                files.push(path.relative(root, full).split(path.sep).join('/'));
+            }
+        }
+    };
+    walk(root);
+    return files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** Explicit allowlist zip: packages only Ghost theme files and legal notices (never .env, source CSS/JS, or .map files). */
 export function zipTheme({ rootDir = DEFAULT_ROOT, themeDir = path.join(rootDir, 'theme'), target } = {}) {
     const { name } = JSON.parse(readFileSync(path.join(themeDir, 'package.json'), 'utf8'));
@@ -354,11 +369,12 @@ export function zipTheme({ rootDir = DEFAULT_ROOT, themeDir = path.join(rootDir,
         const stagedZip = path.join(stageDir, 'theme.zip');
         copyThemeFiles({ rootDir, themeDir, dest: pkgDir });
         normalizeTimestamps(pkgDir, epoch);
-        const entries = readdirSync(pkgDir).sort();
-        execFileSync('zip', ['-qrX', stagedZip, ...entries, '-x', '*.map', '*.DS_Store'], {
+        const sortedFiles = collectSortedFiles(pkgDir);
+        execFileSync('zip', ['-qX', '-@', stagedZip], {
             cwd: pkgDir,
+            input: `${sortedFiles.join('\n')}\n`,
             env: { ...process.env, TZ: 'UTC' },
-            stdio: 'inherit',
+            stdio: ['pipe', 'inherit', 'inherit'],
         });
         mkdirSync(path.dirname(out), { recursive: true });
         const tmpOut = path.join(path.dirname(out), `.${path.basename(out)}.${process.pid}.tmp`);

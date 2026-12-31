@@ -448,12 +448,17 @@ test('zipTheme() rejects invalid package.json names, preserves existing target o
 
     try {
         mkdirSync(path.join(themeDir, 'partials'), { recursive: true });
-        mkdirSync(path.join(themeDir, 'assets/built'), { recursive: true });
+        mkdirSync(path.join(themeDir, 'assets/built/fonts'), { recursive: true });
         writeFileSync(path.join(tempRoot, 'LICENSE'), 'MIT License\n');
         writeFileSync(path.join(tempRoot, 'THIRD_PARTY_NOTICES.md'), 'OFL-1.1\n');
         writeFileSync(path.join(themeDir, 'default.hbs'), '<html></html>\n');
-        writeFileSync(path.join(themeDir, 'partials/header.hbs'), '<header></header>\n');
+        writeFileSync(path.join(themeDir, 'partials/z-entry.hbs'), '<header></header>\n');
+        writeFileSync(path.join(themeDir, 'partials/a-entry.hbs'), '<header></header>\n');
+        writeFileSync(path.join(themeDir, 'partials/Z-entry.hbs'), '<header></header>\n');
         writeFileSync(path.join(themeDir, 'assets/built/screen.css'), 'body{}\n');
+        writeFileSync(path.join(themeDir, 'assets/built/fonts/b.woff2'), 'b');
+        writeFileSync(path.join(themeDir, 'assets/built/fonts/a.woff2'), 'a');
+        writeFileSync(path.join(themeDir, 'assets/built/fonts/B.woff2'), 'B');
 
         writeFileSync(zipA, 'existing-zip-sentinel');
         for (const badName of ['../escape', 'foo/bar', '.hidden', '-flag', '', 'bad name', undefined]) {
@@ -475,8 +480,11 @@ test('zipTheme() rejects invalid package.json names, preserves existing target o
         );
         assert.equal(readFileSync(zipA, 'utf8'), 'existing-zip-sentinel');
 
-        mkdirSync(path.join(themeDir, 'assets/built'), { recursive: true });
+        mkdirSync(path.join(themeDir, 'assets/built/fonts'), { recursive: true });
         writeFileSync(path.join(themeDir, 'assets/built/screen.css'), 'body{}\n');
+        writeFileSync(path.join(themeDir, 'assets/built/fonts/b.woff2'), 'b');
+        writeFileSync(path.join(themeDir, 'assets/built/fonts/a.woff2'), 'a');
+        writeFileSync(path.join(themeDir, 'assets/built/fonts/B.woff2'), 'B');
         process.env.SOURCE_DATE_EPOCH = '1700000000';
         process.env.TZ = 'America/Sao_Paulo';
         utimesSync(path.join(themeDir, 'default.hbs'), 1600000000, 1600000000);
@@ -487,6 +495,25 @@ test('zipTheme() rejects invalid package.json names, preserves existing target o
         zipTheme({ rootDir: tempRoot, themeDir, target: zipB });
 
         assert.equal(sha256(zipA), sha256(zipB));
+
+        const asciiSort = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+        const rawEntries = execFileSync('unzip', ['-Z1', zipA], { encoding: 'utf8' })
+            .trim()
+            .split('\n');
+        assert.deepEqual(rawEntries, [
+            'LICENSE',
+            'THIRD_PARTY_NOTICES.md',
+            'assets/built/fonts/B.woff2',
+            'assets/built/fonts/a.woff2',
+            'assets/built/fonts/b.woff2',
+            'assets/built/screen.css',
+            'default.hbs',
+            'package.json',
+            'partials/Z-entry.hbs',
+            'partials/a-entry.hbs',
+            'partials/z-entry.hbs',
+        ]);
+        assert.deepEqual(rawEntries, [...rawEntries].sort(asciiSort));
     } finally {
         if (prevEpoch === undefined) delete process.env.SOURCE_DATE_EPOCH;
         else process.env.SOURCE_DATE_EPOCH = prevEpoch;
