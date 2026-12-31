@@ -24,8 +24,8 @@
   text-wrap: balance;
 }
 
-/* Viewport-budgeted leads (homepage Opening and lead-list Band) clamp deck to 2 lines on desktop */
-:is(.home-top, .band--lead-list) .card--lead .card__dek {
+/* Viewport-budgeted Opening lead clamps deck to 2 lines on desktop */
+.home-top .card--lead .card__dek {
   display: -webkit-box;
   overflow: hidden;
   margin-bottom: var(--space-2);
@@ -61,7 +61,7 @@
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--gap-home);
-  height: clamp(26rem, calc(100svh - var(--mast-h) - var(--sections-h) - var(--space-8)), 56rem); /* viewport below Masthead and .main-content top padding */
+  min-height: clamp(26rem, calc(100svh - var(--mast-h) - var(--sections-h) - var(--space-8)), 56rem); /* viewport below Masthead and .main-content top padding */
   padding-bottom: var(--space-8);
 }
 
@@ -74,7 +74,6 @@
 
 .home-top--fullscreen .card--lead:not(:has(.card__media)) {
   grid-template-columns: minmax(0, 1fr);
-  height: auto;
   min-height: 22rem;
 }
 
@@ -227,7 +226,7 @@
   .home-top--fullscreen .card--lead {
     display: flex;
     gap: 0;
-    height: auto;
+    min-height: 0;
     padding-bottom: 0;
   }
 
@@ -253,7 +252,7 @@
 
   .home-top .home-recent .card + .card::before { content: none; }
 
-  :is(.home-top, .band--lead-list) .card--lead .card__dek {
+  .home-top .card--lead .card__dek {
     display: block;
     -webkit-line-clamp: none;
   }

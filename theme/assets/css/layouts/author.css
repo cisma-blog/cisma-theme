@@ -46,6 +46,8 @@
   min-width: var(--touch-target);
   min-height: var(--touch-target);
   color: var(--color-text-main);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }
 
 .author-hero__meta a:hover { color: var(--color-accent); }

@@ -358,7 +358,11 @@ test('print media hides chrome/controls and preserves article prose, footnotes, 
                 <span class="article-provenance__note">Republished with permission.</span>
             </aside>`,
         bodyHtml: `
+            <figure class="article-hero"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Hero" /></figure>
             <p>Texto com nota[1] e <a href="https://example.org/fonte">referência externa</a>.</p>
+            <figure class="kg-card kg-image-card kg-width-wide"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Larga" /></figure>
+            <figure class="kg-card kg-image-card kg-width-full"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Total" /></figure>
+            <table><thead><tr><th>Coluna</th></tr></thead><tbody><tr><td>Dado</td></tr></tbody></table>
             <div class="kg-card kg-button-card"><a class="kg-btn kg-btn-accent" href="https://example.org/cta">Ação</a></div>
             <figure class="kg-card kg-bookmark-card"><a class="kg-bookmark-container" href="https://example.org/bookmark">Bookmark</a></figure>
             <p><a href="https://example.org/image-link"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Ilustração" /></a></p>
@@ -366,10 +370,10 @@ test('print media hides chrome/controls and preserves article prose, footnotes, 
             <p>[1]: Nota explicativa preservada na impressão.</p>
             <h2>Referências</h2>
             <ul><li>SILVA, Maria. Ensaio. 2026.</li></ul>`,
-        articleFooterHtml: `<footer class="article-footer" data-article-url="https://cisma.test/post/">${
+        articleFooterHtml: `<footer class="article-footer" data-article-url="https://cisma.test/post/"><section class="author-box"><p>Autora</p></section>${
             renderCiteBlock({ url: 'https://cisma.test/post/' })
         }</footer>`,
-        afterArticleHtml: '<section class="more" aria-label="Leia também"><h2>Leia também</h2></section>',
+        afterArticleHtml: '<section class="more" aria-label="Leia também"><h2>Leia também</h2></section><nav class="pagination" aria-label="Paginação"><a href="/page/2/">Mais</a></nav><div class="home-archive"><a href="/textos/">Todos</a></div>',
     });
 
     await page.evaluate(() => {
@@ -381,13 +385,43 @@ test('print media hides chrome/controls and preserves article prose, footnotes, 
     await expect(page.locator('[data-footnote-popover]')).toBeVisible();
     await page.emulateMedia({ media: 'print' });
 
-    for (const sel of ['.hd', '.reading-tools', '.reading-progress', '.article-signup', '.kg-signup-card', '.more', '.site-footer', '.article-cite', '[data-footnote-popover]']) {
+    for (const sel of ['.hd', '.reading-tools', '.reading-progress', '.article-signup', '.kg-signup-card', '.more', '.pagination', '.home-archive', '.site-footer', '.article-cite', '[data-footnote-popover]']) {
         await expect(page.locator(sel), sel).toBeHidden();
     }
     for (const sel of ['.article-title', '.article-provenance', '.article-content', '.footnotes', '.references']) {
         await expect(page.locator(sel), sel).toBeVisible();
     }
     expect(await page.locator('.article-provenance').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+
+    const printLayout = await page.evaluate(() => {
+        const wide = getComputedStyle(document.querySelector('.kg-width-wide'));
+        const full = getComputedStyle(document.querySelector('.kg-width-full'));
+        const hero = getComputedStyle(document.querySelector('.article-hero'));
+        const author = getComputedStyle(document.querySelector('.author-box'));
+        const thead = getComputedStyle(document.querySelector('.article-content thead'));
+        return {
+            wideMarginLeft: wide.marginLeft,
+            wideMarginRight: wide.marginRight,
+            wideMaxWidth: wide.maxWidth,
+            fullMarginLeft: full.marginLeft,
+            fullMarginRight: full.marginRight,
+            fullMaxWidth: full.maxWidth,
+            heroBreakInside: hero.breakInside,
+            authorBreakInside: author.breakInside,
+            theadDisplay: thead.display,
+        };
+    });
+    expect(printLayout).toEqual({
+        wideMarginLeft: '0px',
+        wideMarginRight: '0px',
+        wideMaxWidth: '100%',
+        fullMarginLeft: '0px',
+        fullMarginRight: '0px',
+        fullMaxWidth: '100%',
+        heroBreakInside: 'avoid',
+        authorBreakInside: 'avoid',
+        theadDisplay: 'table-header-group',
+    });
 
     const proseTypography = await page.locator('.article-content > p').first().evaluate((el) => {
         const cs = getComputedStyle(el);
@@ -416,6 +450,7 @@ test('print media hides chrome/controls and preserves article prose, footnotes, 
         transitionDuration: '0s',
     });
 
+    expect(await page.locator('.article-provenance__title a[href="https://jacobin.com/2026/01/crisis"]').evaluate((el) => getComputedStyle(el, '::after').content)).toContain('https://jacobin.com/2026/01/crisis');
     expect(await page.locator('.article-content a[href="https://example.org/fonte"]').evaluate((el) => getComputedStyle(el, '::after').content)).toContain('https://example.org/fonte');
     expect(await page.locator('.article-content .kg-bookmark-container').evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
     expect(await page.locator('.article-content a[href="https://example.org/image-link"]').evaluate((el) => getComputedStyle(el, '::after').content)).toBe('none');
@@ -1902,4 +1937,107 @@ test('reading-tools announces contextual changes via single #reading-status regi
 
     await page.click('[data-prefs-reset]');
     await expect(page.locator('#reading-status')).toHaveText('Padrão restaurado');
+});
+
+test('reading-tools stacks above reading-progress and below drawer, and short landscape un-fixes header', async ({ page }) => {
+    await loadSyntheticPage(page, {
+        viewport: { width: 640, height: 360 },
+        bodyHtml: '<p>Leitura em paisagem curta.</p>',
+    });
+
+    const layers = await page.evaluate(() => {
+        const tools = Number(getComputedStyle(document.querySelector('.reading-tools')).zIndex);
+        const progress = Number(getComputedStyle(document.querySelector('.reading-progress')).zIndex);
+        const drawer = Number(getComputedStyle(document.querySelector('.drawer')).zIndex);
+        const hdPos = getComputedStyle(document.querySelector('.hd')).position;
+        const wrapperPad = getComputedStyle(document.querySelector('.site-wrapper')).paddingTop;
+        const scrollPadTop = getComputedStyle(document.documentElement).scrollPaddingTop;
+        return { tools, progress, drawer, hdPos, wrapperPad, scrollPadTop };
+    });
+
+    expect(layers.tools).toBeGreaterThan(layers.progress);
+    expect(layers.tools).toBeLessThan(layers.drawer);
+    expect(layers.hdPos).toBe('relative');
+    expect(layers.wrapperPad).toBe('0px');
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const desktopMetrics = await page.evaluate(() => {
+        const rootFs = parseFloat(getComputedStyle(document.documentElement).fontSize);
+        return {
+            hdPos: getComputedStyle(document.querySelector('.hd')).position,
+            scrollPadTop: parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop),
+            expectedMinTop: (3.5 + 2.25 + 0.5) * rootFs,
+        };
+    });
+    expect(desktopMetrics.hdPos).toBe('fixed');
+    expect(desktopMetrics.scrollPadTop).toBeCloseTo(desktopMetrics.expectedMinTop, 1);
+});
+
+test('ergonomics: footnote gap, article-tags control border, cite status height, author meta underline, footer touch target, justification cutoff, and fullscreen lead min-height', async ({ page }) => {
+    await loadSyntheticPage(page, {
+        viewport: { width: 850, height: 800 },
+        withFooter: true,
+        settle: true,
+        bodyHtml: '<p>Texto com notas[1][2] suficientemente longo para verificar alinhamento.</p><p>[1]: Um.</p><p>[2]: Dois.</p>',
+        articleFooterHtml: `<footer class="article-footer" data-article-url="https://cisma.test/post/"><nav class="article-tags"><ul><li><a href="/t/">Tema</a></li></ul></nav>${renderCiteBlock()}</footer>`,
+        footerHtml: '<div class="site-footer__main"><nav class="site-footer__nav"><a href="/a/">A</a></nav></div>',
+    });
+
+    const metrics = await page.evaluate(() => {
+        const refs = document.querySelectorAll('.footnote-ref');
+        const tagLink = getComputedStyle(document.querySelector('.article-tags a'));
+        const status = getComputedStyle(document.querySelector('.article-cite__status'));
+        const footerLink = getComputedStyle(document.querySelector('.site-footer__nav a'));
+        const p = getComputedStyle(document.querySelector('.article-content > p'));
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--color-border-control)';
+        document.body.append(probe);
+        const borderControl = getComputedStyle(probe).color;
+        probe.remove();
+        return {
+            secondRefMargin: parseFloat(getComputedStyle(refs[1]).marginInlineStart),
+            tagBorderColor: tagLink.borderTopColor,
+            borderControl,
+            statusMinHeight: parseFloat(status.minHeight),
+            footerLinkMinWidth: parseFloat(footerLink.minWidth),
+            pAlign850: p.textAlign,
+        };
+    });
+    expect(metrics.secondRefMargin).toBeGreaterThan(0);
+    expect(metrics.tagBorderColor).toBe(metrics.borderControl);
+    expect(metrics.statusMinHeight).toBeGreaterThan(0);
+    expect(metrics.footerLinkMinWidth).toBeGreaterThanOrEqual(40);
+    expect(metrics.pAlign850).toBe('start');
+
+    await page.setViewportSize({ width: 1000, height: 800 });
+    expect(await page.locator('.article-content > p').first().evaluate((el) => getComputedStyle(el).textAlign)).toBe('justify');
+
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        headerMode: 'masthead',
+        mainHtml: `
+            <div class="author-hero"><div class="author-hero__meta"><a href="https://example.org">Site</a></div></div>
+            <section class="home-top home-top--fullscreen">
+                <article class="card card--lead card--title-60">
+                    <div class="card__media"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" /></div>
+                    <div class="card__body"><h1 class="card__title">Manchete</h1><p class="card__dek">Resumo</p></div>
+                </article>
+            </section>`,
+    });
+    const layout = await page.evaluate(() => {
+        const lead = getComputedStyle(document.querySelector('.home-top--fullscreen .card--lead'));
+        const leadRect = document.querySelector('.home-top--fullscreen .card--lead').getBoundingClientRect();
+        const titleFs = parseFloat(getComputedStyle(document.querySelector('.home-top--fullscreen .card__title')).fontSize);
+        const authorLink = getComputedStyle(document.querySelector('.author-hero__meta a'));
+        return {
+            leadMinHeight: parseFloat(lead.minHeight),
+            leadHeight: leadRect.height,
+            titleFs,
+            authorLinkDec: authorLink.textDecorationLine,
+        };
+    });
+    expect(layout.leadMinHeight).toBeGreaterThan(0);
+    expect(layout.leadHeight).toBeGreaterThanOrEqual(layout.leadMinHeight);
+    expect(layout.titleFs).toBeGreaterThan(22);
+    expect(layout.authorLinkDec).toBe('underline');
 });

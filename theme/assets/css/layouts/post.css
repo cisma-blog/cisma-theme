@@ -52,7 +52,7 @@
   color: var(--color-text-secondary);
 }
 
-.article-source a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.article-source a { color: inherit; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
 .article-source a:hover { color: var(--color-accent); }
 
 /* --- Hero image: wider than reading column (up to --hero-width), 3:2, credit bottom-right ---
@@ -100,6 +100,7 @@
   color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 3px;
+  overflow-wrap: anywhere;
 }
 
 .article-content > h2 {
@@ -153,6 +154,7 @@
   background: var(--color-surface-soft);
   font-family: var(--font-mono);
   font-size: 0.85em;
+  overflow-wrap: break-word;
 }
 
 .article-content .table-scroll {
@@ -335,10 +337,11 @@
 
 .article-provenance__note {
   margin-top: var(--space-1);
+  overflow-wrap: anywhere;
 }
 
 /* --- Responsive --- */
-@media (max-width: 768px) {
-  /* Narrow column: justification creates awkward word rivers on mobile */
+@media (max-width: 900px) {
+  /* Narrow column: justification creates awkward word rivers */
   .article-content p { text-align: start; }
 }

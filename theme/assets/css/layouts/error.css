@@ -23,18 +23,6 @@
   color: var(--color-text-main);
 }
 
-.error-page__brand .logo {
-  display: block;
-  width: auto;
-  height: 100%;
-}
-
-.error-page__brand .logo--wordmark {
-  display: inline-flex;
-  align-items: center;
-  font-size: calc(var(--logo-footer-h) * 0.9);
-}
-
 /* --- Copy --- */
 .error-page__code {
   margin: 0 0 var(--space-3);

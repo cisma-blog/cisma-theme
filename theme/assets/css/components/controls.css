@@ -121,7 +121,11 @@
   transition: opacity var(--transition-enter), transform var(--transition-enter);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :is(.reading-tools__panel, .footnote-popover),
-  :is(.reading-tools__panel, .footnote-popover)[data-open="true"] { transition: none; }
+@media (forced-colors: active) {
+  .choice[aria-pressed="true"] {
+    border-color: Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }

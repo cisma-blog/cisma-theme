@@ -57,9 +57,10 @@ const FULL_DRAWER = `
     </div>
   </div>`;
 
-const loadPost = (page, { theme, bodyClass = 'post-template' }) => {
+const loadPost = (page, { theme, bodyClass = 'post-template', url = 'https://cisma.test/post/' }) => {
     const newsletter = renderNewsletterBox();
     return mountSyntheticPage(page, {
+        url,
         theme,
         bodyClass,
         headerHtml: FULL_HEADER,
@@ -84,14 +85,18 @@ const loadPost = (page, { theme, bodyClass = 'post-template' }) => {
         },
     })}`,
         bodyHtml: `
-          <p>Parágrafo com nota de rodapé[1] e <a href="/referencia/">link no texto</a>.</p>
+          <p>Parágrafo com nota de rodapé[1][2] e <a href="/referencia/">link no texto</a> e <a href="https://example.org/abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz">https://example.org/abcdefghijklmnopqrstuvwxyz0123456789abcdefghijklmnopqrstuvwxyz</a>.</p>
+          <p>Código inline: <code>supercalifragilisticexpialidocious_long_identifier_token</code>.</p>
+          <div class="kg-card kg-signup-card kg-style-accent"><p>Leia mais na <a href="/sobre/">página sobre</a>.</p></div>
+          <div class="kg-card kg-header-card kg-style-accent"><p>Saiba mais no <a href="/arquivo/">arquivo</a>.</p></div>
           <table>
             <thead><tr><th scope="col">Item</th><th scope="col">Valor</th></tr></thead>
             <tbody><tr><td>A</td><td>1</td></tr><tr><td>B</td><td>2</td></tr></tbody>
           </table>
           <pre><code>const tema = 'cisma';</code></pre>
           <blockquote><p>Uma citação destacada com contraste legível.</p></blockquote>
-          <p>[1]: Nota explicativa sobre o argumento apresentado.</p>`,
+          <p>[1]: Nota explicativa sobre o argumento apresentado.</p>
+          <p>[2]: Segunda nota consecutiva.</p>`,
         articleFooterHtml: `
           <footer class="article-footer" data-article-url="https://cisma.test/post/">
             <nav class="article-tags" aria-label="Assuntos do texto">
@@ -109,7 +114,7 @@ const loadPost = (page, { theme, bodyClass = 'post-template' }) => {
             <nav class="site-footer__nav" aria-label="Editorias (rodapé)">
               <h2 class="site-footer__heading">Editorias</h2>
               <a href="/categoria/brasil/">Brasil</a>
-              <a href="/categoria/mundo/">Mundo</a>
+              <a href="/categoria/mundo/" aria-current="page">Mundo</a>
             </nav>
             <nav class="site-footer__nav" aria-label="Institucional (rodapé)">
               <h2 class="site-footer__heading">O Cisma</h2>
@@ -129,12 +134,71 @@ for (const theme of ['light', 'dark']) {
             expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
         });
 
-        test('article-provenance has zero horizontal overflow at 320px', async ({ page }) => {
+        test('article-provenance and prose URLs have zero horizontal overflow at 320px', async ({ page }) => {
             await loadPost(page, { theme });
             await page.setViewportSize({ width: 320, height: 640 });
             await waitForSettled(page);
             const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
             expect(overflow).toBeLessThanOrEqual(0);
+        });
+
+        test('accent Koenig card links inherit readable foreground color', async ({ page }) => {
+            await loadPost(page, { theme });
+            const cards = await page.evaluate(() => ['.kg-signup-card.kg-style-accent', '.kg-header-card.kg-style-accent'].map((sel) => {
+                const card = document.querySelector(sel);
+                const link = card.querySelector('a');
+                const cardCs = getComputedStyle(card);
+                const linkCs = getComputedStyle(link);
+                return { sel, cardColor: cardCs.color, cardBg: cardCs.backgroundColor, linkColor: linkCs.color };
+            }));
+            for (const c of cards) {
+                expect(c.linkColor, `${c.sel} (${theme})`).toBe(c.cardColor);
+                expect(c.linkColor, `${c.sel} (${theme})`).not.toBe(c.cardBg);
+            }
+        });
+
+        test('active navigation links and theme button expose non-color underlines (SC 1.4.1)', async ({ page }) => {
+            await loadPost(page, { theme, url: 'https://cisma.test/categoria/mundo/' });
+            await page.getByRole('button', { name: 'Ajustes de leitura' }).click();
+            await waitForSettled(page);
+            const decorations = await page.evaluate(() => ({
+                headerActive: getComputedStyle(document.querySelector('.hd__sections a[aria-current="page"]')).textDecorationLine,
+                drawerActive: getComputedStyle(document.querySelector('.drawer__nav a[aria-current="page"]')).textDecorationLine,
+                footerActive: getComputedStyle(document.querySelector('.site-footer__nav a[aria-current="page"]')).textDecorationLine,
+                themeActive: getComputedStyle(document.querySelector('.reading-tools__theme-btn[aria-pressed="true"]')).textDecorationLine,
+            }));
+            expect(decorations).toEqual({
+                headerActive: 'underline',
+                drawerActive: 'underline',
+                footerActive: 'underline',
+                themeActive: 'underline',
+            });
+        });
+
+        test('forced-colors cues stay visible for progress bar, header borders, skip link, active choice, and submit button', async ({ page }) => {
+            await loadPost(page, { theme });
+            await page.emulateMedia({ forcedColors: 'active' });
+            const cues = await page.evaluate(() => {
+                const progress = getComputedStyle(document.querySelector('.reading-progress'));
+                const sections = getComputedStyle(document.querySelector('.hd__sections'));
+                const skip = getComputedStyle(document.querySelector('.skip-link'));
+                const choice = getComputedStyle(document.querySelector('.choice[aria-pressed="true"]'));
+                const submit = getComputedStyle(document.querySelector('.newsletter-form button'));
+                return {
+                    progressAdjust: progress.forcedColorAdjust,
+                    sectionsBorderTop: parseFloat(sections.borderTopWidth),
+                    sectionsBorderBottom: parseFloat(sections.borderBottomWidth),
+                    skipBorderWidth: parseFloat(skip.borderTopWidth),
+                    choiceAdjust: choice.forcedColorAdjust,
+                    submitBorderWidth: parseFloat(submit.borderTopWidth),
+                };
+            });
+            expect(cues.progressAdjust).toBe('none');
+            expect(cues.sectionsBorderTop).toBeGreaterThanOrEqual(1);
+            expect(cues.sectionsBorderBottom).toBeGreaterThanOrEqual(1);
+            expect(cues.skipBorderWidth).toBeGreaterThanOrEqual(1);
+            expect(cues.choiceAdjust).toBe('none');
+            expect(cues.submitBorderWidth).toBeGreaterThanOrEqual(1);
         });
 
         test('dual visible newsletter boxes have zero violations and unique IDs', async ({ page, makeAxeBuilder }) => {

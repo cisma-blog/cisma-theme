@@ -118,7 +118,8 @@
   /* --- Layers --- */
   --z-raised: 1;   /* above sibling inside the same stacking context */
   --z-bar: 100;
-  --z-progress: 120; /* above Header, below Drawer */
+  --z-progress: 120; /* above Header, below Reading Panel and Drawer */
+  --z-panel: 130;    /* Reading Panel wrapper, above progress bar, below Drawer */
   --z-drawer: 150; /* Drawer, scrim, Reading Panel, footnote popover, and skip link */
 
   /* --- Motion --- */
@@ -241,5 +242,8 @@ html[data-theme="dark"] {
   :root {
     --transition-fast: 0s;
     --transition-base: 0s;
+    --transition-page: 0s;
+    --transition-enter: 0s;
+    --transition-exit: 0s;
   }
 }

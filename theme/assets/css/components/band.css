@@ -20,6 +20,7 @@
   font-weight: 400;
   line-height: var(--line-height-tight);
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .band__title a { color: var(--color-text-main); }
@@ -59,6 +60,15 @@
 .band--lead-list .card--lead { container-type: inline-size; }
 .band--lead-list .card--lead .card__media { margin-bottom: var(--space-3); }
 .band--lead-list .card--lead .card__title { font-size: var(--fs-home-band-lead); }
+
+.band--lead-list .card--lead .card__dek {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-home-dek);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 
 .band__list {
   display: grid;
@@ -154,6 +164,11 @@
   .band__list .card:first-child { border-top: var(--rule); }
 
   /* Natural vertical flow: drop viewport-height sizing so media and titles fill the column */
+  .band--lead-list .card--lead .card__dek {
+    display: block;
+    -webkit-line-clamp: none;
+  }
+
   .band--three .card__media { width: 100%; }
   .band--titles .card__title { font-size: var(--fs-home-titles); }
 }
