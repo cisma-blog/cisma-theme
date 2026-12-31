@@ -128,10 +128,11 @@ export function renderErrorHtml({
     const dict = LOCALES[lang] ?? LOCALES['pt-BR'];
     const resolvedTheme = initialTheme === 'Dark' ? 'dark' : initialTheme === 'System' ? 'system' : 'light';
     const rawThemeDefault = stripComments(readFileSync(path.join(ROOT, 'theme/partials/site/theme-default.hbs'), 'utf8')).trim();
-    const isLocal = siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1');
+    const isLoopback = /^https?:\/\/(?:localhost|127\.0\.0\.1)(?:$|[:/])|^https?:\/\/\[::1\]/.test(siteUrl);
+    const analyticsTag = isLoopback ? '' : `<script data-goatcounter="${siteUrl}/count" async src="/count.js"></script>`;
     const logoVars = { '@site.title': siteTitle, ...(siteLogo ? { '@site.logo': siteLogo } : {}) };
     const html = stripComments(readFileSync(ERROR_HBS, 'utf8'))
-        .replace(/\{\{\^match @site\.url "~" "localhost"\}\}\{\{\^match @site\.url "~" "127\.0\.0\.1"\}\}([\s\S]*?)\{\{\/match\}\}\{\{\/match\}\}/g, (_, inner) => (isLocal ? '' : inner))
+        .replace(/\{\{>\s*"site\/analytics"\}\}/g, analyticsTag)
         .replace(/\{\{>\s*"site\/theme-default"\}\}/g, rawThemeDefault)
         .replace(/\{\{~?#if @custom\.initial_theme\}\}[\s\S]*?\{\{\/if~?\}\}/g, resolvedTheme)
         .replace(/\{\{>\s*"site\/logo"\}\}/g, renderPartial('site/logo.hbs', { lang, vars: logoVars }))
@@ -293,6 +294,8 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partia
         'site/logo': '<span class="logo logo--wordmark" aria-hidden="true">{{@site.title}}</span>',
         'site/mastodon-link': readFileSync(path.join(ROOT, 'theme/partials/site/mastodon-link.hbs'), 'utf8'),
         'site/website-link': readFileSync(path.join(ROOT, 'theme/partials/site/website-link.hbs'), 'utf8'),
+        'site/analytics': readFileSync(path.join(ROOT, 'theme/partials/site/analytics.hbs'), 'utf8'),
+        'guard/safe-url': readFileSync(path.join(ROOT, 'theme/partials/guard/safe-url.hbs'), 'utf8'),
         'home/band-guard': readFileSync(path.join(ROOT, 'theme/partials/home/band-guard.hbs'), 'utf8'),
         'site/newsletter-box': '',
         'site/nav-links': '',
@@ -303,11 +306,13 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partia
         'site/reading-tools': '',
         'icons/close': '',
         'font-preload': '<link rel="preload" as="font" href="/font.woff2" />',
-        'media/preload': '',
+        'media/preload': readFileSync(path.join(ROOT, 'theme/partials/media/preload.hbs'), 'utf8'),
         'section/if-section': '',
         'section/label': '',
         'page/body': '',
-        'post/byline': '',
+        'post/byline': readFileSync(path.join(ROOT, 'theme/partials/post/byline.hbs'), 'utf8'),
+        'post/if-translation': readFileSync(path.join(ROOT, 'theme/partials/post/if-translation.hbs'), 'utf8'),
+        'post/body': readFileSync(path.join(ROOT, 'theme/partials/post/body.hbs'), 'utf8'),
         'post/head-structured-data': readFileSync(path.join(ROOT, 'theme/partials/post/head-structured-data.hbs'), 'utf8'),
         'post/provenance': readFileSync(path.join(ROOT, 'theme/partials/post/provenance.hbs'), 'utf8'),
         'post/provenance-link': readFileSync(path.join(ROOT, 'theme/partials/post/provenance-link.hbs'), 'utf8'),
@@ -367,9 +372,12 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partia
         if (!Array.isArray(items) || items.length === 0) return options.inverse?.(this) ?? '';
         const visibility = options?.hash?.visibility ?? 'public';
         const from = (options?.hash?.from ? parseInt(options.hash.from, 10) : 1) - 1;
-        const list = items
+        const to = options?.hash?.to ? parseInt(options.hash.to, 10) : undefined;
+        const limit = options?.hash?.limit ? parseInt(options.hash.limit, 10) : undefined;
+        let list = items
             .filter((item) => visibility === 'all' || (item.visibility ?? 'public') === visibility)
-            .slice(from);
+            .slice(from, to);
+        if (limit !== undefined && !Number.isNaN(limit)) list = list.slice(0, limit);
         if (!list.length) return options.inverse?.(this) ?? '';
         return list.map((item, idx) => {
             const data = hbs.createFrame(options.data);
@@ -378,6 +386,37 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partia
             data.index = idx;
             return options.fn(item, { data });
         }).join('');
+    });
+
+    hbs.registerHelper('concat', (...args) => {
+        const options = args.pop();
+        return new hbs.SafeString(args.flat().join(options?.hash?.separator ?? ''));
+    });
+
+    hbs.registerHelper('contrast_text_color', (value) => {
+        if (typeof value !== 'string') return '';
+        const hex = value.trim().replace(/^#/, '');
+        const full = /^[0-9a-f]{3}$/i.test(hex)
+            ? hex.split('').map((c) => c + c).join('')
+            : (/^[0-9a-f]{6}$/i.test(hex) ? hex : null);
+        if (!full) return '';
+        const r = parseInt(full.slice(0, 2), 16);
+        const g = parseInt(full.slice(2, 4), 16);
+        const b = parseInt(full.slice(4, 6), 16);
+        const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+        return yiq >= 128 ? '#15171A' : '#FFFFFF';
+    });
+
+    hbs.registerHelper('authors', function authorsHelper() {
+        const list = Array.isArray(this?.authors) ? this.authors : [];
+        const html = list.map((a) => `<a href="${hbs.escapeExpression(a.url ?? '#')}">${hbs.escapeExpression(a.name ?? '')}</a>`).join(', ');
+        return new hbs.SafeString(html);
+    });
+
+    hbs.registerHelper('reading_time', function readingTimeHelper(options) {
+        const mins = Number(this?.reading_time ?? 3);
+        const tpl = mins === 1 ? (options?.hash?.minute ?? '1 min read') : (options?.hash?.minutes ?? '% min read');
+        return String(tpl).replace('%', String(mins));
     });
 
     hbs.registerHelper('contentFor', function contentFor(name, options) {

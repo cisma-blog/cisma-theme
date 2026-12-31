@@ -1,0 +1,10 @@
+{{!-- First-party cookie-free GoatCounter (zero DB queries, safe in standalone error.hbs).
+      Omitted on loopback hosts (localhost, 127.0.0.1, [::1]) without false-positiving on domains like localhost-news.example. --}}
+{{#match @site.url "~$" "://localhost"}}
+{{else match @site.url "~" "://localhost:"}}
+{{else match @site.url "~" "://localhost/"}}
+{{else match @site.url "~$" "://127.0.0.1"}}
+{{else match @site.url "~" "://127.0.0.1:"}}
+{{else match @site.url "~" "://127.0.0.1/"}}
+{{else match @site.url "~" "://[::1]"}}
+{{else}}<script data-goatcounter="{{@site.url}}/count" async src="/count.js"></script>{{/match}}

@@ -60,14 +60,23 @@
   color: var(--color-text-secondary);
 }
 
-.author-box__all {
+.author-box__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-5);
+}
+
+.author-box__all,
+.author-box__mastodon {
   display: inline-flex;
   align-items: center;
   min-height: var(--touch-target);
   color: var(--color-accent);
 }
 
-.author-box__all:hover { color: var(--color-accent-strong); }
+.author-box__all:hover,
+.author-box__mastodon:hover { color: var(--color-accent-strong); }
 
 @media (max-width: 768px) {
   .author-box { grid-template-columns: 3.5rem 1fr; gap: var(--space-4); }

@@ -5,15 +5,5 @@
 {{#is "page"}}
     {{#page}}{{> "page/body"}}{{/page}}
 {{else}}
-    {{#post}}
-        {{> "post/head-structured-data" post_url=(url absolute="true")}}
-        <article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#match (tags visibility="internal" autolink="false") "~" "#original-"}} data-translation{{/match}}>
-            {{> "post/header"}}
-
-            <div class="article-content gh-content{{#if @custom.drop_cap}} has-dropcap{{/if}}">
-                {{content}}
-            </div>
-            <template id="cisma-end-mark">{{> "post/end-mark"}}</template>
-        </article>
-    {{/post}}
+    {{#post}}{{> "post/body"}}{{/post}}
 {{/is}}

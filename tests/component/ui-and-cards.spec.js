@@ -706,32 +706,39 @@ test('Fediverse Phase 1: post.hbs emits SSR <meta name="fediverse:creator"> into
 
     const withMultipleAndQuote = renderPost([
         { name: '#fediverse-a', visibility: 'internal', description: '@a@one.example' },
-        { name: '#fediverse-b', visibility: 'internal', description: '@b@two.example" onclick="x' },
+        { name: '#fediverse-b', visibility: 'internal', description: '@b@two.example"onclick="x' },
     ]);
     expect(withMultipleAndQuote).toContain('<meta name="fediverse:creator" content="@a@one.example" />');
-    expect(withMultipleAndQuote).toContain('<meta name="fediverse:creator" content="@b@two.example&quot; onclick&#x3D;&quot;x" />');
+    expect(withMultipleAndQuote).toContain('<meta name="fediverse:creator" content="@b@two.example&quot;onclick&#x3D;&quot;x" />');
 
     for (const invalidTags of [
         [{ name: 'Mundo', visibility: 'public', description: '@public@mastodon.social' }],
         [{ name: '#fediverse-empty', visibility: 'internal', description: '' }],
         [{ name: '#fediverse-noat', visibility: 'internal', description: 'user@mastodon.social' }],
         [{ name: '#fediverse-nodot', visibility: 'internal', description: '@incomplete' }],
+        [{ name: '#fediverse-bare', visibility: 'internal', description: '@.' }],
+        [{ name: '#fediverse-space', visibility: 'internal', description: '@b@two.example" onclick="x' }],
+        [{ name: '#fediverse-tab', visibility: 'internal', description: '@a\t@one.example' }],
+        [{ name: '#fediverse-lf', visibility: 'internal', description: '@a\n@one.example' }],
+        [{ name: '#fediverse-cr', visibility: 'internal', description: '@a\r@one.example' }],
         [{ name: '#fonte-ingles', visibility: 'internal', description: '@ignored@mastodon.social' }],
     ]) {
         expect(renderPost(invalidTags)).not.toContain('fediverse:creator');
     }
 });
 
-test('GoatCounter script is emitted for production URLs and omitted on localhost/127.0.0.1 in default.hbs and error.hbs', () => {
+test('GoatCounter script is emitted for production/localhost-prefix domains and omitted on localhost/127.0.0.1/[::1] in default.hbs and error.hbs', () => {
     for (const tpl of ['default.hbs', 'error.hbs']) {
-        const prod = renderGhostTemplate(tpl, { site: { url: 'https://cisma.blog' } });
-        expect(prod, `${tpl} prod`).toContain('<script data-goatcounter="https://cisma.blog/count" async src="/count.js"></script>');
-        expect(prod.indexOf('</body>'), `${tpl} before </body>`).toBeGreaterThan(prod.indexOf('data-goatcounter'));
-        if (tpl === 'default.hbs') {
-            expect(prod.indexOf('data-goatcounter'), 'outside #swup').toBeGreaterThan(prod.indexOf('</main>'));
+        for (const prodUrl of ['https://cisma.blog', 'https://localhost-news.example']) {
+            const prod = renderGhostTemplate(tpl, { site: { url: prodUrl } });
+            expect(prod, `${tpl} ${prodUrl}`).toContain(`<script data-goatcounter="${prodUrl}/count" async src="/count.js"></script>`);
+            expect(prod.indexOf('</body>'), `${tpl} before </body>`).toBeGreaterThan(prod.indexOf('data-goatcounter'));
+            if (tpl === 'default.hbs') {
+                expect(prod.indexOf('data-goatcounter'), 'outside #swup').toBeGreaterThan(prod.indexOf('</main>'));
+            }
         }
 
-        for (const localUrl of ['http://localhost:2368', 'http://127.0.0.1:2368']) {
+        for (const localUrl of ['http://localhost', 'http://localhost:2368', 'http://localhost/blog', 'http://127.0.0.1', 'http://127.0.0.1:2368', 'http://[::1]:2368', 'https://[::1]']) {
             const local = renderGhostTemplate(tpl, { site: { url: localUrl } });
             expect(local, `${tpl} ${localUrl}`).not.toContain('data-goatcounter');
             expect(local, `${tpl} ${localUrl}`).not.toContain('/count.js');
@@ -935,6 +942,7 @@ test('home/band.hbs guards slug against NQL metacharacters before running {{#get
     ]);
 
     for (const badSlug of [
+        '-brasil',
         'a"b',
         "a'b",
         'a,b',
@@ -954,6 +962,21 @@ test('home/band.hbs guards slug against NQL metacharacters before running {{#get
     ]) {
         expect(runBand(badSlug), `slug=${badSlug}`).toEqual([]);
     }
+
+    // band_index prevents duplicate section IDs when two bands share a slug; omitting it preserves id="band-{slug}"
+    const renderBandHtml = (bandIndex) => renderGhostTemplate('partials/home/band.hbs', {
+        data: { ...(bandIndex ? { band_index: bandIndex } : {}), slug: 'brasil', format: 'Titles only', exclude: 'abc123' },
+        helpers: {
+            get(resource, options) {
+                return options.fn({ band: [{ title: 'T', url: '/t/', primary_tag: { name: 'Brasil', url: '/categoria/brasil/' } }] }, { blockParams: [[{ title: 'T', url: '/t/', primary_tag: { name: 'Brasil', url: '/categoria/brasil/' } }]] });
+            },
+        },
+        partials: { 'feed/card': '' },
+    });
+    expect(renderBandHtml('2')).toContain('id="band-2-brasil"');
+    expect(renderBandHtml('2')).toContain('aria-labelledby="band-2-brasil"');
+    expect(renderBandHtml(null)).toContain('id="band-brasil"');
+    expect(renderBandHtml(null)).toContain('aria-labelledby="band-brasil"');
 });
 
 test('author.hbs website-link rejects whitespace, backslash, bare scheme, and triple-slash URLs', async ({ page }) => {
@@ -1389,4 +1412,148 @@ test('SSR translation provenance: structured #fonte-*, tight delimiter, partial 
     await page.setContent(`<body>${renderProvenance('Publicado originalmente em Revista Sul.')}</body>`);
     await expect(page.locator('aside.article-provenance')).toHaveCount(0);
     await expect(page.locator('p.article-source')).toHaveText('Publicado originalmente em Revista Sul.');
+});
+
+test('if-translation ignores #note-original-draft and byline omits empty #original-* description', async ({ page }) => {
+    const html = renderGhostTemplate('post.hbs', {
+        layout: 'default.hbs',
+        context: ['post'],
+        data: {
+            post: {
+                title: 'Nota editorial',
+                url: 'https://cisma.test/nota-editorial/',
+                authors: [{ name: 'Maria Silva', url: '/autor/maria-silva/' }],
+                tags: [{ name: '#note-original-draft', visibility: 'internal', description: 'Internal note' }],
+            },
+        },
+    });
+    expect(html).not.toContain('data-translation');
+    expect(html).toContain('<!-- ghost_head:schema -->');
+    expect(html).not.toContain('Traduzido por');
+
+    const emptyOrigHtml = renderGhostTemplate('partials/post/byline.hbs', {
+        data: {
+            authors: [{ name: 'Maria Silva', url: '/autor/maria-silva/' }],
+            tags: [{ name: '#original-empty', visibility: 'internal', description: '' }],
+        },
+    });
+    await page.setContent(`<body>${emptyOrigHtml}</body>`);
+    await expect(page.locator('.byline__orig')).toHaveCount(0);
+    await expect(page.locator('.byline')).not.toHaveClass(/byline--compact/);
+});
+
+test('custom-masthead.hbs post branch renders full post parity with post.hbs and author-box Mastodon link without site fallback', async ({ page }) => {
+    await page.route('https://cisma.test/content/images/**', (route) => route.fulfill({
+        contentType: 'image/gif',
+        body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64'),
+    }));
+    const postData = {
+        post: {
+            title: 'Ensaio completo',
+            url: 'https://cisma.test/ensaio-completo/',
+            feature_image: 'https://cisma.test/content/images/hero.jpg',
+            authors: [
+                { name: 'Ana Costa', url: '/autor/ana-costa/', bio: 'Pesquisadora.', mastodon: 'social.example/@ana' },
+                { name: 'Bruno Dias', url: '/autor/bruno-dias/', bio: 'Editor.', mastodon: '' },
+            ],
+            tags: [
+                { name: 'Brasil', visibility: 'public', url: '/categoria/brasil/' },
+                { name: 'Política', visibility: 'public', url: '/categoria/politica/' },
+                { name: '#fediverse-ana', visibility: 'internal', description: '@ana@social.example' },
+            ],
+        },
+    };
+    const html = renderGhostTemplate('custom-masthead.hbs', {
+        layout: 'default.hbs',
+        context: ['post'],
+        site: { mastodon: 'mastodon.social/@cisma' },
+        partials: { 'post/related': '<section class="more" aria-label="Leia também"></section>' },
+        data: postData,
+    });
+    expect(html).toContain('<meta name="fediverse:creator" content="@ana@social.example" />');
+    expect(html).toContain('<link rel="preload" as="image"');
+    await page.setContent(html);
+    await expect(page.locator('footer.article-footer')).toHaveCount(1);
+    await expect(page.locator('.article-cite')).toHaveCount(1);
+    await expect(page.locator('section.more')).toHaveCount(1);
+    await expect(page.locator('section.article-signup')).toHaveCount(1);
+    await expect(page.locator('.author-box')).toHaveCount(2);
+    const firstLinks = page.locator('.author-box').nth(0).locator('.author-box__links a[rel="me noopener"]');
+    await expect(firstLinks).toHaveCount(1);
+    await expect(firstLinks).toHaveAttribute('href', 'https://social.example/@ana');
+    await expect(page.locator('.author-box').nth(1).locator('.author-box__links a[rel="me noopener"]')).toHaveCount(0);
+});
+
+test('default.hbs emits --color-btn-text via contrast_text_color for dark and light accent colors', () => {
+    const darkAccent = renderGhostTemplate('default.hbs', { site: { accent_color: '#864343' } });
+    expect(darkAccent).toContain('--color-accent: #864343;');
+    expect(darkAccent).toContain('--color-btn-text: #FFFFFF;');
+
+    const lightAccent = renderGhostTemplate('default.hbs', { site: { accent_color: '#F5E050' } });
+    expect(lightAccent).toContain('--color-accent: #F5E050;');
+    expect(lightAccent).toContain('--color-btn-text: #15171A;');
+});
+
+test('tag.hbs page 1 preloads lead image and feed/card.hbs compact_srcset emits 300w/600w and 400x400 for list variant', async ({ page }) => {
+    await page.route('https://cisma.test/content/images/**', (route) => route.fulfill({
+        contentType: 'image/gif',
+        body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64'),
+    }));
+    const tagPage1 = renderGhostTemplate('tag.hbs', {
+        layout: 'default.hbs',
+        context: ['tag'],
+        partials: { 'feed/card': readFileSync('theme/partials/feed/card.hbs', 'utf8') },
+        data: {
+            tag: { name: 'Brasil', slug: 'brasil', url: '/categoria/brasil/' },
+            posts: [{ title: 'Capa', url: '/capa/', feature_image: 'https://cisma.test/content/images/lead.jpg' }],
+            pagination: { total: 1, page: 1, pages: 1 },
+        },
+    });
+    expect(tagPage1).toContain('<link rel="preload" as="image"');
+
+    const tagPage2 = renderGhostTemplate('tag.hbs', {
+        layout: 'default.hbs',
+        context: ['tag', 'paged'],
+        partials: { 'feed/card': readFileSync('theme/partials/feed/card.hbs', 'utf8') },
+        data: {
+            tag: { name: 'Brasil', slug: 'brasil', url: '/categoria/brasil/' },
+            posts: [{ title: 'Antigo', url: '/antigo/', feature_image: 'https://cisma.test/content/images/old.jpg' }],
+            pagination: { total: 13, page: 2, pages: 2 },
+        },
+    });
+    expect(tagPage2).not.toContain('<link rel="preload" as="image"');
+
+    const listCard = renderGhostTemplate('partials/feed/card.hbs', {
+        data: {
+            variant: 'list',
+            compact_srcset: true,
+            sizes: '9rem',
+            title: 'Item da lista',
+            url: '/item/',
+            feature_image: 'https://cisma.test/content/images/thumb.jpg',
+        },
+    });
+    await page.setContent(`<body>${listCard}</body>`);
+    const img = page.locator('.card--list img');
+    const srcset = await img.getAttribute('srcset');
+    expect(srcset).toContain('300w');
+    expect(srcset).toContain('600w');
+    expect(srcset).not.toContain('1000w');
+    expect(srcset).not.toContain('2000w');
+    await expect(img).toHaveAttribute('width', '400');
+    await expect(img).toHaveAttribute('height', '400');
+
+    const leadCard = renderGhostTemplate('partials/feed/card.hbs', {
+        data: {
+            variant: 'lead',
+            title: 'Destaque',
+            url: '/destaque/',
+            feature_image: 'https://cisma.test/content/images/lead.jpg',
+        },
+    });
+    await page.setContent(`<body>${leadCard}</body>`);
+    const leadImg = page.locator('.card--lead img');
+    expect(await leadImg.getAttribute('srcset')).toContain('2000w');
+    await expect(leadImg).toHaveAttribute('width', '600');
+    await expect(leadImg).toHaveAttribute('height', '400');
 });

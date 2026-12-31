@@ -1,0 +1,3 @@
+{{!-- Strictly newline-free block partial matching internal #original-* tags (never #note-original-*).
+      Params: invert (optional; when true, renders the block only when the post is NOT a translation).
+      Usage: {{#> "post/if-translation"}}…{{/post/if-translation}} or {{#> "post/if-translation" invert=true}}…{{/post/if-translation}} --}}{{~#if invert}}{{#match (concat ", " (tags visibility="internal" autolink="false") ", ") "~" ", #original-"}}{{else}}{{> @partial-block}}{{/match}}{{else}}{{#match (concat ", " (tags visibility="internal" autolink="false") ", ") "~" ", #original-"}}{{> @partial-block}}{{/match}}{{/if~}}

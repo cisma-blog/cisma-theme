@@ -1,22 +1,14 @@
 {{!-- Guarded Mastodon link (rel="me noopener"). Params: value, class (optional), label (optional, defaults to "Mastodon").
-      Rejects missing values, whitespace (space, tab, LF, CR), any backslash (\), leading slash (blocking // and /\), bare https://, triple-slash https:///, non-https:// schemes, and embedded //.
-      Guards strictly before calling social_url so empty or whitespace-only author values never fall back to @site.mastodon.
-      Note: Handlebars 4.7.x parses a single-quoted backslash as a 1-char backslash ONLY when no single quote or apostrophe appears anywhere later in the file (even in comments); never add one below the backslash match. --}}
+      Delegates URL validation to partials/guard/safe-url.hbs.
+      Rejects leading slash (// and /\), embedded //, and colons on raw handles before calling social_url
+      so empty or malformed author values never fall back to @site.mastodon. --}}
 {{#if value}}
-    {{#match value "~" " "}}
-    {{else match value "~" "	"}}
-    {{else match value "~" "
-"}}
-    {{else match value "~" ""}}
-    {{else match value "~" '\'}}
-    {{else match value "=" "https://"}}
-    {{else match value "~^" "https:///"}}
-    {{else match value "~^" "https://"}}
-        <a{{#if class}} class="{{class}}"{{/if}} href="{{value}}" rel="me noopener">{{#if label}}{{label}}{{else}}{{t "Mastodon"}}{{/if}}</a>
+    {{#match value "~^" "https://"}}
+        {{#> "guard/safe-url" href=value}}<a{{#if class}} class="{{class}}"{{/if}} href="{{value}}" rel="me noopener">{{#if label}}{{label}}{{else}}{{t "Mastodon"}}{{/if}}</a>{{/guard/safe-url}}
     {{else match value "~" ":"}}
     {{else match value "~^" "/"}}
     {{else match value "~" "//"}}
-    {{else match (social_url type="mastodon") "~^" "https://"}}
-        <a{{#if class}} class="{{class}}"{{/if}} href="{{social_url type="mastodon"}}" rel="me noopener">{{#if label}}{{label}}{{else}}{{t "Mastodon"}}{{/if}}</a>
+    {{else}}
+        {{#> "guard/safe-url" href=(concat "https://" value)}}{{#> "guard/safe-url" href=(social_url type="mastodon")}}<a{{#if class}} class="{{class}}"{{/if}} href="{{social_url type="mastodon"}}" rel="me noopener">{{#if label}}{{label}}{{else}}{{t "Mastodon"}}{{/if}}</a>{{/guard/safe-url}}{{/guard/safe-url}}
     {{/match}}
 {{/if}}

@@ -11,8 +11,10 @@ const themeDir = path.join(root, 'theme');
 test('theme/package.json satisfies Ghost 6 custom setting and image size contracts', () => {
     const pkg = JSON.parse(readFileSync(path.join(themeDir, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
-    assert.equal(pkg.engines.ghost, '>=6.20.0');
+    assert.equal(pkg.engines.ghost, '>=6.57.1');
     assert.deepEqual(pkg.config.image_sizes.icon, { width: 180, height: 180 });
+    assert.equal('xxs' in pkg.config.image_sizes, false, 'unused image_sizes.xxs must be removed');
+    assert.equal('xs' in pkg.config.image_sizes, false, 'unused image_sizes.xs must be removed');
     const keys = Object.keys(pkg.config.custom);
     assert.equal(keys.length, 19);
     for (const [key, setting] of Object.entries(pkg.config.custom)) {
@@ -112,11 +114,52 @@ test('template DRY and Ghost runtime safety contracts hold', () => {
     assert.equal(/[\r\n]/.test(ifSectionBody), false, 'partials/section/if-section.hbs body must stay strictly newline-free');
     assert.equal(/[\r\n]$/.test(ifSection), false, 'partials/section/if-section.hbs must not end with a newline');
 
+    const ifTranslation = readFileSync(path.join(themeDir, 'partials/post/if-translation.hbs'), 'utf8');
+    const ifTranslationBody = ifTranslation.replace(/\{\{!--[\s\S]*?--\}\}/g, '');
+    assert.equal(/[\r\n]/.test(ifTranslationBody), false, 'partials/post/if-translation.hbs body must stay strictly newline-free');
+    assert.equal(/[\r\n]$/.test(ifTranslation), false, 'partials/post/if-translation.hbs must not end with a newline');
+
+    const safeUrl = readFileSync(path.join(themeDir, 'partials/guard/safe-url.hbs'), 'utf8');
+    const safeUrlOutsideMatchLiterals = safeUrl
+        .replace(/\{\{!--[\s\S]*?--\}\}/g, '')
+        .replace(/"\n"/g, '""')
+        .replace(/"\r"/g, '""');
+    assert.equal(/[\r\n]/.test(safeUrlOutsideMatchLiterals), false, 'partials/guard/safe-url.hbs must stay newline-free outside LF/CR match literals');
+    assert.equal(/[\r\n]$/.test(safeUrl), false, 'partials/guard/safe-url.hbs must not end with a newline');
+    assert.match(safeUrl, /"~"\s+"\x0b"/, 'safe-url.hbs must reject vertical tab (\\x0b)');
+    assert.match(safeUrl, /"~"\s+"\x0c"/, 'safe-url.hbs must reject form feed (\\x0c)');
+
     const card = readFileSync(path.join(themeDir, 'partials/feed/card.hbs'), 'utf8');
     assert.equal(card.includes('data-primary-tag'), false, 'unused data-primary-tag must not be emitted on cards');
 
-    const post = readFileSync(path.join(themeDir, 'post.hbs'), 'utf8');
-    assert.equal(post.includes('data-cite-translator'), false, 'duplicate data-cite-translator must not be emitted on posts');
+    const postBody = readFileSync(path.join(themeDir, 'partials/post/body.hbs'), 'utf8');
+    assert.equal(postBody.includes('data-cite-translator'), false, 'duplicate data-cite-translator must not be emitted on posts');
+    for (const rel of ['post.hbs', 'custom-masthead.hbs']) {
+        const src = readFileSync(path.join(themeDir, rel), 'utf8');
+        assert.ok(src.includes('{{> "post/body"}}'), `${rel} must delegate post rendering to post/body`);
+    }
+
+    const byline = readFileSync(path.join(themeDir, 'partials/post/byline.hbs'), 'utf8');
+    assert.equal(byline.includes('byline--compact'), false, 'dead .byline--compact must be removed');
+    assert.ok(byline.includes('post/if-translation'), 'byline.hbs must use post/if-translation');
+
+    const themeChoice = readFileSync(path.join(themeDir, 'partials/site/theme-choice.hbs'), 'utf8');
+    assert.equal(themeChoice.includes('choice__icon'), false, 'dead .choice__icon must be removed');
+    assert.ok(themeChoice.includes('id="drawer-theme-label"'), 'theme-choice.hbs must define id="drawer-theme-label"');
+    assert.ok(themeChoice.includes('aria-labelledby="drawer-theme-label"'), 'theme-choice.hbs must use aria-labelledby="drawer-theme-label"');
+
+    const defaultHbs = readFileSync(path.join(themeDir, 'default.hbs'), 'utf8');
+    const errorHbs = readFileSync(path.join(themeDir, 'error.hbs'), 'utf8');
+    assert.ok(defaultHbs.includes('{{> "site/analytics"}}'), 'default.hbs must delegate GoatCounter to site/analytics');
+    assert.ok(errorHbs.includes('{{> "site/analytics"}}'), 'error.hbs must delegate GoatCounter to site/analytics');
+    assert.ok(defaultHbs.includes('contrast_text_color @site.accent_color'), 'default.hbs must emit --color-btn-text via contrast_text_color');
+    assert.ok(defaultHbs.includes('post/if-translation'), 'default.hbs must use post/if-translation');
+
+    const opening = readFileSync(path.join(themeDir, 'partials/home/opening.hbs'), 'utf8');
+    assert.match(opening, /\{\{#\*inline "lead"\}\}/, 'opening.hbs must collapse repeated lead card calls via inline "lead"');
+    for (let i = 1; i <= 5; i++) {
+        assert.ok(opening.includes(`band_index="${i}"`), `opening.hbs must pass band_index="${i}" to home/band`);
+    }
 
     const relatedFetch = readFileSync(path.join(themeDir, 'partials/post/related-fetch.hbs'), 'utf8');
     assert.equal(/\{\{#\*inline/.test(relatedFetch), false, 'related-fetch.hbs must be a registered partial, not inline');
@@ -165,36 +208,36 @@ test('Fediverse Phase 1 discovery seams stay SSR-only, guarded, and preserve hea
         assert.ok(src.includes(expectedCall), `${rel} must delegate to ${expectedCall}`);
     }
 
+    const safeUrlPartial = readFileSync(path.join(themeDir, 'partials/guard/safe-url.hbs'), 'utf8');
+    assert.match(safeUrlPartial, /"~"\s+" "/, 'safe-url.hbs must reject spaces');
+    assert.match(safeUrlPartial, /"~"\s+"\t"/, 'safe-url.hbs must reject literal tabs');
+    assert.match(safeUrlPartial, /"~"\s+"\n"/, 'safe-url.hbs must reject literal newlines');
+    assert.match(safeUrlPartial, /"~"\s+"\r"/, 'safe-url.hbs must reject literal carriage returns');
+    assert.match(safeUrlPartial, /"~"\s+"\x0b"/, 'safe-url.hbs must reject vertical tab');
+    assert.match(safeUrlPartial, /"~"\s+"\x0c"/, 'safe-url.hbs must reject form feed');
+    assert.match(safeUrlPartial, /"="\s+"https:\/\/"/, 'safe-url.hbs must reject bare https://');
+    assert.match(safeUrlPartial, /"="\s+"http:\/\/"/, 'safe-url.hbs must reject bare http://');
+    assert.match(safeUrlPartial, /"~\^"\s+"https:\/\/\/"/, 'safe-url.hbs must reject triple-slash https:///');
+    assert.match(safeUrlPartial, /"~\^"\s+"http:\/\/\/"/, 'safe-url.hbs must reject triple-slash http:///');
+    assert.match(safeUrlPartial, /"~\^"\s+"https:\/\/"/, 'safe-url.hbs must require https://');
+
     const mastodonPartial = readFileSync(path.join(themeDir, 'partials/site/mastodon-link.hbs'), 'utf8');
+    assert.match(mastodonPartial, /guard\/safe-url/, 'mastodon-link.hbs must delegate URL validation to guard/safe-url');
     assert.match(mastodonPartial, /social_url\s+type="mastodon"/, 'mastodon-link.hbs must use {{social_url type="mastodon"}}');
     assert.match(mastodonPartial, /rel="me noopener"/, 'mastodon-link.hbs must mark Mastodon links rel="me noopener"');
-    assert.match(mastodonPartial, /"~\^"\s+"https:\/\/"/, 'mastodon-link.hbs must guard Mastodon URLs with https://');
-    assert.match(mastodonPartial, /"="\s+"https:\/\/"/, 'mastodon-link.hbs must reject bare https://');
-    assert.match(mastodonPartial, /"~\^"\s+"https:\/\/\/"/, 'mastodon-link.hbs must reject triple-slash https:///');
     assert.match(mastodonPartial, /"~\^"\s+"\/"/, 'mastodon-link.hbs must reject leading slash (// and /\\)');
     assert.match(mastodonPartial, /"~"\s+"\/\/"/, 'mastodon-link.hbs must reject embedded //');
-    assert.match(mastodonPartial, /"~"\s+" "/, 'mastodon-link.hbs must reject spaces');
-    assert.match(mastodonPartial, /"~"\s+"\t"/, 'mastodon-link.hbs must reject literal tabs');
-    assert.match(mastodonPartial, /"~"\s+"\n"/, 'mastodon-link.hbs must reject literal newlines');
-    assert.match(mastodonPartial, /"~"\s+"\r"/, 'mastodon-link.hbs must reject literal carriage returns');
     assert.match(mastodonPartial, /\{\{t "Mastodon"\}\}/, 'mastodon-link.hbs must use {{t "Mastodon"}}');
 
     const websitePartial = readFileSync(path.join(themeDir, 'partials/site/website-link.hbs'), 'utf8');
+    assert.match(websitePartial, /guard\/safe-url/, 'website-link.hbs must delegate URL validation to guard/safe-url');
+    assert.match(websitePartial, /allow_http=true/, 'website-link.hbs must allow http:// via allow_http=true');
     assert.match(websitePartial, /rel="noopener noreferrer"/, 'website-link.hbs must mark links rel="noopener noreferrer"');
-    assert.match(websitePartial, /"~"\s+" "/, 'website-link.hbs must reject spaces');
-    assert.match(websitePartial, /"~"\s+"\t"/, 'website-link.hbs must reject literal tabs');
-    assert.match(websitePartial, /"~"\s+"\n"/, 'website-link.hbs must reject literal newlines');
-    assert.match(websitePartial, /"~"\s+"\r"/, 'website-link.hbs must reject literal carriage returns');
-    assert.match(websitePartial, /"="\s+"https:\/\/"/, 'website-link.hbs must reject bare https://');
-    assert.match(websitePartial, /"="\s+"http:\/\/"/, 'website-link.hbs must reject bare http://');
-    assert.match(websitePartial, /"~\^"\s+"https:\/\/\/"/, 'website-link.hbs must reject triple-slash https:///');
-    assert.match(websitePartial, /"~\^"\s+"http:\/\/\/"/, 'website-link.hbs must reject triple-slash http:///');
 
     const bandGuardPartial = readFileSync(path.join(themeDir, 'partials/home/band-guard.hbs'), 'utf8');
     for (const [rel, src] of [
-        ['partials/site/mastodon-link.hbs', mastodonPartial],
+        ['partials/guard/safe-url.hbs', safeUrlPartial],
         ['partials/home/band-guard.hbs', bandGuardPartial],
-        ['partials/site/website-link.hbs', websitePartial],
     ]) {
         const bsIdx = src.indexOf("'\\'");
         assert.ok(bsIdx !== -1, `${rel} must contain single-quoted '\\' backslash guard`);
@@ -205,16 +248,16 @@ test('Fediverse Phase 1 discovery seams stay SSR-only, guarded, and preserve hea
     const getIdx = bandPartial.indexOf('{{#get "posts"');
     assert.ok(getIdx > 0, 'band.hbs must contain {{#get "posts"}}');
     const beforeGet = bandPartial.slice(0, getIdx);
-    for (const token of [`'"'`, `"'"`, `","`, `"["`, `"]"`, `"+"`, `":"`, `" "`, `"("`, `")"`, `"~"`, `"\t"`, `"\n"`, `"\r"`, 'home/band-guard']) {
+    for (const token of [`'"'`, `"'"`, `","`, `"["`, `"]"`, `"+"`, `":"`, `" "`, `"("`, `")"`, `"~"`, `"\t"`, `"\n"`, `"\r"`, '"~^" "-"', 'home/band-guard']) {
         assert.ok(beforeGet.includes(token), `band.hbs must guard slug against ${JSON.stringify(token)} before {{#get}}`);
     }
 
     const overlayJs = readFileSync(path.join(themeDir, 'assets/js/modules/overlay.js'), 'utf8');
     assert.match(overlayJs, /\bnew Map\(\)/, 'overlay.js must use new Map() for its registry');
 
-    const postHbs = readFileSync(path.join(themeDir, 'post.hbs'), 'utf8');
-    assert.match(postHbs, /\{\{#contentFor "head_meta"\}\}[\s\S]*<meta name="fediverse:creator" content="\{\{description\}\}" \/>[\s\S]*\{\{\/contentFor\}\}/);
-    assert.match(postHbs, /#fediverse-/);
+    const postBodyHbs = readFileSync(path.join(themeDir, 'partials/post/body.hbs'), 'utf8');
+    assert.match(postBodyHbs, /\{\{#contentFor "head_meta"\}\}[\s\S]*<meta name="fediverse:creator" content="\{\{description\}\}" \/>[\s\S]*\{\{\/contentFor\}\}/);
+    assert.match(postBodyHbs, /#fediverse-/);
 
     const jsDir = path.join(themeDir, 'assets/js');
     const checkNoFediverseJs = (dir) => {
@@ -242,9 +285,11 @@ test('brand extension points ship generic defaults and clone end-mark without in
     assert.equal(endMarkHbs.trim(), '<span class="end-mark__glyph" aria-hidden="true">∗</span>');
     assert.equal(/<svg\b/i.test(endMarkHbs), false, 'default end-mark.hbs must not hardcode an inline SVG');
 
+    const postBody = readFileSync(path.join(themeDir, 'partials/post/body.hbs'), 'utf8');
+    assert.match(postBody, /<template id="cisma-end-mark">\{\{>\s*"post\/end-mark"\}\}<\/template>/, 'post/body.hbs must emit #cisma-end-mark template');
     for (const rel of ['post.hbs', 'custom-masthead.hbs']) {
         const src = readFileSync(path.join(themeDir, rel), 'utf8');
-        assert.match(src, /<template id="cisma-end-mark">\{\{>\s*"post\/end-mark"\}\}<\/template>/, `${rel} must emit #cisma-end-mark template`);
+        assert.ok(src.includes('{{> "post/body"}}'), `${rel} must delegate to post/body`);
     }
 
     const postParser = readFileSync(path.join(themeDir, 'assets/js/modules/post-parser.js'), 'utf8');
@@ -276,30 +321,20 @@ test('translation provenance and structured metadata partials enforce URL guards
         ['partials/post/provenance-link.hbs', provLink],
         ['partials/post/head-structured-data.hbs', headSd],
     ]) {
-        assert.match(src, /"~"\s+" "/, `${rel} must reject spaces`);
-        assert.match(src, /"~"\s+"\t"/, `${rel} must reject literal tabs`);
-        assert.match(src, /"~"\s+"\n"/, `${rel} must reject literal newlines`);
-        assert.match(src, /"~"\s+"\r"/, `${rel} must reject literal carriage returns`);
-        assert.match(src, /"="\s+"https:\/\/"/, `${rel} must reject bare https://`);
-        assert.match(src, /"~\^"\s+"https:\/\/\/"/, `${rel} must reject triple-slash https:///`);
-        assert.match(src, /"~\^"\s+"https:\/\/"/, `${rel} must require https://`);
-        const bsIdx = src.indexOf("'\\'");
-        assert.ok(bsIdx !== -1, `${rel} must contain single-quoted '\\' backslash guard`);
-        assert.equal(src.slice(bsIdx + 3).includes("'"), false, `${rel} must have zero apostrophes/single quotes after '\\'`);
+        assert.ok(src.includes('guard/safe-url'), `${rel} must delegate URL validation to guard/safe-url`);
     }
 
     assert.match(provLink, /rel="noopener noreferrer"/, 'provenance-link.hbs must mark links rel="noopener noreferrer"');
     assert.equal(/\{\{\{/.test(prov), false, 'provenance.hbs must contain zero triple-brace expressions');
     assert.equal(/\{\{\{/.test(headSd), false, 'head-structured-data.hbs must contain zero triple-brace expressions');
     assert.equal(/\{\{json\s+\((?:url|date)\b/.test(headSd), false, 'head-structured-data.hbs must not pass SafeString url/date helpers to {{json}}');
+    assert.ok(headSd.includes('post/if-translation'), 'head-structured-data.hbs must use post/if-translation');
 
-    for (const rel of ['post.hbs', 'custom-masthead.hbs']) {
-        const src = readFileSync(path.join(themeDir, rel), 'utf8');
-        assert.ok(
-            src.includes('{{> "post/head-structured-data" post_url=(url absolute="true")}}'),
-            `${rel} must invoke post/head-structured-data with post_url`,
-        );
-    }
+    const postBody = readFileSync(path.join(themeDir, 'partials/post/body.hbs'), 'utf8');
+    assert.ok(
+        postBody.includes('{{> "post/head-structured-data" post_url=(url absolute="true")}}'),
+        'post/body.hbs must invoke post/head-structured-data with post_url',
+    );
 
     const header = readFileSync(path.join(themeDir, 'partials/post/header.hbs'), 'utf8');
     assert.ok(header.includes('{{> "post/provenance"}}'), 'partials/post/header.hbs must delegate #fonte-* rendering to post/provenance');

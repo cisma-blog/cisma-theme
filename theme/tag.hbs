@@ -23,6 +23,7 @@
 {{else}}
     <div class="tag-lead">
         {{#foreach posts limit="1"}}
+            {{> "media/preload" sizes="(max-width: 768px) 100vw, 42rem" include_small=true}}
             {{> "feed/card" variant="lead" heading="h2" eager=true sizes="(max-width: 768px) 100vw, 42rem"}}
         {{/foreach}}
     </div>

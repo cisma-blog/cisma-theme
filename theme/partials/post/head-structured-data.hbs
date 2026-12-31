@@ -4,25 +4,24 @@
       On translations (#original-* present), emits @graph JSON-LD node merging with base Article,
       original author nodes, and isBasedOn nodes parsed from #fonte-* descriptions.
       Ghost 6 split.js filters empty segments without trimming, so check " | " before "|".
-      Ghost 6 json.js does not unwrap SafeString, so never pass (url ...) or (date ...) to {{json}}.
-      Note: Handlebars 4.7.x parses a single-quoted backslash as a 1-char backslash ONLY when no single quote or apostrophe appears anywhere later in the file (even in comments); never add one below the backslash match. --}}
-{{#*inline "jsonld-is-based-on"}}{"@type": "CreativeWork"{{#if parts.[0]}}, "publisher": {"@type": "Organization", "name": {{json parts.[0]}} }{{/if}}{{#if parts.[1]}}, "name": {{json parts.[1]}}{{/if}}{{#if parts.[2]}}{{#match parts.[2] "~" " "}}{{else match parts.[2] "~" "	"}}{{else match parts.[2] "~" "
-"}}{{else match parts.[2] "~" ""}}{{else match parts.[2] "~" '\'}}{{else match parts.[2] "=" "https://"}}{{else match parts.[2] "~^" "https:///"}}{{else match parts.[2] "~^" "https://"}}, "url": {{json parts.[2]}}{{/match}}{{/if}}{{#if parts.[3]}}, "datePublished": {{json parts.[3]}}{{/if}} }{{/inline}}
+      Ghost 6 json.js does not unwrap SafeString, so never pass (url ...) or (date ...) to {{json}}. --}}
+{{#*inline "jsonld-is-based-on"}}{"@type": "CreativeWork"{{#if parts.[0]}}, "publisher": {"@type": "Organization", "name": {{json parts.[0]}} }{{/if}}{{#if parts.[1]}}, "name": {{json parts.[1]}}{{/if}}{{#if parts.[2]}}{{#> "guard/safe-url" href=parts.[2]}}, "url": {{json parts.[2]}}{{/guard/safe-url}}{{/if}}{{#if parts.[3]}}, "datePublished": {{json parts.[3]}}{{/if}} }{{/inline}}
 {{#contentFor "head_extra"}}
     <meta name="citation_title" content="{{title}}" />
-    {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
+    {{#> "post/if-translation"}}
         {{#foreach tags visibility="internal"}}
             {{#match name "~^" "#original-"}}{{#if description}}<meta name="citation_author" content="{{description}}" />{{/if}}{{/match}}
         {{/foreach}}
-    {{else}}
+    {{/post/if-translation}}
+    {{#> "post/if-translation" invert=true}}
         {{#foreach authors}}<meta name="citation_author" content="{{name}}" />{{/foreach}}
-    {{/match}}
+    {{/post/if-translation}}
     <meta name="citation_publication_date" content="{{date format="YYYY/MM/DD"}}" />
     <meta name="citation_journal_title" content="{{@site.title}}" />
     <meta name="citation_publisher" content="{{@site.title}}" />
     <meta name="citation_language" content="{{@site.locale}}" />
     <meta name="citation_fulltext_html_url" content="{{post_url}}" />
-    {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
+    {{#> "post/if-translation"}}
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -59,5 +58,5 @@
       ]
     }
     </script>
-    {{/match}}
+    {{/post/if-translation}}
 {{/contentFor}}

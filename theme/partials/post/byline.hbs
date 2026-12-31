@@ -1,12 +1,13 @@
 {{!-- Byline: "By <author> · <date> · <reading time>" (or "By <original> · Translated by <translator>" for translations).
       Param: compact (omits date for cards). Each "·" stays inside .byline__item so line wraps never orphan a dot. --}}
-<p class="byline{{#if compact}} byline--compact{{/if}}">
-    {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
-        <span class="byline__by">{{t "By"}} {{#foreach tags visibility="internal"}}{{#match name "~^" "#original-"}}<span class="byline__orig">{{description}}</span>{{/match}}{{/foreach}}</span>
+<p class="byline">
+    {{#> "post/if-translation"}}
+        <span class="byline__by">{{t "By"}} {{#foreach tags visibility="internal"}}{{#match name "~^" "#original-"}}{{#if description}}<span class="byline__orig">{{description}}</span>{{/if}}{{/match}}{{/foreach}}</span>
         <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <span class="byline__tr">{{t "Translated by"}} {{authors}}</span></span>
-    {{else}}
+    {{/post/if-translation}}
+    {{#> "post/if-translation" invert=true}}
         <span class="byline__by">{{t "By"}} {{authors}}</span>
-    {{/match}}
+    {{/post/if-translation}}
     {{#unless compact}}
         <span class="byline__item"><span class="byline__sep" aria-hidden="true">·</span> <time datetime="{{date format="YYYY-MM-DD"}}">{{date format=(t "D [de] MMMM [de] YYYY")}}</time></span>
     {{/unless}}

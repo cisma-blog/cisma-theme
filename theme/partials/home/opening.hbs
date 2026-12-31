@@ -1,20 +1,24 @@
 {{!-- Homepage Opening (lead post + 4 latest) and five Section Bands.
       Interface: either (posts) for Latest mode, or (lead, recent) for Featured mode.
       Owns slice offsets, empty-state fallback, title-length modifiers, and the 5-ID band exclusion list. --}}
+{{#*inline "lead"}}
+    {{> "feed/card" variant="lead" modifier=modifier heading="h1" eager=true sizes=sizes}}
+{{/inline}}
+
 {{#*inline "lead_card"}}
     {{#match @custom.opening_layout "=" "Classic"}}
         {{> "media/preload" sizes="(max-width: 768px) 100vw, 45rem" include_small=true}}
-        {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 45rem"}}
+        {{> lead sizes="(max-width: 768px) 100vw, 45rem"}}
     {{else}}
         {{> "media/preload" sizes="(max-width: 768px) 100vw, 58vw" include_small=true}}
         {{#match title.length "<=" 60}}
-            {{> "feed/card" variant="lead" modifier="title-60" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+            {{> lead modifier="title-60" sizes="(max-width: 768px) 100vw, 58vw"}}
         {{else match title.length "<=" 90}}
-            {{> "feed/card" variant="lead" modifier="title-90" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+            {{> lead modifier="title-90" sizes="(max-width: 768px) 100vw, 58vw"}}
         {{else match title.length "<=" 120}}
-            {{> "feed/card" variant="lead" modifier="title-120" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+            {{> lead modifier="title-120" sizes="(max-width: 768px) 100vw, 58vw"}}
         {{else}}
-            {{> "feed/card" variant="lead" heading="h1" eager=true sizes="(max-width: 768px) 100vw, 58vw"}}
+            {{> lead sizes="(max-width: 768px) 100vw, 58vw"}}
         {{/match}}
     {{/match}}
 {{/inline}}
@@ -37,11 +41,11 @@
 {{/inline}}
 
 {{#*inline "bands"}}
-{{> "home/band" slug=@custom.band_1 format=@custom.band_1_layout exclude=exclude}}
-{{> "home/band" slug=@custom.band_2 format=@custom.band_2_layout exclude=exclude}}
-{{> "home/band" slug=@custom.band_3 format=@custom.band_3_layout exclude=exclude}}
-{{> "home/band" slug=@custom.band_4 format=@custom.band_4_layout exclude=exclude}}
-{{> "home/band" slug=@custom.band_5 format=@custom.band_5_layout exclude=exclude}}
+{{> "home/band" band_index="1" slug=@custom.band_1 format=@custom.band_1_layout exclude=exclude}}
+{{> "home/band" band_index="2" slug=@custom.band_2 format=@custom.band_2_layout exclude=exclude}}
+{{> "home/band" band_index="3" slug=@custom.band_3 format=@custom.band_3_layout exclude=exclude}}
+{{> "home/band" band_index="4" slug=@custom.band_4 format=@custom.band_4_layout exclude=exclude}}
+{{> "home/band" band_index="5" slug=@custom.band_5 format=@custom.band_5_layout exclude=exclude}}
 {{/inline}}
 
 {{#if lead}}

@@ -5,7 +5,7 @@
   "demo": "https://cisma.blog",
   "version": "1.4.0",
   "engines": {
-    "ghost": ">=6.20.0"
+    "ghost": ">=6.57.1"
   },
   "license": "MIT",
   "repository": {
@@ -32,15 +32,9 @@
     "card_assets": true,
     "posts_per_page": 12,
     "image_sizes": {
-      "xxs": {
-        "width": 30
-      },
       "icon": {
         "width": 180,
         "height": 180
-      },
-      "xs": {
-        "width": 100
       },
       "s": {
         "width": 300

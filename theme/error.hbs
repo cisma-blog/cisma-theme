@@ -21,7 +21,6 @@
             <a class="error-page__link error-page__link--primary" href="{{@site.url}}">{{t "Back to home page →"}}</a>
         </div>
     </main>
-    {{!-- First-party cookie-free GoatCounter; omitted on localhost/127.0.0.1 so local Ghost and E2E make zero /count.js requests --}}
-    {{^match @site.url "~" "localhost"}}{{^match @site.url "~" "127.0.0.1"}}<script data-goatcounter="{{@site.url}}/count" async src="/count.js"></script>{{/match}}{{/match}}
+    {{> "site/analytics"}}
 </body>
 </html>
