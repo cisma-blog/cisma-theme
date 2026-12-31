@@ -1,0 +1,63 @@
+{{!-- Structured post metadata emitted into default.hbs head_extra slot.
+      Params: post_url (passed via (url absolute="true"), kept as raw SafeString outside {{json}}).
+      Emits Highwire/Google Scholar citation_* meta tags on all posts.
+      On translations (#original-* present), emits @graph JSON-LD node merging with base Article,
+      original author nodes, and isBasedOn nodes parsed from #fonte-* descriptions.
+      Ghost 6 split.js filters empty segments without trimming, so check " | " before "|".
+      Ghost 6 json.js does not unwrap SafeString, so never pass (url ...) or (date ...) to {{json}}.
+      Note: Handlebars 4.7.x parses a single-quoted backslash as a 1-char backslash ONLY when no single quote or apostrophe appears anywhere later in the file (even in comments); never add one below the backslash match. --}}
+{{#*inline "jsonld-is-based-on"}}{"@type": "CreativeWork"{{#if parts.[0]}}, "publisher": {"@type": "Organization", "name": {{json parts.[0]}} }{{/if}}{{#if parts.[1]}}, "name": {{json parts.[1]}}{{/if}}{{#if parts.[2]}}{{#match parts.[2] "~" " "}}{{else match parts.[2] "~" "	"}}{{else match parts.[2] "~" "
+"}}{{else match parts.[2] "~" ""}}{{else match parts.[2] "~" '\'}}{{else match parts.[2] "=" "https://"}}{{else match parts.[2] "~^" "https:///"}}{{else match parts.[2] "~^" "https://"}}, "url": {{json parts.[2]}}{{/match}}{{/if}}{{#if parts.[3]}}, "datePublished": {{json parts.[3]}}{{/if}} }{{/inline}}
+{{#contentFor "head_extra"}}
+    <meta name="citation_title" content="{{title}}" />
+    {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
+        {{#foreach tags visibility="internal"}}
+            {{#match name "~^" "#original-"}}{{#if description}}<meta name="citation_author" content="{{description}}" />{{/if}}{{/match}}
+        {{/foreach}}
+    {{else}}
+        {{#foreach authors}}<meta name="citation_author" content="{{name}}" />{{/foreach}}
+    {{/match}}
+    <meta name="citation_publication_date" content="{{date format="YYYY/MM/DD"}}" />
+    <meta name="citation_journal_title" content="{{@site.title}}" />
+    <meta name="citation_publisher" content="{{@site.title}}" />
+    <meta name="citation_language" content="{{@site.locale}}" />
+    <meta name="citation_fulltext_html_url" content="{{post_url}}" />
+    {{#match (tags visibility="internal" autolink="false") "~" "#original-"}}
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Article",
+          "@id": "{{post_url}}#article",
+          "headline": {{json title}},
+          "url": "{{post_url}}",
+          "mainEntityOfPage": "{{post_url}}",
+          "datePublished": "{{date format="YYYY-MM-DDTHH:mm:ssZ"}}",
+          "dateModified": "{{date updated_at format="YYYY-MM-DDTHH:mm:ssZ"}}",
+          "inLanguage": {{json @site.locale}}{{#if custom_excerpt}},
+          "description": {{json custom_excerpt}}{{/if}}{{#if feature_image}},
+          "image": {{json feature_image}}{{/if}},
+          "publisher": {
+            "@type": "Organization",
+            "name": {{json @site.title}},
+            "url": {{json @site.url}}
+          },
+          "translator": [{{#foreach authors}}{{#unless @first}}, {{/unless}}{"@type": "Person", "name": {{json name}} }{{/foreach}}]
+        }{{#foreach tags visibility="internal"}}{{#match name "~^" "#original-"}}{{#if description}},
+        {
+          "@id": "{{../post_url}}#article",
+          "author": {
+            "@type": "Person",
+            "name": {{json description}}
+          }
+        }{{/if}}{{/match}}{{/foreach}}{{#foreach tags visibility="internal"}}{{#match name "~^" "#fonte-"}}{{#if description}},
+        {
+          "@id": "{{../post_url}}#article",
+          "isBasedOn": {{#match description "~" "|"}}{{#match description "~" " | "}}{{#split description separator=" | " as |parts|}}{{> jsonld-is-based-on parts=parts}}{{/split}}{{else}}{{#split description separator="|" as |parts|}}{{> jsonld-is-based-on parts=parts}}{{/split}}{{/match}}{{else}}{"@type": "CreativeWork", "name": {{json description}} }{{/match}}
+        }{{/if}}{{/match}}{{/foreach}}
+      ]
+    }
+    </script>
+    {{/match}}
+{{/contentFor}}

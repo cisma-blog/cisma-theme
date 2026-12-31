@@ -1,0 +1,16 @@
+{{!-- Guarded translation provenance link (rel="noopener noreferrer"). Params: href, label.
+      Rejects missing values, whitespace (space, tab, LF, CR), any backslash (\), bare https://, triple-slash https:///, and non-https:// schemes.
+      Note: Handlebars 4.7.x parses a single-quoted backslash as a 1-char backslash ONLY when no single quote or apostrophe appears anywhere later in the file (even in comments); never add one below the backslash match. --}}
+{{#if href}}
+    {{#match href "~" " "}}{{label}}
+    {{else match href "~" "	"}}{{label}}
+    {{else match href "~" "
+"}}{{label}}
+    {{else match href "~" ""}}{{label}}
+    {{else match href "~" '\'}}{{label}}
+    {{else match href "=" "https://"}}{{label}}
+    {{else match href "~^" "https:///"}}{{label}}
+    {{else match href "~^" "https://"}}<a href="{{href}}" rel="noopener noreferrer">{{label}}</a>
+    {{else}}{{label}}
+    {{/match}}
+{{else}}{{label}}{{/if}}

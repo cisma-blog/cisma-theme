@@ -222,7 +222,7 @@ function groupReferences(content) {
         const current = next;
         next = next.nextElementSibling;
         if (current.classList.contains('footnotes')) continue;
-        if (stopTags.includes(current.tagName) || current.classList.contains('kg-signup-card')) break;
+        if (stopTags.includes(current.tagName) || current.classList.contains('kg-signup-card') || current.classList.contains('article-provenance')) break;
         block.append(current);
     }
     content.append(block);
@@ -236,7 +236,7 @@ const SOURCE_MAX_CHARS = 280;
 
 function moveSourceCredit(content) {
     const header = content.closest('article[data-translation]')?.querySelector('.article-header');
-    if (!header || header.querySelector('.article-source')) return;
+    if (!header || header.querySelector('.article-source, .article-provenance')) return;
     const children = [...content.children].filter((el) => !el.matches('.footnotes, .references, .footnotes-sep'));
     const hr = children.map((el) => el.tagName).lastIndexOf('HR');
     if (hr < 0) return;

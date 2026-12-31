@@ -6,6 +6,7 @@
     {{#page}}{{> "page/body"}}{{/page}}
 {{else}}
     {{#post}}
+        {{> "post/head-structured-data" post_url=(url absolute="true")}}
         <article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#match (tags visibility="internal" autolink="false") "~" "#original-"}} data-translation{{/match}}>
             {{> "post/header"}}
 

@@ -15,6 +15,7 @@
 {{/foreach}}
 {{/contentFor}}
 {{/match}}
+{{> "post/head-structured-data" post_url=(url absolute="true")}}
 {{> "media/preload" sizes="(max-width: 768px) 100vw, 68rem"}}
 <article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#match (tags visibility="internal" autolink="false") "~" "#original-"}} data-translation{{/match}}>
     {{> "post/header"}}

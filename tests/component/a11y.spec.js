@@ -5,6 +5,7 @@ import {
     renderNewsletterBox,
     renderErrorHtml,
     renderCiteBlock,
+    renderGhostTemplate,
     waitForSettled,
     mountSyntheticPage,
 } from './render.js';
@@ -72,7 +73,16 @@ const loadPost = (page, { theme, bodyClass = 'post-template' }) => {
         articleHeaderHtml: `
           <a class="article-section" href="/categoria/mundo/">Mundo</a>
           <h1 class="article-title">Ensaio de acessibilidade</h1>
-          <p class="byline">Por Maria Silva · 12 de dezembro de 2026 · 5 min de leitura</p>`,
+          <p class="byline">Por Maria Silva · 12 de dezembro de 2026 · 5 min de leitura</p>
+          ${renderGhostTemplate('partials/post/provenance.hbs', {
+        data: {
+            tags: [{
+                name: '#fonte-jacobin',
+                visibility: 'internal',
+                description: 'Jacobin | A Very Long Title About Global Political Economy | https://jacobin.com/2026/01/very-long-unbroken-segment-for-mobile-overflow-check | 2026-01-15 | Republished with permission.',
+            }],
+        },
+    })}`,
         bodyHtml: `
           <p>Parágrafo com nota de rodapé[1] e <a href="/referencia/">link no texto</a>.</p>
           <table>
@@ -115,7 +125,16 @@ for (const theme of ['light', 'dark']) {
     test.describe(`WCAG 2.2 AA synthetic (${theme})`, () => {
         test('post with table, footnotes, and newsletter box has zero violations', async ({ page, makeAxeBuilder }) => {
             await loadPost(page, { theme });
+            await expect(page.locator('.article-provenance')).toBeVisible();
             expect((await makeAxeBuilder().analyze()).violations).toEqual([]);
+        });
+
+        test('article-provenance has zero horizontal overflow at 320px', async ({ page }) => {
+            await loadPost(page, { theme });
+            await page.setViewportSize({ width: 320, height: 640 });
+            await waitForSettled(page);
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            expect(overflow).toBeLessThanOrEqual(0);
         });
 
         test('dual visible newsletter boxes have zero violations and unique IDs', async ({ page, makeAxeBuilder }) => {

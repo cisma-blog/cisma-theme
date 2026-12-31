@@ -305,7 +305,13 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partia
         'font-preload': '<link rel="preload" as="font" href="/font.woff2" />',
         'media/preload': '',
         'section/if-section': '',
-        'post/header': '',
+        'section/label': '',
+        'page/body': '',
+        'post/byline': '',
+        'post/head-structured-data': readFileSync(path.join(ROOT, 'theme/partials/post/head-structured-data.hbs'), 'utf8'),
+        'post/provenance': readFileSync(path.join(ROOT, 'theme/partials/post/provenance.hbs'), 'utf8'),
+        'post/provenance-link': readFileSync(path.join(ROOT, 'theme/partials/post/provenance-link.hbs'), 'utf8'),
+        'post/header': readFileSync(path.join(ROOT, 'theme/partials/post/header.hbs'), 'utf8'),
         'post/author-avatar': '',
         'post/end-mark': '<span class="end-mark__glyph" aria-hidden="true">∗</span>',
         'post/related': '',
@@ -394,14 +400,65 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partia
         return String(tpl).replace('%', String(n));
     });
 
-    hbs.registerHelper('date', (options) => (options?.hash?.format === 'YYYY' ? '2026' : '2026-05-03'));
-    hbs.registerHelper('url', function urlHelper() { return this?.url ?? 'https://cisma.test/post/'; });
+    hbs.registerHelper('json', (value) => {
+        if (value === undefined) return '';
+        // Match Ghost 6.84.0 json.js: do NOT unwrap SafeString so accidental {{json (url ...)}} fails loudly.
+        const serialized = JSON.stringify(value)
+            .replace(/</g, '\\u003c')
+            .replace(/>/g, '\\u003e')
+            .replace(/&/g, '\\u0026')
+            .replace(/\u2028/g, '\\u2028')
+            .replace(/\u2029/g, '\\u2029');
+        return new hbs.SafeString(serialized);
+    });
+
+    hbs.registerHelper('split', function split(str, options) {
+        if (str == null) return '';
+        const raw = str instanceof hbs.SafeString ? str.string : String(str);
+        const separator = options?.hash?.separator !== undefined ? String(options.hash.separator) : ',';
+        // Match Ghost 6.84.0 split.js: filter empty segments without trimming whitespace.
+        const items = raw.split(separator).filter((item) => item !== '');
+        if (typeof options?.fn === 'function') {
+            const data = options.data ? hbs.createFrame(options.data) : undefined;
+            return options.fn(items, { data, blockParams: [items] });
+        }
+        return items;
+    });
+
+    hbs.registerHelper('date', function dateHelper(dateOrOptions, maybeOptions) {
+        const hasDateArg = maybeOptions !== undefined;
+        const options = hasDateArg ? maybeOptions : dateOrOptions;
+        const rawDate = hasDateArg ? dateOrOptions : (this?.published_at ?? this?.date ?? '2026-05-03T12:00:00Z');
+        const fmt = options?.hash?.format;
+        const d = rawDate ? new Date(rawDate) : new Date('2026-05-03T12:00:00Z');
+        const valid = !Number.isNaN(d.getTime());
+        const yyyy = valid ? String(d.getUTCFullYear()).padStart(4, '0') : '2026';
+        const mm = valid ? String(d.getUTCMonth() + 1).padStart(2, '0') : '05';
+        const dd = valid ? String(d.getUTCDate()).padStart(2, '0') : '03';
+        const hh = valid ? String(d.getUTCHours()).padStart(2, '0') : '12';
+        const mi = valid ? String(d.getUTCMinutes()).padStart(2, '0') : '00';
+        const ss = valid ? String(d.getUTCSeconds()).padStart(2, '0') : '00';
+        let out = `${yyyy}-${mm}-${dd}`;
+        if (fmt === 'YYYY') out = yyyy;
+        else if (fmt === 'YYYY/MM/DD') out = `${yyyy}/${mm}/${dd}`;
+        else if (fmt === 'YYYY-MM-DDTHH:mm:ssZ') out = `${yyyy}-${mm}-${dd}T${hh}:${mi}:${ss}Z`;
+        return new hbs.SafeString(out);
+    });
+    hbs.registerHelper('url', function urlHelper() {
+        return new hbs.SafeString(this?.url ?? 'https://cisma.test/post/');
+    });
     hbs.registerHelper('asset', (rel) => `/assets/${rel}`);
     hbs.registerHelper('img_url', (src) => src);
     hbs.registerHelper('meta_title', () => site.title ?? 'Cisma');
     hbs.registerHelper('body_class', () => context.map((c) => `${c}-template`).join(' '));
     hbs.registerHelper('post_class', () => 'post');
-    hbs.registerHelper('ghost_head', () => '');
+    hbs.registerHelper('ghost_head', (options) => {
+        const exclude = String(options?.hash?.exclude ?? '')
+            .split(',')
+            .map((s) => s.trim());
+        if (exclude.includes('schema')) return '';
+        return new hbs.SafeString('<!-- ghost_head:schema -->');
+    });
     hbs.registerHelper('ghost_foot', () => '');
     hbs.registerHelper('author', function authorHelper(options) {
         return this?.author ? options.fn(this.author) : '';

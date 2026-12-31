@@ -336,6 +336,15 @@ test('article footer centers secondary tags and centers citation control beneath
 test('print media hides chrome/controls and preserves article prose, footnotes, and references', async ({ page }) => {
     await loadSyntheticPage(page, {
         theme: 'dark',
+        articleHeaderHtml: `
+            <h1 class="article-title">Artigo</h1>
+            <aside class="article-provenance" aria-label="Publicação original">
+                <span class="article-provenance__label">Publicação original</span>
+                <span class="article-provenance__source">Jacobin</span>
+                <cite class="article-provenance__title"><a href="https://jacobin.com/2026/01/crisis" rel="noopener noreferrer">The Long Crisis</a></cite>
+                <span class="article-provenance__date">2026-01-15</span>
+                <span class="article-provenance__note">Republished with permission.</span>
+            </aside>`,
         bodyHtml: `
             <p>Texto com nota[1] e <a href="https://example.org/fonte">referência externa</a>.</p>
             <div class="kg-card kg-button-card"><a class="kg-btn kg-btn-accent" href="https://example.org/cta">Ação</a></div>
@@ -363,9 +372,10 @@ test('print media hides chrome/controls and preserves article prose, footnotes, 
     for (const sel of ['.hd', '.reading-tools', '.reading-progress', '.article-signup', '.kg-signup-card', '.more', '.site-footer', '.article-cite', '[data-footnote-popover]']) {
         await expect(page.locator(sel), sel).toBeHidden();
     }
-    for (const sel of ['.article-title', '.article-content', '.footnotes', '.references']) {
+    for (const sel of ['.article-title', '.article-provenance', '.article-content', '.footnotes', '.references']) {
         await expect(page.locator(sel), sel).toBeVisible();
     }
+    expect(await page.locator('.article-provenance').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
 
     const proseTypography = await page.locator('.article-content > p').first().evaluate((el) => {
         const cs = getComputedStyle(el);
@@ -1129,4 +1139,254 @@ test('overlay registry uses Map so __proto__ and Object.prototype names cannot h
     });
 
     expect(result).toEqual({ opened: true, protoOpen: true, ctorOpen: false, polluted: false });
+});
+
+test('SSR structured metadata: translation emits @graph JSON-LD, excludes default schema, and populates Highwire citation_* meta tags', async ({ page }) => {
+    await page.route('https://cisma.test/content/images/**', (route) => route.fulfill({
+        contentType: 'image/gif',
+        body: Buffer.from('R0lGODlhAQABAAAAACw=', 'base64'),
+    }));
+    const adversarialTitle = 'Quotes "here" \\ </script><script>alert(1)</script>';
+    const basePost = {
+        title: adversarialTitle,
+        custom_excerpt: 'Resumo com "aspas" </script> e detalhe.',
+        feature_image: 'https://cisma.test/content/images/hero.jpg',
+        url: 'https://cisma.test/crise-longa/',
+        published_at: '2026-05-03T12:00:00Z',
+        updated_at: '2026-05-04T15:30:00Z',
+        authors: [
+            { name: 'Ana Tradutora', url: '/autor/ana-tradutora/' },
+            { name: 'Bruno Revisor', url: '/autor/bruno-revisor/' },
+        ],
+        tags: [
+            { name: 'Mundo', visibility: 'public' },
+            { name: '#fediverse-a', visibility: 'internal', description: '@ana@social.example' },
+            { name: '#original-one', visibility: 'internal', description: 'Clara Author' },
+            { name: '#original-two', visibility: 'internal', description: 'David "Writer" Coauthor' },
+            {
+                name: '#fonte-jacobin',
+                visibility: 'internal',
+                description: 'Jacobin | The Long Crisis | https://jacobin.com/2026/01/crisis | 2026-01-15 | Republished with permission.',
+            },
+        ],
+    };
+
+    for (const tpl of ['post.hbs', 'custom-masthead.hbs']) {
+        const html = renderGhostTemplate(tpl, {
+            layout: 'default.hbs',
+            context: ['post'],
+            site: { title: 'Cisma', url: 'https://cisma.test', locale: 'pt-BR' },
+            data: { post: basePost },
+        });
+
+        expect(html, `${tpl} excludes default schema`).not.toContain('<!-- ghost_head:schema -->');
+        await page.setContent(html);
+
+        const ldScripts = await page.locator('head script[type="application/ld+json"]').allTextContents();
+        expect(ldScripts, `${tpl} ld+json count`).toHaveLength(1);
+        expect(ldScripts[0], `${tpl} no raw script breakout`).not.toContain('</script>');
+        expect(ldScripts[0], `${tpl} no SafeString wrapper`).not.toContain('"string"');
+
+        const parsed = JSON.parse(ldScripts[0]);
+        expect(parsed['@context']).toBe('https://schema.org');
+        expect(parsed['@graph']).toEqual([
+            {
+                '@type': 'Article',
+                '@id': 'https://cisma.test/crise-longa/#article',
+                headline: adversarialTitle,
+                url: 'https://cisma.test/crise-longa/',
+                mainEntityOfPage: 'https://cisma.test/crise-longa/',
+                datePublished: '2026-05-03T12:00:00Z',
+                dateModified: '2026-05-04T15:30:00Z',
+                inLanguage: 'pt-BR',
+                description: 'Resumo com "aspas" </script> e detalhe.',
+                image: 'https://cisma.test/content/images/hero.jpg',
+                publisher: { '@type': 'Organization', name: 'Cisma', url: 'https://cisma.test' },
+                translator: [
+                    { '@type': 'Person', name: 'Ana Tradutora' },
+                    { '@type': 'Person', name: 'Bruno Revisor' },
+                ],
+            },
+            {
+                '@id': 'https://cisma.test/crise-longa/#article',
+                author: { '@type': 'Person', name: 'Clara Author' },
+            },
+            {
+                '@id': 'https://cisma.test/crise-longa/#article',
+                author: { '@type': 'Person', name: 'David "Writer" Coauthor' },
+            },
+            {
+                '@id': 'https://cisma.test/crise-longa/#article',
+                isBasedOn: {
+                    '@type': 'CreativeWork',
+                    publisher: { '@type': 'Organization', name: 'Jacobin' },
+                    name: 'The Long Crisis',
+                    url: 'https://jacobin.com/2026/01/crisis',
+                    datePublished: '2026-01-15',
+                },
+            },
+        ]);
+
+        const metaValues = async (name) => page.locator(`head meta[name="${name}"]`).evaluateAll((els) => els.map((e) => e.content));
+        expect(await metaValues('citation_title')).toEqual([adversarialTitle]);
+        expect(await metaValues('citation_author')).toEqual(['Clara Author', 'David "Writer" Coauthor']);
+        expect(await metaValues('citation_publication_date')).toEqual(['2026/05/03']);
+        expect(await metaValues('citation_journal_title')).toEqual(['Cisma']);
+        expect(await metaValues('citation_publisher')).toEqual(['Cisma']);
+        expect(await metaValues('citation_language')).toEqual(['pt-BR']);
+        expect(await metaValues('citation_fulltext_html_url')).toEqual(['https://cisma.test/crise-longa/']);
+    }
+
+    // Tight pipe delimiter (no surrounding spaces) and legacy plain #fonte-* emit clean JSON-LD values
+    const tightHtml = renderGhostTemplate('post.hbs', {
+        layout: 'default.hbs',
+        context: ['post'],
+        data: {
+            post: {
+                ...basePost,
+                tags: [
+                    { name: '#original-one', visibility: 'internal', description: 'Clara Author' },
+                    { name: '#fonte-tight', visibility: 'internal', description: 'Jacobin|The Long Crisis|https://jacobin.com/2026/01/crisis|2026-01-15|Note' },
+                    { name: '#fonte-legacy', visibility: 'internal', description: 'Publicado originalmente em Revista Sul.' },
+                ],
+            },
+        },
+    });
+    await page.setContent(tightHtml);
+    const tightParsed = JSON.parse(await page.locator('head script[type="application/ld+json"]').textContent());
+    expect(tightParsed['@graph'].slice(2)).toEqual([
+        {
+            '@id': 'https://cisma.test/crise-longa/#article',
+            isBasedOn: {
+                '@type': 'CreativeWork',
+                publisher: { '@type': 'Organization', name: 'Jacobin' },
+                name: 'The Long Crisis',
+                url: 'https://jacobin.com/2026/01/crisis',
+                datePublished: '2026-01-15',
+            },
+        },
+        {
+            '@id': 'https://cisma.test/crise-longa/#article',
+            isBasedOn: {
+                '@type': 'CreativeWork',
+                name: 'Publicado originalmente em Revista Sul.',
+            },
+        },
+    ]);
+});
+
+test('SSR structured metadata: non-translation keeps default schema and uses Ghost authors; page context omits post metadata', async ({ page }) => {
+    const postData = {
+        title: 'Ensaio original',
+        url: 'https://cisma.test/ensaio-original/',
+        published_at: '2026-05-03T12:00:00Z',
+        updated_at: '2026-05-03T12:00:00Z',
+        authors: [
+            { name: 'Elena Souza', url: '/autor/elena-souza/' },
+            { name: 'Fábio Lima', url: '/autor/fabio-lima/' },
+        ],
+        tags: [{ name: 'Brasil', visibility: 'public' }],
+    };
+
+    for (const tpl of ['post.hbs', 'custom-masthead.hbs']) {
+        const html = renderGhostTemplate(tpl, {
+            layout: 'default.hbs',
+            context: ['post'],
+            site: { title: 'Cisma', url: 'https://cisma.test', locale: 'pt-BR' },
+            data: { post: postData },
+        });
+        expect(html, `${tpl} keeps default schema`).toContain('<!-- ghost_head:schema -->');
+        await page.setContent(html);
+        await expect(page.locator('head script[type="application/ld+json"]')).toHaveCount(0);
+        const authors = await page.locator('head meta[name="citation_author"]').evaluateAll((els) => els.map((e) => e.content));
+        expect(authors).toEqual(['Elena Souza', 'Fábio Lima']);
+        await expect(page.locator('head meta[name="citation_title"]')).toHaveAttribute('content', 'Ensaio original');
+    }
+
+    const pageHtml = renderGhostTemplate('custom-masthead.hbs', {
+        layout: 'default.hbs',
+        context: ['page'],
+        data: { page: { title: 'Sobre', url: 'https://cisma.test/sobre/' } },
+    });
+    expect(pageHtml).toContain('<!-- ghost_head:schema -->');
+    await page.setContent(pageHtml);
+    await expect(page.locator('head meta[name="citation_title"]')).toHaveCount(0);
+    await expect(page.locator('head script[type="application/ld+json"]')).toHaveCount(0);
+});
+
+test('SSR translation provenance: structured #fonte-*, tight delimiter, partial fields, malicious URLs, and legacy plain credit', async ({ page }) => {
+    const renderProvenance = (description, lang = 'pt-BR') => renderGhostTemplate('partials/post/provenance.hbs', {
+        lang,
+        data: {
+            tags: [{ name: '#fonte-test', visibility: 'internal', description }],
+        },
+    });
+
+    for (const desc of [
+        'Jacobin | The Long Crisis | https://jacobin.com/2026/01/crisis | 2026-01-15 | Republished with permission.',
+        'Jacobin|The Long Crisis|https://jacobin.com/2026/01/crisis|2026-01-15|Republished with permission.',
+    ]) {
+        await page.setContent(`<body>${renderProvenance(desc)}</body>`);
+        const aside = page.locator('aside.article-provenance');
+        await expect(aside).toHaveAttribute('aria-label', 'Publicação original');
+        await expect(aside.locator('.article-provenance__label')).toHaveText('Publicação original');
+        await expect(aside.locator('.article-provenance__source')).toHaveText('Jacobin');
+        const link = aside.locator('cite.article-provenance__title a');
+        await expect(link).toHaveText('The Long Crisis');
+        await expect(link).toHaveAttribute('href', 'https://jacobin.com/2026/01/crisis');
+        await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        await expect(aside.locator('.article-provenance__date')).toHaveText('2026-01-15');
+        await expect(aside.locator('.article-provenance__note')).toHaveText('Republished with permission.');
+    }
+
+    // English locale label
+    await page.setContent(`<body>${renderProvenance('Jacobin | The Long Crisis', 'en')}</body>`);
+    await expect(page.locator('aside.article-provenance')).toHaveAttribute('aria-label', 'Original publication');
+    await expect(page.locator('.article-provenance__title a')).toHaveCount(0);
+    await expect(page.locator('.article-provenance__date')).toHaveCount(0);
+    await expect(page.locator('.article-provenance__note')).toHaveCount(0);
+
+    // Malicious / malformed URLs render unlinked in provenance and omitted in JSON-LD isBasedOn
+    const badUrls = [
+        'javascript:alert(1)',
+        'http://a.example',
+        '//a.example',
+        'https://',
+        'https:///evil',
+        'https://\\evil',
+        'https://a.example /x',
+        'https://\ta.example',
+        'https://\na.example',
+        'https://\ra.example',
+    ];
+    for (const badUrl of badUrls) {
+        const desc = `Jacobin|The Long Crisis|${badUrl}|2026-01-15`;
+        await page.setContent(`<body>${renderProvenance(desc)}</body>`);
+        await expect(page.locator('.article-provenance a'), `url=${JSON.stringify(badUrl)}`).toHaveCount(0);
+        await expect(page.locator('cite.article-provenance__title'), `url=${JSON.stringify(badUrl)}`).toHaveText('The Long Crisis');
+
+        const postHtml = renderGhostTemplate('post.hbs', {
+            layout: 'default.hbs',
+            context: ['post'],
+            data: {
+                post: {
+                    title: 'Test',
+                    url: 'https://cisma.test/test/',
+                    authors: [{ name: 'Ana', url: '/autor/ana/' }],
+                    tags: [
+                        { name: '#original-one', visibility: 'internal', description: 'Clara Author' },
+                        { name: '#fonte-bad', visibility: 'internal', description: desc },
+                    ],
+                },
+            },
+        });
+        await page.setContent(postHtml);
+        const parsed = JSON.parse(await page.locator('head script[type="application/ld+json"]').textContent());
+        expect(parsed['@graph'][2].isBasedOn.url, `json-ld url=${JSON.stringify(badUrl)}`).toBeUndefined();
+    }
+
+    // Legacy plain #fonte-* without pipe delimiter keeps .article-source
+    await page.setContent(`<body>${renderProvenance('Publicado originalmente em Revista Sul.')}</body>`);
+    await expect(page.locator('aside.article-provenance')).toHaveCount(0);
+    await expect(page.locator('p.article-source')).toHaveText('Publicado originalmente em Revista Sul.');
 });

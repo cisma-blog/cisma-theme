@@ -396,3 +396,42 @@ test('footnote popover refuses to clone elements outside .gh-content', async ({ 
     await expect(page.locator('[data-footnote-popover]')).toBeHidden();
     await expect(page.locator('[data-footnote-popover]')).not.toContainText('SECRET_OUTSIDE_CONTENT');
 });
+
+test('SSR .article-provenance skips client-side moveSourceCredit hoisting', async ({ page }) => {
+    await renderPost(page, {
+        translation: true,
+        articleHeaderHtml: `
+            <h1 class="article-title">Tradução com provenance</h1>
+            <p class="byline">Por Autor</p>
+            <aside class="article-provenance" aria-label="Publicação original">
+                <span class="article-provenance__label">Publicação original</span>
+                <span class="article-provenance__source">Jacobin</span>
+            </aside>`,
+        bodyHtml: `
+            <p>Corpo do artigo traduzido.</p>
+            <hr>
+            <p>Nota editorial preservada.</p>`,
+    });
+
+    await expect(page.locator('.article-header .article-provenance')).toHaveCount(1);
+    await expect(page.locator('.article-header .article-source')).toHaveCount(0);
+    await expect(page.locator('.gh-content hr')).toHaveCount(1);
+    await expect(page.locator('.gh-content')).toContainText('Nota editorial preservada.');
+});
+
+test('groupReferences does not absorb .article-provenance placed after References heading', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <p>Corpo do artigo.</p>
+            <h2>Referências</h2>
+            <ul><li>SILVA, Maria. Ensaio. 2026.</li></ul>
+            <aside class="article-provenance" aria-label="Publicação original">
+                <span class="article-provenance__source">Jacobin</span>
+            </aside>`,
+    });
+
+    await expect(page.locator('.references h2')).toHaveText('Referências');
+    await expect(page.locator('.references li')).toHaveCount(1);
+    await expect(page.locator('.references .article-provenance')).toHaveCount(0);
+    await expect(page.locator('.gh-content .article-provenance')).toHaveCount(1);
+});

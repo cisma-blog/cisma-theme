@@ -23,7 +23,7 @@
     {{#if @site.icon}}<link rel="apple-touch-icon" href="{{img_url @site.icon size="icon" absolute="true"}}" />{{/if}}
 
     {{!-- Before screen.css: ensures theme styles win over /public/cards.min.css at equal specificity --}}
-    {{ghost_head}}
+    {{#is "post"}}{{#post}}{{#match (tags visibility="internal" autolink="false") "~" "#original-"}}{{ghost_head exclude="schema"}}{{else}}{{ghost_head}}{{/match}}{{/post}}{{else}}{{ghost_head}}{{/is}}
 
     <link rel="stylesheet" type="text/css" href="{{asset "built/screen.css"}}" />
 
@@ -33,6 +33,9 @@
         :root { --color-accent: {{@site.accent_color}}; }
     </style>
     {{/if}}
+
+    {{!-- Child-template structured metadata slot (e.g. post/head-structured-data.hbs) --}}
+    {{{block "head_extra"}}}
 </head>
 <body class="{{body_class}}">
     <div class="site-wrapper">

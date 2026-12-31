@@ -22,17 +22,31 @@ test('theme/package.json satisfies Ghost 6 custom setting and image size contrac
     }
 });
 
-test('default.hbs preserves critical head ordering (prefs.js → font-preload → preload block → main.js → ghost_head → screen.css)', () => {
+test('default.hbs preserves critical head ordering (prefs.js → font-preload → head_meta → preload → main.js → ghost_head → screen.css → head_extra → </head>)', () => {
     const hbs = readFileSync(path.join(themeDir, 'default.hbs'), 'utf8');
     const iPrefs = hbs.indexOf('built/prefs.js');
     const iFontPreload = hbs.indexOf('{{> "font-preload"}}');
+    const iHeadMeta = hbs.indexOf('{{{block "head_meta"}}}');
     const iPreload = hbs.indexOf('{{{block "preload"}}}');
     const iMain = hbs.indexOf('built/main.js');
+    const iGhostHeadExclude = hbs.indexOf('{{ghost_head exclude="schema"}}');
     const iGhostHead = hbs.indexOf('{{ghost_head}}');
     const iCss = hbs.indexOf('built/screen.css');
+    const iHeadExtra = hbs.indexOf('{{{block "head_extra"}}}');
+    const iHeadClose = hbs.indexOf('</head>');
     assert.ok(
-        iPrefs > 0 && iPrefs < iFontPreload && iFontPreload < iPreload && iPreload < iMain && iMain < iGhostHead && iGhostHead < iCss,
-        `unexpected head order: prefs=${iPrefs} fontPreload=${iFontPreload} preload=${iPreload} main=${iMain} ghost_head=${iGhostHead} css=${iCss}`,
+        iPrefs > 0
+            && iPrefs < iFontPreload
+            && iFontPreload < iHeadMeta
+            && iHeadMeta < iPreload
+            && iPreload < iMain
+            && iMain < iGhostHeadExclude
+            && iMain < iGhostHead
+            && iGhostHeadExclude < iCss
+            && iGhostHead < iCss
+            && iCss < iHeadExtra
+            && iHeadExtra < iHeadClose,
+        `unexpected head order: prefs=${iPrefs} fontPreload=${iFontPreload} headMeta=${iHeadMeta} preload=${iPreload} main=${iMain} ghostHeadExclude=${iGhostHeadExclude} ghostHead=${iGhostHead} css=${iCss} headExtra=${iHeadExtra} headClose=${iHeadClose}`,
     );
 });
 
@@ -251,4 +265,42 @@ test('CI and release workflows enforce timeouts, PR concurrency, short retention
     assert.match(release, /printf '%s  dist\/cisma\.zip\\n' "\$EXPECTED_SHA" \| sha256sum --strict -c -/);
     assert.equal(release.includes('action-deploy-theme'), false, 'release.yml must not upload directly via Ghost Admin API');
     assert.equal(release.includes('GHOST_ADMIN_API_KEY'), false, 'release.yml must not require Ghost Admin API secrets');
+});
+
+test('translation provenance and structured metadata partials enforce URL guards, escaping, and SafeString contracts', () => {
+    const provLink = readFileSync(path.join(themeDir, 'partials/post/provenance-link.hbs'), 'utf8');
+    const prov = readFileSync(path.join(themeDir, 'partials/post/provenance.hbs'), 'utf8');
+    const headSd = readFileSync(path.join(themeDir, 'partials/post/head-structured-data.hbs'), 'utf8');
+
+    for (const [rel, src] of [
+        ['partials/post/provenance-link.hbs', provLink],
+        ['partials/post/head-structured-data.hbs', headSd],
+    ]) {
+        assert.match(src, /"~"\s+" "/, `${rel} must reject spaces`);
+        assert.match(src, /"~"\s+"\t"/, `${rel} must reject literal tabs`);
+        assert.match(src, /"~"\s+"\n"/, `${rel} must reject literal newlines`);
+        assert.match(src, /"~"\s+"\r"/, `${rel} must reject literal carriage returns`);
+        assert.match(src, /"="\s+"https:\/\/"/, `${rel} must reject bare https://`);
+        assert.match(src, /"~\^"\s+"https:\/\/\/"/, `${rel} must reject triple-slash https:///`);
+        assert.match(src, /"~\^"\s+"https:\/\/"/, `${rel} must require https://`);
+        const bsIdx = src.indexOf("'\\'");
+        assert.ok(bsIdx !== -1, `${rel} must contain single-quoted '\\' backslash guard`);
+        assert.equal(src.slice(bsIdx + 3).includes("'"), false, `${rel} must have zero apostrophes/single quotes after '\\'`);
+    }
+
+    assert.match(provLink, /rel="noopener noreferrer"/, 'provenance-link.hbs must mark links rel="noopener noreferrer"');
+    assert.equal(/\{\{\{/.test(prov), false, 'provenance.hbs must contain zero triple-brace expressions');
+    assert.equal(/\{\{\{/.test(headSd), false, 'head-structured-data.hbs must contain zero triple-brace expressions');
+    assert.equal(/\{\{json\s+\((?:url|date)\b/.test(headSd), false, 'head-structured-data.hbs must not pass SafeString url/date helpers to {{json}}');
+
+    for (const rel of ['post.hbs', 'custom-masthead.hbs']) {
+        const src = readFileSync(path.join(themeDir, rel), 'utf8');
+        assert.ok(
+            src.includes('{{> "post/head-structured-data" post_url=(url absolute="true")}}'),
+            `${rel} must invoke post/head-structured-data with post_url`,
+        );
+    }
+
+    const header = readFileSync(path.join(themeDir, 'partials/post/header.hbs'), 'utf8');
+    assert.ok(header.includes('{{> "post/provenance"}}'), 'partials/post/header.hbs must delegate #fonte-* rendering to post/provenance');
 });

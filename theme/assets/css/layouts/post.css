@@ -284,6 +284,59 @@
   border-bottom: var(--rule-strong);
 }
 
+/* --- Translation provenance card (#fonte-* structured metadata) --- */
+.article-provenance {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  max-width: var(--dek-width);
+  margin: var(--space-4) auto 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--rule-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-soft);
+  font-family: var(--font-ui);
+  font-size: var(--text-xs);
+  line-height: var(--line-height-snug);
+  text-align: start;
+  hyphens: none;
+  color: var(--color-text-secondary);
+}
+
+.article-provenance__label {
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-text-main);
+}
+
+.article-provenance__source {
+  font-weight: 600;
+  color: var(--color-text-main);
+}
+
+.article-provenance__title {
+  font-family: var(--font-body);
+  font-style: italic;
+  color: var(--color-text-main);
+}
+
+.article-provenance__title a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+}
+
+.article-provenance__title a:hover {
+  color: var(--color-accent-strong);
+}
+
+.article-provenance__note {
+  margin-top: var(--space-1);
+}
+
 /* --- Responsive --- */
 @media (max-width: 768px) {
   /* Narrow column: justification creates awkward word rivers on mobile */
