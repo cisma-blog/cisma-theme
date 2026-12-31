@@ -22,7 +22,9 @@
           builtEntries =
             if builtins.pathExists ./theme/assets then
               builtins.map (name: lib.path.append ./theme/assets name) (
-                builtins.filter (lib.hasPrefix "built") (builtins.attrNames (builtins.readDir ./theme/assets))
+                builtins.filter (name: name == "built" || lib.hasPrefix "built." name) (
+                  builtins.attrNames (builtins.readDir ./theme/assets)
+                )
               )
             else
               [ ];
@@ -108,6 +110,7 @@
                 fileset = lib.fileset.unions [
                   (mkCleanThemeFileset lib)
                   ./scripts
+                  ./tests/helpers
                   ./tests/unit
                   ./.github
                   ./.npmrc

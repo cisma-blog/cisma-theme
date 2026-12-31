@@ -7,7 +7,7 @@ export default defineConfig({
     timeout: 15_000,
     fullyParallel: true,
     retries: 0,
-    reporter: [['list']],
+    reporter: process.env.CI ? [['github'], ['list']] : [['list']],
     use: {
         ...devices['Desktop Chrome'],
         trace: 'retain-on-failure',
