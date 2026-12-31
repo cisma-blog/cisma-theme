@@ -12,6 +12,7 @@ const FULL_TOKENS = `
   --color-accent-strong: #5a1c26;
   --color-surface: #ffffff;
   --color-surface-soft: #f3ebe0;
+  --color-surface-elevated: #ffffff;
   --color-btn-bg: var(--color-accent);
   --color-btn-text: #ffffff;
   --color-status-success: #2d6a4f;
@@ -47,16 +48,53 @@ html[data-theme="dark"] { --color-text-main: #eeeeee; --color-surface: #111111 }
     assert.equal(t.dark['color-surface'], '#111111');
 });
 
-test('check reports failing text and UI control pairs', () => {
+test('check reports failing text and UI control pairs, including color-surface-elevated', () => {
     const css = FULL_TOKENS.replace('--color-text-main: #111111;', '--color-text-main: #777777;');
     const fails = check(css).filter((r) => !r.ok);
     assert.ok(fails.some((r) => r.fg === 'color-text-main' && r.bg === 'color-surface'));
+    assert.ok(fails.some((r) => r.fg === 'color-text-main' && r.bg === 'color-surface-elevated'));
     assert.ok(PAIRS.some(([fg, bg]) => fg === 'color-accent' && bg === 'color-surface-soft'));
+    assert.ok(PAIRS.some(([fg, bg]) => fg === 'color-text-main' && bg === 'color-surface-elevated'));
+    assert.ok(PAIRS.some(([fg, bg]) => fg === 'color-text-secondary' && bg === 'color-surface-elevated'));
     assert.ok(UI_PAIRS.some(([fg, bg]) => fg === 'color-border-control' && bg === 'color-surface'));
+    assert.ok(UI_PAIRS.some(([fg, bg]) => fg === 'color-border-control' && bg === 'color-surface-elevated'));
+});
+
+test('themes and check reject circular var() references, prototype-key collisions, malformed hex, and missing tokens', () => {
+    assert.throws(
+        () => themes(':root { --a: var(--a); }'),
+        /circular reference in --a/,
+    );
+    assert.throws(
+        () => themes(':root { --a: var(--b); --b: var(--a); }'),
+        /circular reference/,
+    );
+    for (const proto of ['toString', 'constructor', '__proto__']) {
+        assert.throws(
+            () => themes(`:root { --color-btn-bg: var(--${proto}); }`),
+            new RegExp(`missing CSS token: --${proto}`),
+        );
+    }
+    for (const badHex of ['#12', '#12345', '#gggggg', '', 'rgb(0,0,0)']) {
+        assert.throws(
+            () => ratio(badHex, '#ffffff'),
+            /unsupported hex color/,
+            `expected rejection for hex=${badHex}`,
+        );
+    }
+    const missingElevated = FULL_TOKENS.replace(/--color-surface-elevated:[^;]+;\n/, '');
+    assert.throws(
+        () => check(missingElevated),
+        /missing CSS token.*color-surface-elevated/i,
+    );
+    assert.equal(Object.getPrototypeOf(themes(':root { --color-text-main: #111111; }').light), null);
 });
 
 test('parseCliOverrides accepts valid --accent=#hex and rejects malformed or unknown flags', () => {
-    assert.deepEqual(parseCliOverrides(['--accent=#864343']), { 'color-accent': '#864343' });
+    assert.deepEqual(
+        parseCliOverrides(['--accent=#864343']),
+        Object.assign(Object.create(null), { 'color-accent': '#864343' }),
+    );
     assert.throws(() => parseCliOverrides(['--accent=864343']), /invalid CLI argument/);
     assert.throws(() => parseCliOverrides(['--foo']), /invalid CLI argument/);
     assert.throws(() => parseCliOverrides(['--color-accent=#864343']), /unknown color token/i);

@@ -297,17 +297,37 @@ test('brand extension points ship generic defaults and clone end-mark without in
     assert.equal(/\bEND_MARK_SVG\b/.test(postParser), false, 'post-parser.js must not embed END_MARK_SVG');
 });
 
-test('CI and release workflows enforce timeouts, PR concurrency, short retention, and strict checksums', () => {
+test('CI and release workflows enforce timeouts, PR concurrency, short retention, audit, provenance, and strict checksums', () => {
+    const npmrc = readFileSync(path.join(root, '.npmrc'), 'utf8');
+    assert.match(npmrc, /^ignore-scripts=true$/m);
+
     const ci = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
     assert.match(ci, /^\s+timeout-minutes:\s*15\b/m);
     assert.match(ci, /^\s+concurrency:\s*\n\s+group:\s*ci-\$\{\{\s*github\.workflow\s*\}\}-\$\{\{\s*github\.event\.pull_request\.number\s*\|\|\s*github\.ref\s*\}\}\s*\n\s+cancel-in-progress:\s*\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*\}\}/m);
+    assert.match(ci, /npm audit --omit=dev --audit-level=high/);
     const retentions = [...ci.matchAll(/retention-days:\s*(\d+)/g)].map((m) => Number(m[1]));
     assert.deepEqual(retentions, [7]);
 
     const release = readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
     const timeouts = [...release.matchAll(/^\s+timeout-minutes:\s*(\d+)\b/gm)].map((m) => Number(m[1]));
     assert.deepEqual(timeouts, [10]);
+    assert.match(release, /^permissions:\n  contents: read\n/m, 'top-level release.yml permissions must stay read-only');
+    assert.match(release, /id-token:\s*write/, 'release job must grant id-token: write');
+    assert.match(release, /attestations:\s*write/, 'release job must grant attestations: write');
+    assert.match(
+        release,
+        /uses:\s*actions\/attest@1e69f48acb82d1966a394da916b4c1698aa569d6\s*#\s*v4\.2\.2\s*\n\s+with:\s*\n\s+subject-path:\s*dist\/cisma\.zip/,
+    );
     assert.match(release, /printf '%s  dist\/cisma\.zip\\n' "\$EXPECTED_SHA" \| sha256sum --strict -c -/);
+    assert.match(release, /echo "version=\$\{repo_ver\}" >> "\$GITHUB_OUTPUT"/);
+    const releaseBody = release.replace(/^\s*#.*$/gm, '');
+    assert.equal(
+        [...releaseBody.matchAll(/theme\/package\.json/g)].length,
+        1,
+        'release.yml must read theme/package.json once and reuse steps.verify.outputs.version',
+    );
+    assert.match(release, /VERSION:\s*\$\{\{\s*steps\.verify\.outputs\.version\s*\}\}/);
+    assert.match(release, /--prerelease/);
     assert.equal(release.includes('action-deploy-theme'), false, 'release.yml must not upload directly via Ghost Admin API');
     assert.equal(release.includes('GHOST_ADMIN_API_KEY'), false, 'release.yml must not require Ghost Admin API secrets');
 });
