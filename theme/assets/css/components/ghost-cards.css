@@ -110,7 +110,7 @@
   color: var(--color-btn-text);
 }
 
-.article-content :is(.kg-signup-card, .kg-header-card).kg-style-accent a {
+.article-content :is(.kg-signup-card, .kg-header-card).kg-style-accent a:not(.kg-header-card-button) {
   color: inherit;
   text-decoration-color: currentColor;
 }

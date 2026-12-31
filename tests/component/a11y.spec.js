@@ -142,19 +142,36 @@ for (const theme of ['light', 'dark']) {
             expect(overflow).toBeLessThanOrEqual(0);
         });
 
-        test('accent Koenig card links inherit readable foreground color', async ({ page }) => {
+        test('accent Koenig card links inherit readable foreground color without overriding .kg-header-card-button', async ({ page }) => {
             await loadPost(page, { theme });
-            const cards = await page.evaluate(() => ['.kg-signup-card.kg-style-accent', '.kg-header-card.kg-style-accent'].map((sel) => {
-                const card = document.querySelector(sel);
-                const link = card.querySelector('a');
-                const cardCs = getComputedStyle(card);
-                const linkCs = getComputedStyle(link);
-                return { sel, cardColor: cardCs.color, cardBg: cardCs.backgroundColor, linkColor: linkCs.color };
-            }));
-            for (const c of cards) {
+            await page.evaluate(() => {
+                // Simulate Ghost cards.min.css button styling at (0, 1, 0) specificity.
+                const style = document.createElement('style');
+                style.textContent = '.kg-header-card-button { background: #fff; color: #15171a; }';
+                document.head.append(style);
+                const btn = document.createElement('a');
+                btn.className = 'kg-header-card-button';
+                btn.href = '/assinar/';
+                btn.textContent = 'Assinar';
+                document.querySelector('.kg-header-card.kg-style-accent').append(btn);
+            });
+            const result = await page.evaluate(() => {
+                const cards = ['.kg-signup-card.kg-style-accent', '.kg-header-card.kg-style-accent'].map((sel) => {
+                    const card = document.querySelector(sel);
+                    const link = card.querySelector('a:not(.kg-header-card-button)');
+                    const cardCs = getComputedStyle(card);
+                    const linkCs = getComputedStyle(link);
+                    return { sel, cardColor: cardCs.color, cardBg: cardCs.backgroundColor, linkColor: linkCs.color };
+                });
+                const btnCs = getComputedStyle(document.querySelector('.kg-header-card-button'));
+                return { cards, btnColor: btnCs.color, btnBg: btnCs.backgroundColor };
+            });
+            for (const c of result.cards) {
                 expect(c.linkColor, `${c.sel} (${theme})`).toBe(c.cardColor);
                 expect(c.linkColor, `${c.sel} (${theme})`).not.toBe(c.cardBg);
             }
+            expect(result.btnColor, `button keeps cards.min.css color (${theme})`).toBe('rgb(21, 23, 26)');
+            expect(result.btnColor, `button stays readable on light bg (${theme})`).not.toBe(result.btnBg);
         });
 
         test('active navigation links and theme button expose non-color underlines (SC 1.4.1)', async ({ page }) => {
