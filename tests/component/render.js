@@ -37,6 +37,52 @@ function parseHashArgs(raw, dict, vars) {
     return args;
 }
 
+function evalIfBlocks(src, vars) {
+    let out = '';
+    let i = 0;
+    while (i < src.length) {
+        const openMatch = src.slice(i).match(/\{\{#if\s+([@\w.]+)\}\}/);
+        if (!openMatch) return out + src.slice(i);
+        const start = i + openMatch.index;
+        out += src.slice(i, start);
+        const key = openMatch[1];
+        const bodyStart = start + openMatch[0].length;
+        let depth = 1;
+        let cursor = bodyStart;
+        let elseIndex = -1;
+        let closeIndex = -1;
+        while (depth > 0 && cursor < src.length) {
+            const nextOpen = src.indexOf('{{#if ', cursor);
+            const nextElse = src.indexOf('{{else}}', cursor);
+            const nextClose = src.indexOf('{{/if}}', cursor);
+            if (nextClose === -1) break;
+            const candidates = [
+                nextOpen !== -1 ? { type: 'open', idx: nextOpen } : null,
+                depth === 1 && elseIndex === -1 && nextElse !== -1 ? { type: 'else', idx: nextElse } : null,
+                { type: 'close', idx: nextClose },
+            ].filter(Boolean).sort((a, b) => a.idx - b.idx);
+            const hit = candidates[0];
+            if (hit.type === 'open') {
+                depth++;
+                cursor = hit.idx + 6;
+            } else if (hit.type === 'else') {
+                elseIndex = hit.idx;
+                cursor = hit.idx + 8;
+            } else {
+                depth--;
+                if (depth === 0) closeIndex = hit.idx;
+                cursor = hit.idx + 7;
+            }
+        }
+        if (closeIndex === -1) return out + src.slice(start);
+        const truthy = elseIndex !== -1 ? src.slice(bodyStart, elseIndex) : src.slice(bodyStart, closeIndex);
+        const falsy = elseIndex !== -1 ? src.slice(elseIndex + 8, closeIndex) : '';
+        out += evalIfBlocks(vars[key] ? truthy : falsy, vars);
+        i = closeIndex + 7;
+    }
+    return out;
+}
+
 function evalTemplate(src, dict, vars, inlines) {
     let out = stripComments(src);
     out = out.replace(/\{\{#\*inline\s+"([^"]+)"\}\}([\s\S]*?)\{\{\/inline\}\}\s*/g, (_, name, body) => {
@@ -48,10 +94,7 @@ function evalTemplate(src, dict, vars, inlines) {
         if (fileRef) return renderPartial(`${fileRef}.hbs`, { dict, vars: { ...vars, ...args } });
         return evalTemplate(inlines[inlineRef] ?? '', dict, { ...vars, ...args }, inlines);
     });
-    out = out.replace(/\{\{#if\s+([@\w.]+)\}\}([\s\S]*?)\{\{\/if\}\}/g, (_, key, body) => {
-        const [truthy, falsy = ''] = body.split('{{else}}');
-        return vars[key] ? truthy : falsy;
-    });
+    out = evalIfBlocks(out, vars);
     out = out.replace(/\{\{t\s+"([^"]+)"([^}]*)\}\}/g, (_, key, rawParams) => {
         return translate(dict, key, parseHashArgs(rawParams, dict, vars));
     });
@@ -78,6 +121,7 @@ export function renderErrorHtml({
     initialTheme = null,
     statusCode = 500,
     siteTitle = 'Cisma',
+    siteLogo = null,
     siteUrl = 'https://cisma.test',
     lang = 'pt-BR',
 } = {}) {
@@ -85,11 +129,12 @@ export function renderErrorHtml({
     const resolvedTheme = initialTheme === 'Dark' ? 'dark' : initialTheme === 'System' ? 'system' : 'light';
     const rawThemeDefault = stripComments(readFileSync(path.join(ROOT, 'theme/partials/site/theme-default.hbs'), 'utf8')).trim();
     const isLocal = siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1');
+    const logoVars = { '@site.title': siteTitle, ...(siteLogo ? { '@site.logo': siteLogo } : {}) };
     const html = stripComments(readFileSync(ERROR_HBS, 'utf8'))
         .replace(/\{\{\^match @site\.url "~" "localhost"\}\}\{\{\^match @site\.url "~" "127\.0\.0\.1"\}\}([\s\S]*?)\{\{\/match\}\}\{\{\/match\}\}/g, (_, inner) => (isLocal ? '' : inner))
         .replace(/\{\{>\s*"site\/theme-default"\}\}/g, rawThemeDefault)
         .replace(/\{\{~?#if @custom\.initial_theme\}\}[\s\S]*?\{\{\/if~?\}\}/g, resolvedTheme)
-        .replace(/\{\{>\s*"site\/logo"\}\}/g, renderPartial('site/logo.hbs', { lang }))
+        .replace(/\{\{>\s*"site\/logo"\}\}/g, renderPartial('site/logo.hbs', { lang, vars: logoVars }))
         .replace(/\{\{asset\s+"([^"]+)"\}\}/g, (_, rel) => `/assets/${rel}`)
         .replace(/\{\{t\s+"([^"]+)"([^}]*)\}\}/g, (_, key, rawParams) => {
             const params = parseHashArgs(rawParams, dict, { '@site.title': siteTitle });
@@ -105,7 +150,7 @@ export function renderErrorHtml({
 /** Render an .article-cite block matching theme/post.hbs using locale labels. */
 export function renderCiteBlock({
     title = 'Artigo',
-    authors = 'Ana Lima',
+    authors = 'Maria Silva',
     date = '2026-05-03',
     url = 'https://cisma.test/artigo/',
     site = 'Cisma',
@@ -238,14 +283,17 @@ const SOCIAL_URLS = {
     facebook: (u) => `https://www.facebook.com/${String(u).replace(/^\//, '')}`,
 };
 
-function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [] } = {}) {
+function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partials = {}, helpers = {} } = {}) {
     const hbs = Handlebars.create();
     const dict = LOCALES[lang] ?? LOCALES['pt-BR'];
     const blocks = new Map();
 
     // Stub unrelated layout partials while compiling the target template's real partials
     const stubPartials = {
-        'site/logo': '<svg class="logo"></svg>',
+        'site/logo': '<span class="logo logo--wordmark" aria-hidden="true">{{@site.title}}</span>',
+        'site/mastodon-link': readFileSync(path.join(ROOT, 'theme/partials/site/mastodon-link.hbs'), 'utf8'),
+        'site/website-link': readFileSync(path.join(ROOT, 'theme/partials/site/website-link.hbs'), 'utf8'),
+        'home/band-guard': readFileSync(path.join(ROOT, 'theme/partials/home/band-guard.hbs'), 'utf8'),
         'site/newsletter-box': '',
         'site/nav-links': '',
         'site/theme-choice': '',
@@ -259,9 +307,11 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [] } = {})
         'section/if-section': '',
         'post/header': '',
         'post/author-avatar': '',
+        'post/end-mark': '<span class="end-mark__glyph" aria-hidden="true">∗</span>',
         'post/related': '',
         'feed/post-feed': '',
         'feed/pagination': '',
+        ...partials,
     };
     for (const [name, html] of Object.entries(stubPartials)) hbs.registerPartial(name, html);
 
@@ -359,6 +409,7 @@ function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [] } = {})
     hbs.registerHelper('post', function postHelper(options) {
         return this?.post ? options.fn(this.post) : '';
     });
+    for (const [name, fn] of Object.entries(helpers)) hbs.registerHelper(name, fn);
 
     return { hbs };
 }
@@ -374,10 +425,12 @@ export function renderGhostTemplate(rel, {
     custom = {},
     data = {},
     context = [],
+    partials = {},
+    helpers = {},
     layout = null,
 } = {}) {
     const siteData = { title: 'Cisma', url: 'https://cisma.test', locale: lang, ...site };
-    const { hbs } = createGhostHandlebars({ lang, site: siteData, context });
+    const { hbs } = createGhostHandlebars({ lang, site: siteData, context, partials, helpers });
     const tpl = hbs.compile(readFileSync(path.join(ROOT, 'theme', rel), 'utf8'));
     const body = tpl(data, { data: { site: siteData, custom } });
     if (!layout) return body;

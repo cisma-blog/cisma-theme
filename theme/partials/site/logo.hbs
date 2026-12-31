@@ -1,10 +1,12 @@
 {{!--
-    Site logo extension point.
-    Defaults to Ghost Admin @site.logo when configured, otherwise renders @site.title in Caslon.
-    Override this partial at build time to substitute a custom inline SVG brand mark.
+    Brand extension point: logo for Header, Footer, and standalone error page.
+    Defaults to @site.logo <img> when configured, else @site.title typographic wordmark.
+    Override at build time with an inline SVG using .logo, .logo__ink (currentColor), and
+    .logo__cut (var(--color-accent)) without editing CSS or JS. Decorative inside labeled <a>.
+    Usage: {{> "site/logo" class="hd__mark"}}
 --}}
 {{#if @site.logo}}
-<img class="logo logo--img{{#if class}} {{class}}{{/if}}" src="{{@site.logo}}" alt="" aria-hidden="true" />
+    <img class="logo logo--img{{#if class}} {{class}}{{/if}}" src="{{@site.logo}}" alt="" aria-hidden="true" />
 {{else}}
-<span class="logo logo--wordmark{{#if class}} {{class}}{{/if}}" aria-hidden="true">{{@site.title}}</span>
+    <span class="logo logo--wordmark{{#if class}} {{class}}{{/if}}" aria-hidden="true">{{@site.title}}</span>
 {{/if}}

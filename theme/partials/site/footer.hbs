@@ -18,7 +18,7 @@
             <h2 class="site-footer__heading">{{t "About Cisma"}}</h2>
             {{> "site/nav-links" items=@site.secondary_navigation}}
             <a class="site-footer__rss" href="{{@site.url}}/rss/">{{t "RSS"}}</a>
-            {{#if @site.mastodon}}{{#match @site.mastodon "~^" "https://"}}<a class="site-footer__mastodon" href="{{@site.mastodon}}" rel="me noopener">{{t "Mastodon"}}</a>{{else match @site.mastodon "~" ":"}}{{else match @site.mastodon "~^" "//"}}{{else match (social_url type="mastodon") "~^" "https://"}}<a class="site-footer__mastodon" href="{{social_url type="mastodon"}}" rel="me noopener">{{t "Mastodon"}}</a>{{/match}}{{/if}}
+            {{> "site/mastodon-link" value=@site.mastodon class="site-footer__mastodon"}}
         </nav>
     </div>
 

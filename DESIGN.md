@@ -1,9 +1,10 @@
 # DESIGN.md: Cisma Theme Design System
 
-What the theme looks like and why. canonical domain
+What the theme looks like and why. Usage and setup live in [README.md](README.md); canonical domain
 terminology in [GLOSSARY.md](GLOSSARY.md); Admin settings in
-[docs/MODES.md](docs/MODES.md); brand assets in Ghost Admin brand settings. The
-values cited here live in `theme/assets/css/base/variables.css`, which is the source of truth.
+[docs/MODES.md](docs/MODES.md); customizable logo and end-mark contracts in
+[Brand Extension Points](#brand-extension-points). The values cited here live in
+`theme/assets/css/base/variables.css`, which is the source of truth.
 
 ## Direction
 
@@ -117,7 +118,7 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   optional server-rendered `#fonte-*` source credit); `3:2`
   feature image wider than the prose column with credit underneath; optional Caslon red drop cap;
   pull quote (`kg-blockquote-alt`) in Caslon between rules; `hr` styled as red `"∗ ∗ ∗"`; end mark
-  appended after the final word; popover-only interactive bidirectional
+  (default `"∗"` from `partials/post/end-mark.hbs`, cloned from `<template id="cisma-end-mark">`) appended after the final word; popover-only interactive bidirectional
   footnotes (no wide-screen sidenotes; popover managed via `overlay.js`) and references; centered post footer (hairline rule →
   centered thin-bordered secondary tag chips with soft-surface hover → author box using
   `partials/post/author-avatar.hbs` → hairline rule + centered ABNT NBR 6023
@@ -130,6 +131,19 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   e-mail"`, or the Admin `signup_heading`), logo and tagline, **Sections**, institutional links
   (including the plain-text RSS link), and `"© {year} Cisma"`. Post pages
   hide the footer newsletter box because the post footer already has one.
+
+## Brand Extension Points
+
+Two partials act as declared brand extension points so publications can substitute custom inline
+SVGs at build time (e.g., during a Nix derivation overlay) with zero CSS or JavaScript edits:
+
+| Extension point | Default output | Override contract |
+|---|---|---|
+| `theme/partials/site/logo.hbs` (optional `class` param) | `<img class="logo logo--img{{#if class}} {{class}}{{/if}}" src="{{@site.logo}}" alt="" aria-hidden="true" />` when `@site.logo` is set, else `<span class="logo logo--wordmark{{#if class}} {{class}}{{/if}}" aria-hidden="true">{{@site.title}}</span>` | Rendered inside labeled `<a>` wrappers in Header (`.hd__logo`), Footer (`.footer-logo`), and standalone `error.hbs` (`.error-page__brand`). Mark custom SVGs `aria-hidden="true" focusable="false"` without internal IDs. Style with `.logo`, `.logo__ink` (`fill: currentColor` inheriting `--color-text-main`), and `.logo__cut` (`fill: var(--color-accent)`). Height follows `--logo-h` (compact bar, scaled by `--logo-scale` in Masthead) and `--logo-footer-h` (footer and error page). |
+| `theme/partials/post/end-mark.hbs` | `<span class="end-mark__glyph" aria-hidden="true">∗</span>` | Emitted inside `<template id="cisma-end-mark">{{> "post/end-mark"}}</template>` in `theme/post.hbs` and `theme/custom-masthead.hbs` (`{{#post}}` branch). `post-parser.js` clones `template.content.cloneNode(true)` into `<span class="end-mark" aria-hidden="true">` with no HTML string parsing (falls back to `.end-mark__glyph` `"∗"` when the template is absent; omits `.end-mark` if overridden to empty). Custom SVGs automatically inherit `.end-mark svg { display: block; width: auto; height: 0.7em; fill: var(--color-accent); }`. |
+
+`apple-touch-icon` in `theme/default.hbs` is already derived from Ghost Admin's `@site.icon`
+(`size="icon"`, 180×180).
 
 ## Motion
 
@@ -151,9 +165,9 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   `brasil` (Brasil), `mundo` (Mundo), `esquerda` (Esquerda), `teoria-e-historia` (Teoria e
   história), and `cultura` (Cultura). Used in the **Header**, card labels, and **Bands**.
 - **Routes:** `/categoria/{slug}/` for tags, `/autor/{slug}/` for authors, and `/textos/` for the
-  chronological **Archive** in `routes.yaml` (uploaded via *Labs → Routes*).
-  Legacy URLs (`/secao/`, `/tag/`, `/author/`) 301-redirect via
-  `redirects.yaml`. Templates never hardcode paths—they always use `{{url}}`.
+  chronological **Archive** in [`routes.example.yaml`](routes.example.yaml) (uploaded via
+  *Labs → Routes*). Site-specific redirects can be uploaded alongside it in Ghost Admin.
+  Templates never hardcode paths—they always use `{{url}}`.
 - **Secondary tags** (e.g., Palestina, imperialismo): public tags placed after the **Section**,
   rendered centered as thin-bordered chips with soft-surface hover above the author box in post footers.
 - **Translation:** public tag `"Traduções"` (`traducoes`) plus an internal `#original-<slug>` tag
@@ -164,8 +178,7 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
 
 ## Intentional Deviations from Design Guidelines
 
-General web interface guidelines serve as defaults; where Cisma diverges,
-it is deliberate:
+General web interface guidelines serve as defaults; where Cisma diverges, it is deliberate:
 
 - **Caption under post feature images.** Editorial magazines must credit photographers and artists;
   `feature_image_caption` renders small and right-aligned beneath the image.
@@ -185,7 +198,7 @@ it is deliberate:
   contexts since Ghost 6 lists root `custom-*.hbs` files in both template pickers).
 - **Search and Portal rely on jsDelivr:** Ghost core loads `sodo-search` and Portal from the
   jsDelivr CDN. They can be self-hosted via `sodoSearch.url`/`sodoSearch.styles` and `portal.url`
-  in `config.production.json`.
+  in Ghost's `config.production.json`.
 - **Legacy translation source credit moves via JS:** posts with an internal `#fonte-*` tag render
   the source credit server-side with `0` CLS. Legacy posts without `#fonte-*` still rely on
   `post-parser.js` to hoist the final paragraph into the article header after initial paint.

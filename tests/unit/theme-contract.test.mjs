@@ -11,7 +11,7 @@ const themeDir = path.join(root, 'theme');
 test('theme/package.json satisfies Ghost 6 custom setting and image size contracts', () => {
     const pkg = JSON.parse(readFileSync(path.join(themeDir, 'package.json'), 'utf8'));
     assert.equal(pkg.type, 'module');
-    assert.equal(pkg.engines.ghost, '>=6.0.0');
+    assert.equal(pkg.engines.ghost, '>=6.20.0');
     assert.deepEqual(pkg.config.image_sizes.icon, { width: 180, height: 180 });
     const keys = Object.keys(pkg.config.custom);
     assert.equal(keys.length, 19);
@@ -141,13 +141,62 @@ test('Fediverse Phase 1 discovery seams stay SSR-only, guarded, and preserve hea
         `head_meta slot must sit between font-preload and preload block: font=${iFontPreload} headMeta=${iHeadMeta} preload=${iPreload}`,
     );
 
-    for (const rel of ['partials/site/footer.hbs', 'partials/site/drawer.hbs', 'author.hbs']) {
+    for (const [rel, expectedCall] of [
+        ['partials/site/footer.hbs', '{{> "site/mastodon-link" value=@site.mastodon class="site-footer__mastodon"}}'],
+        ['partials/site/drawer.hbs', '{{> "site/mastodon-link" value=@site.mastodon class="drawer__mastodon"}}'],
+        ['author.hbs', '{{> "site/mastodon-link" value=mastodon}}'],
+        ['author.hbs', '{{> "site/website-link" value=website}}'],
+    ]) {
         const src = readFileSync(path.join(themeDir, rel), 'utf8');
-        assert.match(src, /social_url\s+type="mastodon"/, `${rel} must use {{social_url type="mastodon"}}`);
-        assert.match(src, /rel="me noopener"/, `${rel} must mark Mastodon links rel="me noopener"`);
-        assert.match(src, /"~\^"\s+"https:\/\/"/, `${rel} must guard Mastodon URLs with https://`);
-        assert.match(src, /\{\{t "Mastodon"\}\}/, `${rel} must use {{t "Mastodon"}}`);
+        assert.ok(src.includes(expectedCall), `${rel} must delegate to ${expectedCall}`);
     }
+
+    const mastodonPartial = readFileSync(path.join(themeDir, 'partials/site/mastodon-link.hbs'), 'utf8');
+    assert.match(mastodonPartial, /social_url\s+type="mastodon"/, 'mastodon-link.hbs must use {{social_url type="mastodon"}}');
+    assert.match(mastodonPartial, /rel="me noopener"/, 'mastodon-link.hbs must mark Mastodon links rel="me noopener"');
+    assert.match(mastodonPartial, /"~\^"\s+"https:\/\/"/, 'mastodon-link.hbs must guard Mastodon URLs with https://');
+    assert.match(mastodonPartial, /"="\s+"https:\/\/"/, 'mastodon-link.hbs must reject bare https://');
+    assert.match(mastodonPartial, /"~\^"\s+"https:\/\/\/"/, 'mastodon-link.hbs must reject triple-slash https:///');
+    assert.match(mastodonPartial, /"~\^"\s+"\/"/, 'mastodon-link.hbs must reject leading slash (// and /\\)');
+    assert.match(mastodonPartial, /"~"\s+"\/\/"/, 'mastodon-link.hbs must reject embedded //');
+    assert.match(mastodonPartial, /"~"\s+" "/, 'mastodon-link.hbs must reject spaces');
+    assert.match(mastodonPartial, /"~"\s+"\t"/, 'mastodon-link.hbs must reject literal tabs');
+    assert.match(mastodonPartial, /"~"\s+"\n"/, 'mastodon-link.hbs must reject literal newlines');
+    assert.match(mastodonPartial, /"~"\s+"\r"/, 'mastodon-link.hbs must reject literal carriage returns');
+    assert.match(mastodonPartial, /\{\{t "Mastodon"\}\}/, 'mastodon-link.hbs must use {{t "Mastodon"}}');
+
+    const websitePartial = readFileSync(path.join(themeDir, 'partials/site/website-link.hbs'), 'utf8');
+    assert.match(websitePartial, /rel="noopener noreferrer"/, 'website-link.hbs must mark links rel="noopener noreferrer"');
+    assert.match(websitePartial, /"~"\s+" "/, 'website-link.hbs must reject spaces');
+    assert.match(websitePartial, /"~"\s+"\t"/, 'website-link.hbs must reject literal tabs');
+    assert.match(websitePartial, /"~"\s+"\n"/, 'website-link.hbs must reject literal newlines');
+    assert.match(websitePartial, /"~"\s+"\r"/, 'website-link.hbs must reject literal carriage returns');
+    assert.match(websitePartial, /"="\s+"https:\/\/"/, 'website-link.hbs must reject bare https://');
+    assert.match(websitePartial, /"="\s+"http:\/\/"/, 'website-link.hbs must reject bare http://');
+    assert.match(websitePartial, /"~\^"\s+"https:\/\/\/"/, 'website-link.hbs must reject triple-slash https:///');
+    assert.match(websitePartial, /"~\^"\s+"http:\/\/\/"/, 'website-link.hbs must reject triple-slash http:///');
+
+    const bandGuardPartial = readFileSync(path.join(themeDir, 'partials/home/band-guard.hbs'), 'utf8');
+    for (const [rel, src] of [
+        ['partials/site/mastodon-link.hbs', mastodonPartial],
+        ['partials/home/band-guard.hbs', bandGuardPartial],
+        ['partials/site/website-link.hbs', websitePartial],
+    ]) {
+        const bsIdx = src.indexOf("'\\'");
+        assert.ok(bsIdx !== -1, `${rel} must contain single-quoted '\\' backslash guard`);
+        assert.equal(src.slice(bsIdx + 3).includes("'"), false, `${rel} must have zero apostrophes/single quotes after '\\'`);
+    }
+
+    const bandPartial = readFileSync(path.join(themeDir, 'partials/home/band.hbs'), 'utf8');
+    const getIdx = bandPartial.indexOf('{{#get "posts"');
+    assert.ok(getIdx > 0, 'band.hbs must contain {{#get "posts"}}');
+    const beforeGet = bandPartial.slice(0, getIdx);
+    for (const token of [`'"'`, `"'"`, `","`, `"["`, `"]"`, `"+"`, `":"`, `" "`, `"("`, `")"`, `"~"`, `"\t"`, `"\n"`, `"\r"`, 'home/band-guard']) {
+        assert.ok(beforeGet.includes(token), `band.hbs must guard slug against ${JSON.stringify(token)} before {{#get}}`);
+    }
+
+    const overlayJs = readFileSync(path.join(themeDir, 'assets/js/modules/overlay.js'), 'utf8');
+    assert.match(overlayJs, /\bnew Map\(\)/, 'overlay.js must use new Map() for its registry');
 
     const postHbs = readFileSync(path.join(themeDir, 'post.hbs'), 'utf8');
     assert.match(postHbs, /\{\{#contentFor "head_meta"\}\}[\s\S]*<meta name="fediverse:creator" content="\{\{description\}\}" \/>[\s\S]*\{\{\/contentFor\}\}/);
@@ -165,4 +214,41 @@ test('Fediverse Phase 1 discovery seams stay SSR-only, guarded, and preserve hea
         }
     };
     checkNoFediverseJs(jsDir);
+});
+
+test('brand extension points ship generic defaults and clone end-mark without innerHTML', () => {
+    const logoHbs = readFileSync(path.join(themeDir, 'partials/site/logo.hbs'), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/g, '');
+    assert.match(logoHbs, /\{\{#if @site\.logo\}\}/);
+    assert.match(logoHbs, /<img\b[^>]*class="logo logo--img/);
+    assert.match(logoHbs, /src="\{\{@site\.logo\}\}"/);
+    assert.match(logoHbs, /<span\b[^>]*class="logo logo--wordmark[^>]*>\{\{@site\.title\}\}<\/span>/);
+    assert.equal(/<svg\b/i.test(logoHbs), false, 'default logo.hbs must not hardcode an inline SVG');
+
+    const endMarkHbs = readFileSync(path.join(themeDir, 'partials/post/end-mark.hbs'), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/g, '');
+    assert.equal(endMarkHbs.trim(), '<span class="end-mark__glyph" aria-hidden="true">∗</span>');
+    assert.equal(/<svg\b/i.test(endMarkHbs), false, 'default end-mark.hbs must not hardcode an inline SVG');
+
+    for (const rel of ['post.hbs', 'custom-masthead.hbs']) {
+        const src = readFileSync(path.join(themeDir, rel), 'utf8');
+        assert.match(src, /<template id="cisma-end-mark">\{\{>\s*"post\/end-mark"\}\}<\/template>/, `${rel} must emit #cisma-end-mark template`);
+    }
+
+    const postParser = readFileSync(path.join(themeDir, 'assets/js/modules/post-parser.js'), 'utf8');
+    assert.equal(/\binnerHTML\b/.test(postParser), false, 'post-parser.js must not use innerHTML');
+    assert.equal(/\bEND_MARK_SVG\b/.test(postParser), false, 'post-parser.js must not embed END_MARK_SVG');
+});
+
+test('CI and release workflows enforce timeouts, PR concurrency, short retention, and strict checksums', () => {
+    const ci = readFileSync(path.join(root, '.github/workflows/ci.yml'), 'utf8');
+    assert.match(ci, /^\s+timeout-minutes:\s*15\b/m);
+    assert.match(ci, /^\s+concurrency:\s*\n\s+group:\s*ci-\$\{\{\s*github\.workflow\s*\}\}-\$\{\{\s*github\.event\.pull_request\.number\s*\|\|\s*github\.ref\s*\}\}\s*\n\s+cancel-in-progress:\s*\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*\}\}/m);
+    const retentions = [...ci.matchAll(/retention-days:\s*(\d+)/g)].map((m) => Number(m[1]));
+    assert.deepEqual(retentions, [7]);
+
+    const release = readFileSync(path.join(root, '.github/workflows/release.yml'), 'utf8');
+    const timeouts = [...release.matchAll(/^\s+timeout-minutes:\s*(\d+)\b/gm)].map((m) => Number(m[1]));
+    assert.deepEqual(timeouts, [10]);
+    assert.match(release, /printf '%s  dist\/cisma\.zip\\n' "\$EXPECTED_SHA" \| sha256sum --strict -c -/);
+    assert.equal(release.includes('action-deploy-theme'), false, 'release.yml must not upload directly via Ghost Admin API');
+    assert.equal(release.includes('GHOST_ADMIN_API_KEY'), false, 'release.yml must not require Ghost Admin API secrets');
 });

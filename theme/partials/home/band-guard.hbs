@@ -1,0 +1,1 @@
+{{!-- Rejects a literal backslash (\) in slug before rendering its block. Never add a single quote or apostrophe after the backslash match below. --}}{{~#match slug "~" '\'}}{{else}}{{> @partial-block}}{{/match~}}

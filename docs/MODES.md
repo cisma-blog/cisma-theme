@@ -1,9 +1,7 @@
 # Homepage Modes and Theme Settings
 
 Every setting below is configured in Ghost Admin under *Settings → Design & branding → Customize*,
-with no code changes required. Screenshots are captured from local fixture content at `1920×1080`
-(scaled to `1200×675`) and on a `390×844` mobile viewport (mobile **Opening** captures are full
-`390×844` viewports, while mobile **Band** captures are `358×*` element crops).
+with no code changes required.
 
 ## Opening
 

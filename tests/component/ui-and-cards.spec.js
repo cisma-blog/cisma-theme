@@ -284,7 +284,7 @@ test('citation button copies ABNT string, updates mounted live region, and is id
     const copied = await page.evaluate(() => window.__copied);
     expect(copied).toHaveLength(1);
     expect(copied[0]).toMatch(
-        /^LIMA, Ana\. Notas sobre o método\. Cisma, 03 maio 2026\. Disponível em: <https:\/\/cisma\.test\/artigo\/>\. Acesso em: \d{2} [a-zç.]+ \d{4}\.$/,
+        /^SILVA, Maria\. Notas sobre o método\. Cisma, 03 maio 2026\. Disponível em: <https:\/\/cisma\.test\/artigo\/>\. Acesso em: \d{2} [a-zç.]+ \d{4}\.$/,
     );
 
     await page.evaluate(() => {
@@ -306,8 +306,8 @@ test('article footer centers secondary tags and centers citation control beneath
                 <nav class="article-tags" aria-label="Assuntos do texto">
                     <ul><li><a href="/categoria/traducoes/">Traduções</a></li></ul>
                 </nav>
-                <section class="author-box" aria-label="Sobre Ana Lima">
-                    <div class="author-box__body"><h2 class="author-box__name"><a href="/autor/ana-lima/">Ana Lima</a></h2></div>
+                <section class="author-box" aria-label="Sobre Maria Silva">
+                    <div class="author-box__body"><h2 class="author-box__name"><a href="/autor/maria-silva/">Maria Silva</a></h2></div>
                 </section>
                 ${renderCiteBlock()}
             </footer>`,
@@ -583,6 +583,19 @@ test('lang="en" localizes header.js date format and all three CSS :lang(en) rule
 test('Fediverse Phase 1: footer.hbs and drawer.hbs render guarded rel="me noopener" Mastodon link beside RSS only when @site.mastodon is set', async ({ page }) => {
     const cases = [
         { mastodon: null, expectedHref: null },
+        { mastodon: '', expectedHref: null },
+        { mastodon: '   ', expectedHref: null },
+        { mastodon: '\t', expectedHref: null },
+        { mastodon: ' mastodon.social/@cisma', expectedHref: null },
+        { mastodon: 'mastodon.social/@a b', expectedHref: null },
+        { mastodon: '/\\evil.example/@cisma', expectedHref: null },
+        { mastodon: '\\evil.example/@cisma', expectedHref: null },
+        { mastodon: '\\\\evil.example/@cisma', expectedHref: null },
+        { mastodon: 'https://\\evil.example/@cisma', expectedHref: null },
+        { mastodon: 'https://\\\\evil.example/@cisma', expectedHref: null },
+        { mastodon: '\t//evil.example/@cisma', expectedHref: null },
+        { mastodon: '\thttps://mastodon.social/@cisma', expectedHref: null },
+        { mastodon: '\nhttps://mastodon.social/@cisma', expectedHref: null },
         { mastodon: 'mastodon.social/@cisma', expectedHref: 'https://mastodon.social/@cisma' },
         { mastodon: 'https://mastodon.social/@cisma', expectedHref: 'https://mastodon.social/@cisma' },
         { mastodon: 'http://insecure.example/@cisma', expectedHref: null },
@@ -613,18 +626,34 @@ test('Fediverse Phase 1: footer.hbs and drawer.hbs render guarded rel="me noopen
 test('Fediverse Phase 1: author.hbs renders guarded rel="me noopener" Mastodon link only when author.mastodon is set (no site fallback)', async ({ page }) => {
     const cases = [
         { mastodon: null, expectedHref: null },
-        { mastodon: 'social.example/@elena', expectedHref: 'https://social.example/@elena' },
-        { mastodon: 'https://social.example/@elena', expectedHref: 'https://social.example/@elena' },
-        { mastodon: 'http://insecure.example/@elena', expectedHref: null },
+        { mastodon: '', expectedHref: null },
+        { mastodon: '   ', expectedHref: null },
+        { mastodon: '\t', expectedHref: null },
+        { mastodon: ' social.example/@ana', expectedHref: null },
+        { mastodon: 'social.example/@a na', expectedHref: null },
+        { mastodon: '/\\evil.example/@ana', expectedHref: null },
+        { mastodon: '\\evil.example/@ana', expectedHref: null },
+        { mastodon: '\\\\evil.example/@ana', expectedHref: null },
+        { mastodon: 'https://\\evil.example/@ana', expectedHref: null },
+        { mastodon: 'https://\\\\evil.example/@ana', expectedHref: null },
+        { mastodon: '\t//evil.example/@ana', expectedHref: null },
+        { mastodon: '\thttps://social.example/@ana', expectedHref: null },
+        { mastodon: '\nhttps://social.example/@ana', expectedHref: null },
+        { mastodon: '\rhttps://social.example/@ana', expectedHref: null },
+        { mastodon: 'https://', expectedHref: null },
+        { mastodon: 'https:///evil.example/@ana', expectedHref: null },
+        { mastodon: 'social.example/@ana', expectedHref: 'https://social.example/@ana' },
+        { mastodon: 'https://social.example/@ana', expectedHref: 'https://social.example/@ana' },
+        { mastodon: 'http://insecure.example/@ana', expectedHref: null },
         { mastodon: 'javascript:alert(1)', expectedHref: null },
-        { mastodon: '//evil.example/@elena', expectedHref: null },
+        { mastodon: '//evil.example/@ana', expectedHref: null },
     ];
 
     for (const { mastodon, expectedHref } of cases) {
         const html = renderGhostTemplate('author.hbs', {
             site: { mastodon: 'mastodon.social/@cisma' },
             data: {
-                author: { name: 'Elena Silva', mastodon },
+                author: { name: 'Ana Costa', mastodon },
                 pagination: { total: 3, page: 1, pages: 1 },
                 posts: [],
             },
@@ -651,7 +680,7 @@ test('Fediverse Phase 1: post.hbs emits SSR <meta name="fediverse:creator"> into
             post: {
                 title: 'Artigo de teste',
                 url: 'https://cisma.test/artigo/',
-                authors: [{ name: 'Ana Lima', url: '/autor/ana-lima/' }],
+                authors: [{ name: 'Maria Silva', url: '/autor/maria-silva/' }],
                 tags,
             },
         },
@@ -659,9 +688,9 @@ test('Fediverse Phase 1: post.hbs emits SSR <meta name="fediverse:creator"> into
 
     const withValid = renderPost([
         { name: 'Mundo', visibility: 'public' },
-        { name: '#fediverse-carolina', visibility: 'internal', description: '@carolina@mastodon.social' },
+        { name: '#fediverse-maria', visibility: 'internal', description: '@maria@mastodon.social' },
     ]);
-    expect(withValid).toContain('<meta name="fediverse:creator" content="@carolina@mastodon.social" />');
+    expect(withValid).toContain('<meta name="fediverse:creator" content="@maria@mastodon.social" />');
     expect(withValid.indexOf('built/prefs.js')).toBeLessThan(withValid.indexOf('fediverse:creator'));
     expect(withValid.indexOf('fediverse:creator')).toBeLessThan(withValid.indexOf('built/main.js'));
 
@@ -749,4 +778,355 @@ test('Swup page:view calls window.goatcounter.count({ path }) on soft navigation
     await page.click('#nav-next');
     await page.waitForURL('https://cisma.test/post/');
     await expect(page.locator('#swup h1')).toHaveText('Artigo inicial');
+});
+
+test('brand extension point: site/logo.hbs defaults to wordmark, uses @site.logo img when set, and preserves inline SVG override tokens', async ({ page }) => {
+    const wordmark = renderGhostTemplate('partials/site/logo.hbs', {
+        site: { title: 'Gazeta Nova' },
+        data: { class: 'hd__mark' },
+    }).trim();
+    expect(wordmark).toBe('<span class="logo logo--wordmark hd__mark" aria-hidden="true">Gazeta Nova</span>');
+
+    const dataLogo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#222"/></svg>');
+    const imgLogo = renderGhostTemplate('partials/site/logo.hbs', {
+        site: { title: 'Gazeta Nova', logo: dataLogo },
+        data: { class: 'hd__mark' },
+    }).trim();
+    expect(imgLogo).toBe(`<img class="logo logo--img hd__mark" src="${dataLogo}" alt="" aria-hidden="true" />`);
+
+    const errorWordmark = renderErrorHtml({ siteTitle: 'Gazeta Nova', siteUrl: 'http://localhost:2368' });
+    expect(errorWordmark).toContain('<span class="logo logo--wordmark" aria-hidden="true">Gazeta Nova</span>');
+
+    const errorImg = renderErrorHtml({ siteTitle: 'Gazeta Nova', siteLogo: dataLogo, siteUrl: 'http://localhost:2368' });
+    expect(errorImg).toContain(`<img class="logo logo--img" src="${dataLogo}" alt="" aria-hidden="true" />`);
+
+    // Mount wordmark default in header (compact reading mode) + footer + inline SVG override tokens check
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        headerMode: 'reading',
+        withFooter: true,
+        settle: true,
+        headerHtml: `<header class="hd" id="site-header"><div class="hd__row"></div><a class="hd__logo" href="/" aria-label="Gazeta Nova, página inicial" translate="no">${wordmark}</a><nav class="hd__sections"></nav></header>`,
+        footerHtml: `<div class="site-footer__main"><div class="site-footer__brand"><a class="footer-logo" href="/" aria-label="Gazeta Nova, página inicial" translate="no"><span class="logo logo--wordmark" aria-hidden="true">Gazeta Nova</span></a></div></div>`,
+        bodyHtml: '<p>Artigo.</p>',
+    });
+
+    const headerWordmark = await page.locator('.hd__logo .logo--wordmark').evaluate((el) => {
+        const cs = getComputedStyle(el);
+        const box = el.getBoundingClientRect();
+        const root = getComputedStyle(document.documentElement);
+        const logoH = parseFloat(root.getPropertyValue('--logo-h')) * parseFloat(root.fontSize);
+        const probe = document.createElement('span');
+        probe.style.color = 'var(--color-text-main)';
+        document.body.append(probe);
+        const textMain = getComputedStyle(probe).color;
+        probe.remove();
+        return { height: box.height, logoH, color: cs.color, textMain, whiteSpace: cs.whiteSpace };
+    });
+    expect(Math.abs(headerWordmark.height - headerWordmark.logoH)).toBeLessThanOrEqual(1);
+    expect(headerWordmark.color).toBe(headerWordmark.textMain);
+    expect(headerWordmark.whiteSpace).toBe('nowrap');
+
+    // @site.logo <img> scales cleanly inside header and footer containers
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        headerMode: 'reading',
+        withFooter: true,
+        settle: true,
+        headerHtml: `<header class="hd" id="site-header"><div class="hd__row"></div><a class="hd__logo" href="/" aria-label="Gazeta Nova, página inicial" translate="no">${imgLogo}</a><nav class="hd__sections"></nav></header>`,
+        footerHtml: `<div class="site-footer__main"><div class="site-footer__brand"><a class="footer-logo" href="/" aria-label="Gazeta Nova, página inicial" translate="no"><img class="logo logo--img" src="${dataLogo}" alt="" aria-hidden="true" /></a></div></div>`,
+        bodyHtml: '<p>Artigo.</p>',
+    });
+    const imgMetrics = await page.evaluate(() => {
+        const root = getComputedStyle(document.documentElement);
+        const fs = parseFloat(root.fontSize);
+        const hd = document.querySelector('.hd__logo .logo--img').getBoundingClientRect();
+        const ft = document.querySelector('.footer-logo .logo--img').getBoundingClientRect();
+        return {
+            hdH: hd.height,
+            hdWant: parseFloat(root.getPropertyValue('--logo-h')) * fs,
+            ftH: ft.height,
+            ftWant: parseFloat(root.getPropertyValue('--logo-footer-h')) * fs,
+        };
+    });
+    expect(Math.abs(imgMetrics.hdH - imgMetrics.hdWant)).toBeLessThanOrEqual(1);
+    expect(Math.abs(imgMetrics.ftH - imgMetrics.ftWant)).toBeLessThanOrEqual(1);
+
+    // Inline SVG override contract: .logo__ink uses currentColor and .logo__cut uses --color-accent
+    const customSvg = '<svg class="logo" viewBox="0 0 100 30" aria-hidden="true" focusable="false"><path class="logo__ink" d="M0 0h50v30H0z"/><path class="logo__cut" d="M50 0h50v30H50z"/></svg>';
+    await mountSyntheticPage(page, {
+        theme: 'dark',
+        headerMode: 'reading',
+        settle: true,
+        headerHtml: `<header class="hd" id="site-header"><div class="hd__row"></div><a class="hd__logo" href="/" aria-label="Custom" translate="no">${customSvg}</a><nav class="hd__sections"></nav></header>`,
+        bodyHtml: '<p>Artigo.</p>',
+    });
+    const svgColors = await page.evaluate(() => {
+        const probe = (v) => {
+            const s = document.createElement('span');
+            s.style.color = `var(${v})`;
+            document.body.append(s);
+            const c = getComputedStyle(s).color;
+            s.remove();
+            return c;
+        };
+        return {
+            ink: getComputedStyle(document.querySelector('.hd__logo .logo__ink')).fill,
+            cut: getComputedStyle(document.querySelector('.hd__logo .logo__cut')).fill,
+            textMain: probe('--color-text-main'),
+            accent: probe('--color-accent'),
+        };
+    });
+    expect(svgColors.ink).toBe(svgColors.textMain);
+    expect(svgColors.cut).toBe(svgColors.accent);
+});
+
+test('brand extension point: post.hbs and custom-masthead.hbs emit #cisma-end-mark with default glyph and respect partial overrides', () => {
+    const defaultEndMark = readFileSync('theme/partials/post/end-mark.hbs', 'utf8');
+    const customEndMark = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M0 0h10v10H0z"/></svg>';
+    const postData = { post: { title: 'Post', url: 'https://cisma.test/post/', authors: [{ name: 'Ana', url: '/autor/ana/' }], tags: [] } };
+
+    for (const tpl of ['post.hbs', 'custom-masthead.hbs']) {
+        const renderedDefault = renderGhostTemplate(tpl, {
+            context: ['post'],
+            data: postData,
+            partials: { 'post/end-mark': defaultEndMark },
+        });
+        expect(renderedDefault, `${tpl} default`).toContain('<template id="cisma-end-mark">');
+        expect(renderedDefault, `${tpl} default`).toContain('<span class="end-mark__glyph" aria-hidden="true">∗</span>');
+
+        const renderedOverride = renderGhostTemplate(tpl, {
+            context: ['post'],
+            data: postData,
+            partials: { 'post/end-mark': customEndMark },
+        });
+        expect(renderedOverride, `${tpl} override`).toContain(`<template id="cisma-end-mark">${customEndMark}</template>`);
+    }
+});
+
+test('home/band.hbs guards slug against NQL metacharacters before running {{#get "posts"}}', () => {
+    const runBand = (slug) => {
+        const filters = [];
+        renderGhostTemplate('partials/home/band.hbs', {
+            data: { slug, format: 'Titles only', exclude: 'abc123' },
+            helpers: {
+                get(resource, options) {
+                    filters.push({ resource, filter: options?.hash?.filter });
+                    return '';
+                },
+            },
+        });
+        return filters;
+    };
+
+    // Ghost's {{#get}} helper receives the raw filter string and interpolates {{...}} itself
+    expect(runBand('teoria-e-historia')).toEqual([
+        { resource: 'posts', filter: 'primary_tag:{{slug}}+id:-[{{exclude}}]' },
+    ]);
+
+    for (const badSlug of [
+        'a"b',
+        "a'b",
+        'a,b',
+        'a[b',
+        'a]b',
+        'a+b',
+        'a:b',
+        'a b',
+        'brasil\\x',
+        'brasil\\\\x',
+        'brasil)',
+        'brasil(',
+        'brasil~',
+        'brasil\tx',
+        'brasil\nx',
+        'brasil\rx',
+    ]) {
+        expect(runBand(badSlug), `slug=${badSlug}`).toEqual([]);
+    }
+});
+
+test('author.hbs website-link rejects whitespace, backslash, bare scheme, and triple-slash URLs', async ({ page }) => {
+    const cases = [
+        { website: null, expectedHref: null },
+        { website: '', expectedHref: null },
+        { website: '   ', expectedHref: null },
+        { website: 'https://', expectedHref: null },
+        { website: 'http://', expectedHref: null },
+        { website: 'https:///evil.example', expectedHref: null },
+        { website: 'http:///evil.example', expectedHref: null },
+        { website: 'https://\\evil.example', expectedHref: null },
+        { website: 'https://\\\\evil.example', expectedHref: null },
+        { website: 'https://exa mple.org', expectedHref: null },
+        { website: 'https://\texample.org', expectedHref: null },
+        { website: 'https://\nexample.org', expectedHref: null },
+        { website: 'https://\rexample.org', expectedHref: null },
+        { website: 'javascript:alert(1)', expectedHref: null },
+        { website: '//evil.example', expectedHref: null },
+        { website: 'https://example.org', expectedHref: 'https://example.org' },
+        { website: 'http://example.org', expectedHref: 'http://example.org' },
+    ];
+
+    for (const { website, expectedHref } of cases) {
+        const html = renderGhostTemplate('author.hbs', {
+            data: {
+                author: { name: 'Ana Costa', website },
+                pagination: { total: 1, page: 1, pages: 1 },
+                posts: [],
+            },
+        });
+        await page.setContent(`<body>${html}</body>`);
+        const link = page.locator('.author-hero__meta a', { hasText: /^(Site|Website)$/ });
+        if (expectedHref) {
+            await expect(link, `author.website=${JSON.stringify(website)}`).toHaveCount(1);
+            await expect(link).toHaveAttribute('href', expectedHref);
+            await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+        } else {
+            await expect(link, `author.website=${JSON.stringify(website)}`).toHaveCount(0);
+        }
+    }
+});
+
+test('Swup rerunScripts blocks empty/cross-origin src and reinitGhostCards requires exact same-origin /public/cards.min.js', async ({ page }) => {
+    const requested = [];
+    const htmlPageA = `<!DOCTYPE html>
+<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf6f1" />
+  <title>A</title>
+  <link rel="stylesheet" href="/assets/built/screen.css?v=1" />
+  <script src="https://evil.example/public/cards.min.js?v=1"></script>
+  <script src="/other/public/cards.min.js?v=1"></script>
+  <script src="/foo?x=/public/cards.min.js"></script>
+  <script src="/public/cards.min.js?v=1"></script>
+</head>
+<body class="post-template">
+<div class="site-wrapper">
+  <main class="main-content transition-fade" id="swup" tabindex="-1">
+    <h1>Page A</h1>
+    <a id="go-b" href="/b/">Go B</a>
+  </main>
+</div>
+</body></html>`;
+
+    const htmlPageB = `<!DOCTYPE html>
+<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#faf6f1" />
+  <title>B</title>
+  <link rel="stylesheet" href="/assets/built/screen.css?v=1" />
+</head>
+<body class="post-template">
+<div class="site-wrapper">
+  <main class="main-content transition-fade" id="swup" tabindex="-1">
+    <h1>Page B</h1>
+    <div class="kg-toggle-card"></div>
+    <script src=""></script>
+    <script src="   "></script>
+    <script src="https://evil.example/evil.js"></script>
+    <script src="blob:https://cisma.test/evil"></script>
+    <script src="/assets/ok.js"></script>
+  </main>
+</div>
+</body></html>`;
+
+    await page.route('**/*', (route) => {
+        const url = route.request().url();
+        requested.push(url);
+        if (url === 'https://cisma.test/a/') return route.fulfill({ contentType: 'text/html', body: htmlPageA });
+        if (url === 'https://cisma.test/b/') return route.fulfill({ contentType: 'text/html', body: htmlPageB });
+        if (url.startsWith('https://cisma.test/assets/built/screen.css')) return route.fulfill({ contentType: 'text/css', body: '' });
+        if (url === 'https://cisma.test/assets/ok.js') return route.fulfill({ contentType: 'application/javascript', body: 'window.__okRan = (window.__okRan || 0) + 1;' });
+        if (url.includes('/public/cards.min.js')) return route.fulfill({ contentType: 'application/javascript', body: `window.__cardsLoaded = (window.__cardsLoaded || []).concat(${JSON.stringify(url)});` });
+        return route.fulfill({ contentType: 'application/javascript', body: 'window.__badRan = true;' });
+    });
+
+    await page.goto('https://cisma.test/a/');
+    await page.evaluate(() => {
+        window.__okRan = 0;
+        window.__badRan = false;
+        window.__cardsLoaded = [];
+        window.__blobScriptInserts = 0;
+        new MutationObserver((mutations) => {
+            for (const m of mutations) {
+                for (const node of m.addedNodes) {
+                    if (node.tagName === 'SCRIPT' && node.getAttribute('src')?.startsWith('blob:')) {
+                        window.__blobScriptInserts++;
+                    }
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+    });
+    await page.addScriptTag({ path: JS });
+    await page.waitForFunction(() => document.documentElement.classList.contains('swup-enabled'));
+    requested.length = 0;
+
+    await page.click('#go-b');
+    await page.waitForURL('https://cisma.test/b/');
+    await expect(page.locator('#swup h1')).toHaveText('Page B');
+    await expect.poll(() => page.evaluate(() => window.__okRan)).toBe(1);
+    await expect.poll(() => page.evaluate(() => window.__cardsLoaded)).toEqual(['https://cisma.test/public/cards.min.js?v=1']);
+    expect(await page.evaluate(() => window.__badRan)).toBe(false);
+    expect(await page.evaluate(() => window.__blobScriptInserts)).toBe(0);
+    expect(requested.filter((u) => u.includes('evil.example'))).toEqual([]);
+    expect(requested.filter((u) => u === 'https://cisma.test/b/')).toHaveLength(1);
+});
+
+test('members-forms allowlists data-members-autoredirect to true/false only', async ({ page }) => {
+    const boxHtml = renderNewsletterBox();
+    await mountSyntheticPage(page, {
+        viewport: { width: 1280, height: 800 },
+        withFooter: true,
+        mainHtml: '',
+        footerHtml: boxHtml,
+    });
+
+    const observed = await page.evaluate(async (signupHtml) => {
+        const swup = document.getElementById('swup');
+        const proxy = document.querySelector('.site-footer form[data-members-form]');
+        const seen = [];
+        proxy.addEventListener('submit', (e) => {
+            e.preventDefault();
+            seen.push(proxy.getAttribute('data-members-autoredirect'));
+        });
+
+        for (const val of ['true', 'false', 'https://evil.example', '1', 'true ']) {
+            const section = document.createElement('section');
+            section.innerHTML = signupHtml;
+            const source = section.querySelector('form[data-members-form]');
+            source.dataset.membersAutoredirect = val;
+            swup.append(section);
+            await new Promise((r) => queueMicrotask(r));
+            source.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+            section.remove();
+        }
+        return seen;
+    }, boxHtml);
+
+    expect(observed).toEqual(['true', 'false', null, null, null]);
+});
+
+test('overlay registry uses Map so __proto__ and Object.prototype names cannot hijack state', async ({ page }) => {
+    await mountSyntheticPage(page, {
+        withMainJs: false,
+        modules: true,
+        bodyHtml: '<div id="p1" hidden></div><div id="p2" hidden></div>',
+    });
+
+    const result = await page.evaluate(async () => {
+        const { registerOverlay } = await import('/modules/overlay.js');
+        const protoHandle = registerOverlay('__proto__', { panel: document.getElementById('p1') });
+        const ctorHandle = registerOverlay('constructor', { panel: document.getElementById('p2') });
+        const opened = protoHandle.open();
+        const ctorOpen = ctorHandle.isOpen();
+        const protoOpen = protoHandle.isOpen();
+        protoHandle.close('programmatic');
+        return { opened, protoOpen, ctorOpen, polluted: ({}).panel !== undefined };
+    });
+
+    expect(result).toEqual({ opened: true, protoOpen: true, ctorOpen: false, polluted: false });
 });

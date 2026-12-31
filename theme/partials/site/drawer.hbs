@@ -11,7 +11,7 @@
         <nav class="drawer__nav drawer__nav--small" aria-label="{{t "Institutional"}}">
             {{> "site/nav-links" items=@site.secondary_navigation}}
             <a class="drawer__rss" href="{{@site.url}}/rss/">{{t "RSS"}}</a>
-            {{#if @site.mastodon}}{{#match @site.mastodon "~^" "https://"}}<a class="drawer__mastodon" href="{{@site.mastodon}}" rel="me noopener">{{t "Mastodon"}}</a>{{else match @site.mastodon "~" ":"}}{{else match @site.mastodon "~^" "//"}}{{else match (social_url type="mastodon") "~^" "https://"}}<a class="drawer__mastodon" href="{{social_url type="mastodon"}}" rel="me noopener">{{t "Mastodon"}}</a>{{/match}}{{/if}}
+            {{> "site/mastodon-link" value=@site.mastodon class="drawer__mastodon"}}
         </nav>
         <div class="drawer__theme">
             {{> "site/theme-choice"}}

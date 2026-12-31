@@ -44,6 +44,12 @@
 
 .footer-logo .logo { display: block; width: auto; height: 100%; }
 
+.footer-logo .logo--wordmark {
+  display: inline-flex;
+  align-items: center;
+  font-size: calc(var(--logo-footer-h) * 0.9);
+}
+
 .site-footer__tagline {
   max-width: 22rem;
   margin: var(--space-4) 0 0;

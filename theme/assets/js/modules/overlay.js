@@ -125,7 +125,7 @@ export function createOverlayRegistry(adapter) {
     return { register, open, close, toggle, closeAll, isOpen, finishExit };
 }
 
-const nodes = {};
+const nodes = new Map();
 let registry = null;
 let keydownBound = false;
 let started = false;
@@ -148,15 +148,18 @@ function setBackgroundInert(drawer, active) {
 }
 
 function createBrowserAdapter(map) {
-    const getToggle = (id) => (map[id]?.getToggle ? map[id].getToggle() : map[id]?.toggle);
+    const getToggle = (id) => {
+        const entry = map.get(id);
+        return entry?.getToggle ? entry.getToggle() : entry?.toggle;
+    };
     return {
         setExpanded: (id, open) => getToggle(id)?.setAttribute('aria-expanded', String(open)),
-        setHidden: (id, hidden) => { map[id].panel.hidden = hidden; },
-        setInert: (id, inert) => { map[id].panel.inert = inert; },
-        setDataOpen: (id, open) => { map[id].panel.dataset.open = String(open); },
-        reflow: (id) => { map[id].panel.getBoundingClientRect(); },
+        setHidden: (id, hidden) => { map.get(id).panel.hidden = hidden; },
+        setInert: (id, inert) => { map.get(id).panel.inert = inert; },
+        setDataOpen: (id, open) => { map.get(id).panel.dataset.open = String(open); },
+        reflow: (id) => { map.get(id).panel.getBoundingClientRect(); },
         getExitDurationMs: (id) => {
-            const { panel, animatedSelectors } = map[id];
+            const { panel, animatedSelectors } = map.get(id);
             // animatedSelectors tracks transitioning child elements when the wrapper itself has no transition
             if (!animatedSelectors) return parseDurationMs(getComputedStyle(panel).transitionDuration);
             return Math.max(...animatedSelectors.map((sel) => {
@@ -164,9 +167,9 @@ function createBrowserAdapter(map) {
                 return el ? parseDurationMs(getComputedStyle(el).transitionDuration) : 0;
             }));
         },
-        setModalBackground: (id, active) => setBackgroundInert(map[id].panel, active),
-        focusToggle: (id) => getToggle(id)?.focus(map[id]?.focusOptions),
-        focusInitial: (id) => map[id]?.initialFocus?.()?.focus(map[id]?.focusOptions),
+        setModalBackground: (id, active) => setBackgroundInert(map.get(id).panel, active),
+        focusToggle: (id) => getToggle(id)?.focus(map.get(id)?.focusOptions),
+        focusInitial: (id) => map.get(id)?.initialFocus?.()?.focus(map.get(id)?.focusOptions),
     };
 }
 
@@ -188,7 +191,7 @@ function ensureRegistry() {
 /** Register or update an overlay on the shared singleton registry and return its control handle. */
 export function registerOverlay(id, config = {}) {
     const reg = ensureRegistry();
-    nodes[id] = config;
+    nodes.set(id, config);
     reg.register({ id, ...config });
     return {
         open: (trigger = null) => reg.open(id, trigger),

@@ -241,11 +241,20 @@
   color: var(--color-accent);
 }
 
-/* End mark (post-parser.js): the logo's "c" cut after the last word */
+/* End mark (partials/post/end-mark.hbs cloned by post-parser.js) after the last word */
 .end-mark {
   display: inline-block;
   margin-left: 0.35em;
   line-height: 0;
+}
+
+.end-mark__glyph {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 0.9em;
+  line-height: 1;
+  vertical-align: -0.05em;
+  color: var(--color-accent);
 }
 
 .end-mark svg {

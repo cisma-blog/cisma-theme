@@ -56,15 +56,41 @@ export function extractAssetVersion(href, baseUrl = 'https://localhost/') {
 }
 
 /** Return true when Swup should bypass soft navigation for opt-outs, Ghost/Portal routes, RSS, media, or downloads. */
-export function shouldIgnoreVisit(url, { el } = {}) {
+export function shouldIgnoreVisit(url, { el, origin } = {}) {
     if (el?.closest?.('[data-no-swup]')) return true;
     if (typeof url !== 'string') return false;
-    return url.startsWith('//')
-        || url.includes('#')
-        || /^\/(portal|ghost)(\/|$)/i.test(url)
-        || /\/rss\/?(\?|$)/i.test(url)
-        || /^\/content\/(files|images|media)\//i.test(url)
-        || /\.(rss|xml|json|zip|pdf|svg|png|jpe?g|webp|gif|mp3|mp4|csv|docx?|epub)(\?|#|$)/i.test(url);
+    const trimmed = url.trim();
+    if (!trimmed) return false;
+    if (trimmed.startsWith('//') || trimmed.startsWith('/\\') || trimmed.startsWith('\\\\')) return true;
+    if (trimmed.includes('#')) return true;
+
+    const rawOrigin = origin ?? (typeof window !== 'undefined' ? window.location?.origin : undefined);
+    const hasOrigin = typeof rawOrigin === 'string' && rawOrigin !== '' && rawOrigin !== 'null';
+    if (!hasOrigin && /^[a-zA-Z][a-zA-Z\d+.-]*:/.test(trimmed)) return true;
+
+    const baseOrigin = hasOrigin ? rawOrigin : 'https://relative.invalid';
+    let parsed;
+    try {
+        parsed = new URL(trimmed, baseOrigin);
+    } catch {
+        return true;
+    }
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.origin !== baseOrigin) return true;
+
+    let decodedPath;
+    try {
+        decodedPath = decodeURIComponent(parsed.pathname);
+    } catch {
+        return true;
+    }
+
+    return decodedPath.startsWith('//')
+        || decodedPath.startsWith('/\\')
+        || decodedPath.startsWith('\\\\')
+        || /^\/(portal|ghost)(\/|$)/i.test(decodedPath)
+        || /\/rss\/?$/i.test(decodedPath)
+        || /^\/content\/(files|images|media)\//i.test(decodedPath)
+        || /\.(rss|xml|json|zip|pdf|svg|png|jpe?g|webp|gif|mp3|mp4|csv|docx?|epub)$/i.test(decodedPath);
 }
 
 /** Report a Swup soft navigation page view to first-party GoatCounter when present. */
@@ -89,9 +115,20 @@ async function rerunScripts(container) {
         if (!old.isConnected) continue;
         const rawType = (old.getAttribute('type') || '').split(';')[0].trim();
         if (rawType && !JS_MIME.test(rawType)) continue; // JSON-LD etc.
+        const hasSrc = old.hasAttribute('src');
+        if (hasSrc) {
+            const rawSrc = old.getAttribute('src')?.trim() || '';
+            if (!rawSrc) continue;
+            try {
+                const u = new URL(rawSrc, window.location.href);
+                if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.origin !== window.location.origin) continue;
+            } catch {
+                continue;
+            }
+        }
         const s = document.createElement('script');
         for (const { name, value } of old.attributes) s.setAttribute(name, value);
-        if (old.src && !old.hasAttribute('async')) {
+        if (hasSrc && !old.hasAttribute('async')) {
             s.async = false;
             const done = new Promise((resolve) => {
                 s.addEventListener('load', resolve, { once: true });
@@ -99,6 +136,8 @@ async function rerunScripts(container) {
             });
             old.replaceWith(s);
             await done;
+        } else if (hasSrc) {
+            old.replaceWith(s);
         } else {
             s.textContent = old.textContent;
             old.replaceWith(s);
@@ -109,16 +148,22 @@ async function rerunScripts(container) {
 // Ghost's cards.min.js binds only on initial load; re-append a same-origin copy once per swap for interactive cards
 function reinitGhostCards(container) {
     if (reinitInFlight || !container.querySelector(CARD_JS_SELECTOR)) return;
-    const current = document.querySelector('script[src*="/public/cards.min.js"]:not([data-cisma-reinit])');
-    if (!current) return;
-    let src;
-    try {
-        const u = new URL(current.src, window.location.origin);
-        if (u.origin !== window.location.origin) return;
-        src = u.href;
-    } catch {
-        return;
+    const candidates = document.querySelectorAll('script[src*="/public/cards.min.js"]:not([data-cisma-reinit])');
+    let src = null;
+    for (const current of candidates) {
+        const rawSrc = current.getAttribute('src')?.trim() || '';
+        if (!rawSrc) continue;
+        try {
+            const u = new URL(rawSrc, window.location.href);
+            if (u.origin === window.location.origin && u.pathname === '/public/cards.min.js') {
+                src = u.href;
+                break;
+            }
+        } catch {
+            /* ignore malformed src */
+        }
     }
+    if (!src) return;
     const s = document.createElement('script');
     s.src = src;
     s.dataset.cismaReinit = '';

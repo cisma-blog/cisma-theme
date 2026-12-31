@@ -1,17 +1,21 @@
 // Theme build pipeline.
-//   node scripts/build.mjs            theme/assets/{css,js} → theme/assets/built/
-//   node scripts/build.mjs --watch    continuous rebuild with sourcemaps (unminified)
-//   node scripts/build.mjs --zip [f]  build + dist/<name>.zip (explicit allowlist, no sourcemaps)
+//   node scripts/build.mjs                 theme/assets/{css,js} → theme/assets/built/
+//   node scripts/build.mjs --watch         continuous rebuild with sourcemaps (unminified)
+//   node scripts/build.mjs --zip [f]       build + dist/<name>.zip (explicit allowlist, no sourcemaps)
+//   node scripts/build.mjs --install <dir> build + copy allowlisted theme files into <dir>
 //
 // Single bundle per asset type: Ghost's {{asset}} helper only cache-busts (?v=) directly referenced files.
 import * as esbuild from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHA_RE = /^[0-9a-f]{7,40}$/i;
+const CISMA_SHA_RE = /^[0-9a-f]{7,40}(-dirty)?$/i;
+const LEGAL_FILES = ['LICENSE', 'THIRD_PARTY_NOTICES.md'];
 const DROP_SUBSET_RE = /(?:cyrillic|greek|vietnamese)/i;
 const PRELOAD = [
     'source-serif-4-latin-opsz-normal',
@@ -19,11 +23,18 @@ const PRELOAD = [
     'libre-franklin-latin-wght-normal',
 ];
 
-// Build stamp parsed by sibling CLI `cisma theme check` (frozen runtime contract).
+// Build stamp embedded in built assets to verify the deployed commit.
 function buildStamp(rootDir) {
     const ci = process.env.CI?.trim().toLowerCase();
     const isCI = Boolean(ci && ci !== 'false' && ci !== '0');
     const git = (...a) => execFileSync('git', a, { cwd: rootDir, encoding: 'utf8' }).trim();
+    const cismaSha = process.env.CISMA_BUILD_SHA?.trim();
+    if (cismaSha) {
+        if (!CISMA_SHA_RE.test(cismaSha)) {
+            throw new Error('Invalid CISMA_BUILD_SHA: expected a 7-40 character hex commit SHA (optionally suffixed with -dirty).');
+        }
+        return `cisma-build ${cismaSha}`;
+    }
     const envSha = process.env.GITHUB_SHA?.trim();
     if (envSha && !SHA_RE.test(envSha)) {
         throw new Error('Invalid GITHUB_SHA: expected a 7-40 character hex commit SHA.');
@@ -196,18 +207,91 @@ export async function buildTheme({
     }
 }
 
-/** Explicit allowlist zip: packages only Ghost theme files (never .env, source CSS/JS, or .map files). */
+function isPackagedFile(src) {
+    const base = path.basename(src);
+    return !base.endsWith('.map') && base !== '.DS_Store';
+}
+
+function isSameOrAncestor(candidate, target) {
+    const rel = path.relative(candidate, target);
+    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+}
+
+function assertSafeInstallDest(targetDir, { rootDir, themeDir }) {
+    const resolveReal = (d) => {
+        const abs = path.resolve(d);
+        return existsSync(abs) ? realpathSync(abs) : abs;
+    };
+    const resolvedRoot = resolveReal(rootDir);
+    const resolvedTheme = resolveReal(themeDir);
+    const themePaths = new Set([path.resolve(themeDir), resolvedTheme]);
+    const candidates = existsSync(targetDir) ? [targetDir, realpathSync(targetDir)] : [targetDir];
+    for (const candidate of candidates) {
+        if (path.parse(candidate).root === candidate) {
+            throw new Error(`Refusing to replace filesystem root: ${targetDir}`);
+        }
+        if (isSameOrAncestor(candidate, resolvedRoot) || isSameOrAncestor(candidate, resolvedTheme)) {
+            throw new Error(`Refusing to replace unsafe destination directory: ${targetDir}`);
+        }
+        for (const themePath of themePaths) {
+            if (isSameOrAncestor(themePath, candidate)) {
+                throw new Error(`Refusing to replace unsafe destination directory: ${targetDir}`);
+            }
+        }
+    }
+}
+
+/**
+ * Copies the explicit Ghost theme allowlist plus root legal notices into dest.
+ * Replaces dest completely; refuses filesystem root, rootDir, themeDir, their ancestors, and subdirectories of themeDir.
+ * Shared by zipTheme() and external package builders (e.g. Nix flake derivations).
+ */
+export function copyThemeFiles({ rootDir = DEFAULT_ROOT, themeDir = path.join(rootDir, 'theme'), dest } = {}) {
+    if (!dest) throw new Error('copyThemeFiles requires a destination directory (dest).');
+    const targetDir = path.resolve(dest);
+    assertSafeInstallDest(targetDir, { rootDir, themeDir });
+    const rootHbs = readdirSync(themeDir).filter((f) => f.endsWith('.hbs')).sort();
+    const allowlist = ['package.json', ...rootHbs, 'partials', 'assets/built'];
+    if (existsSync(path.join(themeDir, 'locales'))) allowlist.push('locales');
+
+    for (const file of LEGAL_FILES) {
+        const src = path.join(rootDir, file);
+        if (!existsSync(src)) {
+            throw new Error(`Missing required legal notice file for packaging: ${file} (${src})`);
+        }
+    }
+
+    rmSync(targetDir, { recursive: true, force: true });
+    mkdirSync(targetDir, { recursive: true });
+
+    for (const rel of allowlist) {
+        const src = path.join(themeDir, rel);
+        const out = path.join(targetDir, rel);
+        mkdirSync(path.dirname(out), { recursive: true });
+        cpSync(src, out, { recursive: true, filter: isPackagedFile });
+    }
+    for (const file of LEGAL_FILES) {
+        cpSync(path.join(rootDir, file), path.join(targetDir, file));
+    }
+    return targetDir;
+}
+
+/** Explicit allowlist zip: packages only Ghost theme files and legal notices (never .env, source CSS/JS, or .map files). */
 export function zipTheme({ rootDir = DEFAULT_ROOT, themeDir = path.join(rootDir, 'theme'), target } = {}) {
     const { name } = JSON.parse(readFileSync(path.join(themeDir, 'package.json'), 'utf8'));
     const out = path.resolve(target || path.join(rootDir, 'dist', `${name}.zip`));
     mkdirSync(path.dirname(out), { recursive: true });
     rmSync(out, { force: true });
 
-    const rootHbs = readdirSync(themeDir).filter((f) => f.endsWith('.hbs')).sort();
-    const allowlist = ['package.json', ...rootHbs, 'partials', 'assets/built'];
-    if (existsSync(path.join(themeDir, 'locales'))) allowlist.push('locales');
-
-    execFileSync('zip', ['-qrX', out, ...allowlist, '-x', '*.map', '*.DS_Store'], { cwd: themeDir, stdio: 'inherit' });
+    const stageDir = mkdtempSync(path.join(tmpdir(), 'cisma-zip-'));
+    try {
+        const pkgDir = path.join(stageDir, 'pkg');
+        copyThemeFiles({ rootDir, themeDir, dest: pkgDir });
+        const entries = readdirSync(pkgDir).sort();
+        execFileSync('zip', ['-qrX', out, ...entries, '-x', '*.map', '*.DS_Store'], { cwd: pkgDir, stdio: 'inherit' });
+    } finally {
+        rmSync(stageDir, { recursive: true, force: true });
+    }
     return out;
 }
 
@@ -215,9 +299,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const args = process.argv.slice(2);
     const watch = args.includes('--watch');
     const zipIndex = args.indexOf('--zip');
+    const installIndex = args.indexOf('--install');
+    const installTarget = installIndex !== -1 ? args[installIndex + 1] : undefined;
     const themeDir = path.join(DEFAULT_ROOT, 'theme');
     const outDir = path.join(themeDir, 'assets/built');
     const preloadPath = path.join(themeDir, 'partials/font-preload.hbs');
+
+    if (installIndex !== -1 && (!installTarget || installTarget.startsWith('--'))) {
+        console.error('Missing destination directory for --install <dir>.');
+        process.exit(1);
+    }
 
     if (watch) {
         const stamp = buildStamp(DEFAULT_ROOT);
@@ -250,6 +341,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
             const target = args[zipIndex + 1]?.startsWith('--') ? undefined : args[zipIndex + 1];
             const out = zipTheme({ target });
             console.log(`📦 ${path.relative(process.cwd(), out)}`);
+        }
+        if (installIndex !== -1) {
+            const out = copyThemeFiles({ dest: installTarget });
+            console.log(`📁 ${path.relative(process.cwd(), out) || out}`);
         }
     }
 }

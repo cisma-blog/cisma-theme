@@ -2,6 +2,23 @@
       post IDs already rendered in the Opening). Layouts: "Lead with list" → lead-list (1 lead + 4 list),
       "Three with image" → three (3 image cards with dek), "Titles only" → titles (6 title cards with dek). --}}
 {{#if slug}}
+{{#match slug "~" '"'}}
+{{else match slug "~" "'"}}
+{{else match slug "~" ","}}
+{{else match slug "~" "["}}
+{{else match slug "~" "]"}}
+{{else match slug "~" "+"}}
+{{else match slug "~" ":"}}
+{{else match slug "~" " "}}
+{{else match slug "~" "("}}
+{{else match slug "~" ")"}}
+{{else match slug "~" "~"}}
+{{else match slug "~" "	"}}
+{{else match slug "~" "
+"}}
+{{else match slug "~" ""}}
+{{else}}
+{{#> "home/band-guard" slug=slug}}
 {{#get "posts" filter="primary_tag:{{slug}}+id:-[{{exclude}}]" limit="6" include="tags,authors" as |band|}}
     {{#if band}}
     <section class="band band--{{#match ../format "=" "Titles only"}}titles{{else match ../format "=" "Three with image"}}three{{else}}lead-list{{/match}}" aria-labelledby="band-{{../slug}}">
@@ -33,4 +50,6 @@
     </section>
     {{/if}}
 {{/get}}
+{{/home/band-guard}}
+{{/match}}
 {{/if}}

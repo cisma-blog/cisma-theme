@@ -307,3 +307,92 @@ test('wide viewports (1440x900) render zero sidenotes while keeping popover and 
     await page.keyboard.press('Escape');
     await expect(page.locator('[data-footnote-popover]')).toBeHidden();
 });
+
+test('end mark clones default glyph from #cisma-end-mark template in --color-accent', async ({ page }) => {
+    for (const theme of ['light', 'dark']) {
+        await renderPost(page, {
+            theme,
+            bodyHtml: '<p>Parágrafo final.</p>',
+            afterArticleHtml: '<template id="cisma-end-mark"><span class="end-mark__glyph" aria-hidden="true">∗</span></template>',
+        });
+
+        const mark = page.locator('.gh-content .end-mark');
+        await expect(mark, theme).toHaveCount(1);
+        await expect(mark, theme).toHaveAttribute('aria-hidden', 'true');
+        await expect(mark.locator('svg'), theme).toHaveCount(0);
+        const glyph = mark.locator('.end-mark__glyph');
+        await expect(glyph, theme).toHaveText('∗');
+        const colors = await glyph.evaluate((el) => ({
+            color: getComputedStyle(el).color,
+            probe: (() => {
+                const s = document.createElement('span');
+                s.style.color = 'var(--color-accent)';
+                document.body.append(s);
+                const c = getComputedStyle(s).color;
+                s.remove();
+                return c;
+            })(),
+        }));
+        expect(colors.color, theme).toBe(colors.probe);
+    }
+});
+
+test('end mark clones inline SVG override from #cisma-end-mark template in SVG namespace with accent fill', async ({ page }) => {
+    const customSvg = '<svg data-custom-mark="1" viewBox="0 0 24 12" aria-hidden="true" focusable="false"><path d="M0 0h24v12H0z"/></svg>';
+    await renderPost(page, {
+        bodyHtml: '<p>Parágrafo final com SVG customizado.</p>',
+        afterArticleHtml: `<template id="cisma-end-mark">${customSvg}</template>`,
+    });
+
+    const mark = page.locator('.gh-content .end-mark');
+    await expect(mark).toHaveCount(1);
+    await expect(mark.locator('svg[data-custom-mark="1"] path')).toHaveCount(1);
+    const metrics = await mark.locator('svg').evaluate((svg) => {
+        const s = document.createElement('span');
+        s.style.color = 'var(--color-accent)';
+        document.body.append(s);
+        const accent = getComputedStyle(s).color;
+        s.remove();
+        const box = svg.getBoundingClientRect();
+        const fs = parseFloat(getComputedStyle(svg.parentElement).fontSize);
+        return {
+            ns: svg.namespaceURI,
+            fill: getComputedStyle(svg.querySelector('path')).fill,
+            accent,
+            height: box.height,
+            width: box.width,
+            fs,
+        };
+    });
+    expect(metrics.ns).toBe('http://www.w3.org/2000/svg');
+    expect(metrics.fill).toBe(metrics.accent);
+    expect(metrics.height).toBeGreaterThan(metrics.fs * 0.55);
+    expect(metrics.height).toBeLessThan(metrics.fs * 0.85);
+    expect(metrics.width).toBeGreaterThan(metrics.height);
+});
+
+test('end mark falls back to ∗ glyph when #cisma-end-mark template is absent and omits mark when empty', async ({ page }) => {
+    await renderPost(page, { bodyHtml: '<p>Sem template.</p>' });
+    const mark = page.locator('.gh-content .end-mark');
+    await expect(mark).toHaveCount(1);
+    await expect(mark).toHaveText('∗');
+    await expect(mark.locator('svg')).toHaveCount(0);
+
+    await renderPost(page, {
+        bodyHtml: '<p>Template vazio.</p>',
+        afterArticleHtml: '<template id="cisma-end-mark"></template>',
+    });
+    await expect(page.locator('.gh-content .end-mark')).toHaveCount(0);
+});
+
+test('footnote popover refuses to clone elements outside .gh-content', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: '<p>Texto com nota maliciosa<sup class="footnote-ref"><a href="#fn-outside">1</a></sup>.</p>',
+        afterArticleHtml: '<div id="fn-outside">SECRET_OUTSIDE_CONTENT</div>',
+    });
+
+    const ref = page.locator('sup.footnote-ref a[href="#fn-outside"]');
+    await ref.click();
+    await expect(page.locator('[data-footnote-popover]')).toBeHidden();
+    await expect(page.locator('[data-footnote-popover]')).not.toContainText('SECRET_OUTSIDE_CONTENT');
+});

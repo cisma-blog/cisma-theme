@@ -166,7 +166,8 @@ function relay(source, proxy) {
         appendHidden(extras, attr, input.value);
     });
     proxy.dataset.membersForm = source.dataset.membersForm || 'subscribe';
-    if (source.dataset.membersAutoredirect) proxy.dataset.membersAutoredirect = source.dataset.membersAutoredirect;
+    const autoredirect = source.dataset.membersAutoredirect;
+    if (autoredirect === 'true' || autoredirect === 'false') proxy.dataset.membersAutoredirect = autoredirect;
     proxy.noValidate = true; // source form already passed native validation
     proxy.append(extras);
 

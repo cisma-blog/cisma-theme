@@ -1,0 +1,24 @@
+# Example Ghost routes configuration for the Cisma theme.
+# Upload in Ghost Admin → Settings → Advanced → Labs → Routes (not included in the theme zip).
+#
+# Templates never hardcode these paths -- they use Ghost's {{url}} helper -- so you can
+# customize the URL prefixes below while keeping the template names intact:
+#   - archive.hbs  renders the chronological channel listing (default: /textos/)
+#   - index.hbs    renders the homepage collection (and paginated archive pages)
+#   - tag.hbs      renders section and secondary tag archives (default: /categoria/{slug}/)
+#   - author.hbs   renders author pages (default: /autor/{slug}/)
+
+routes:
+  /textos/:
+    controller: channel
+    filter: type:post
+    template: archive
+
+collections:
+  /:
+    permalink: /{slug}/
+    template: index
+
+taxonomies:
+  tag: /categoria/{slug}/
+  author: /autor/{slug}/

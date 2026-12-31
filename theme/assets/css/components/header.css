@@ -108,6 +108,11 @@ html[data-header="reading"] { --p: 1; }
   height: 100%;
 }
 
+.hd__logo .logo--wordmark {
+  display: inline-flex;
+  align-items: center;
+}
+
 /* --- Tagline and date: below logo on Masthead; fade out early on scroll --- */
 .hd__meta {
   position: absolute;

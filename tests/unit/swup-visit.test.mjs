@@ -3,18 +3,40 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shouldIgnoreVisit, extractAssetVersion, trackPageView } from '../../theme/assets/js/modules/swup-controller.js';
 
-test('shouldIgnoreVisit allows normal internal HTML routes', () => {
+test('shouldIgnoreVisit allows normal internal HTML routes and same-origin absolute URLs', () => {
     for (const url of ['/', '/categoria/brasil/', '/textos/page/2/', '/sobre/', '/meu-artigo/', '/portal-e-democracia/']) {
         assert.equal(shouldIgnoreVisit(url), false, url);
+        assert.equal(shouldIgnoreVisit(url, { origin: 'https://cisma.blog' }), false, url);
     }
+    assert.equal(shouldIgnoreVisit('https://cisma.blog/sobre/', { origin: 'https://cisma.blog' }), false);
+    assert.equal(shouldIgnoreVisit('  /sobre/  ', { origin: 'https://cisma.blog' }), false);
 });
 
-test('shouldIgnoreVisit bypasses data-no-swup, protocol-relative, hash, Ghost/Portal, RSS, media, and downloads', () => {
+test('shouldIgnoreVisit bypasses data-no-swup, protocol-relative, backslash, cross-origin, encoded Ghost/Portal, hash, RSS, media, and downloads', () => {
     const optOutEl = { closest: (sel) => (sel === '[data-no-swup]' ? {} : null) };
     assert.equal(shouldIgnoreVisit('/sobre/', { el: optOutEl }), true);
 
     for (const url of [
         '//cdn.example.org/page',
+        '  //cdn.example.org/page',
+        '/\\evil.example/page',
+        '  /\\evil.example/page',
+        '\\\\evil.example\\page',
+        '/%2f/evil.example/page',
+        '/%5cevil.example/page',
+        'https://evil.example/sobre/',
+        'http://cisma.blog/sobre/',
+        'blob:https://cisma.blog/abc',
+        'data:text/html,test',
+        'javascript:alert(1)',
+        '/\t/evil.example/page',
+        '/\n/evil.example/page',
+        '/%67host/',
+        '/%67host/api/content/posts/',
+        '/%70ortal',
+        '/%70ortal/account/',
+        '  /ghost/',
+        '/%E0%A4%A',
         '/post/#fn-1',
         '#/portal/signup',
         '/portal',
@@ -34,9 +56,17 @@ test('shouldIgnoreVisit bypasses data-no-swup, protocol-relative, hash, Ghost/Po
         '/docs/data.csv',
         '/docs/draft.docx',
     ]) {
-        assert.equal(shouldIgnoreVisit(url), true, url);
+        assert.equal(shouldIgnoreVisit(url, { origin: 'https://cisma.blog' }), true, url);
     }
 
+    assert.equal(shouldIgnoreVisit('https://evil.example/sobre/'), true);
+    assert.equal(shouldIgnoreVisit('blob:https://cisma.blog/abc', { origin: 'https://cisma.blog' }), true);
+    assert.equal(shouldIgnoreVisit('/\t/evil.example'), true);
+    assert.equal(shouldIgnoreVisit('/\n/evil.example'), true);
+    assert.equal(shouldIgnoreVisit('  /\\evil.example/page'), true);
+    assert.equal(shouldIgnoreVisit('/%67host/'), true);
+    assert.equal(shouldIgnoreVisit('/%70ortal/'), true);
+    assert.equal(shouldIgnoreVisit('/%E0%A4%A'), true);
     assert.equal(shouldIgnoreVisit(null), false);
 });
 

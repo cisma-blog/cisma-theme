@@ -1,5 +1,4 @@
-# Theme build and validation. Runs on every PR and is called by deploy.yml.
-# E2E tests do not run here: they require local Ghost with real fixture content (../local).
+# Theme build and validation. Runs on every PR and is called by release.yml.
 name: CI
 
 on:
@@ -9,12 +8,6 @@ on:
       zip-sha256:
         description: SHA-256 digest of dist/cisma.zip
         value: ${{ jobs.build.outputs.zip-sha256 }}
-      routes-sha256:
-        description: SHA-256 digest of dist/routes.yaml
-        value: ${{ jobs.build.outputs.routes-sha256 }}
-      redirects-sha256:
-        description: SHA-256 digest of dist/redirects.yaml
-        value: ${{ jobs.build.outputs.redirects-sha256 }}
 
 permissions:
   contents: read
@@ -22,10 +15,12 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     outputs:
       zip-sha256: ${{ steps.digest.outputs.sha256 }}
-      routes-sha256: ${{ steps.digest.outputs.routes_sha256 }}
-      redirects-sha256: ${{ steps.digest.outputs.redirects_sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,21 +34,15 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Run unit, routing, and AA contrast tests
-        run: npm run test:unit && npm run test:routing && npm run test:contrast
+      - name: Run unit and AA contrast tests
+        run: npm run test:unit && npm run test:contrast
 
       - name: Build and package zip
         run: npm run zip
 
-      - name: Stage routing assets
-        run: cp routes.yaml dist/routes.yaml && cp redirects.yaml dist/redirects.yaml
-
-      - name: Record package and routing SHA-256s
+      - name: Record package SHA-256
         id: digest
-        run: |
-          echo "sha256=$(sha256sum dist/cisma.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "routes_sha256=$(sha256sum dist/routes.yaml | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
-          echo "redirects_sha256=$(sha256sum dist/redirects.yaml | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+        run: echo "sha256=$(sha256sum dist/cisma.zip | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
 
       - name: Validate theme (gscan)
         run: npm run test:theme
@@ -71,14 +60,5 @@ jobs:
         with:
           name: theme-zip
           path: dist/cisma.zip
-          retention-days: 30
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: routing-assets
-          path: |
-            dist/routes.yaml
-            dist/redirects.yaml
-          retention-days: 30
+          retention-days: 7
           if-no-files-found: error

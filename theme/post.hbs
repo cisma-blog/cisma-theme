@@ -22,6 +22,7 @@
     <div class="article-content gh-content{{#if @custom.drop_cap}} has-dropcap{{/if}}">
         {{content}}
     </div>
+    <template id="cisma-end-mark">{{> "post/end-mark"}}</template>
 
     <footer class="article-footer" data-article-url="{{url absolute="true"}}">
         {{#match (tags from="2" autolink="false") "!=" ""}}

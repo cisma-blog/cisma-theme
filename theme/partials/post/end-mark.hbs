@@ -1,0 +1,7 @@
+{{!--
+    Brand extension point: decorative end mark appended after the final body paragraph of posts.
+    Rendered inside <template id="cisma-end-mark"> so post-parser.js clones it without innerHTML.
+    Override this partial at build time (e.g. inline SVG) to supply a custom mark; .end-mark svg
+    inherits fill: var(--color-accent).
+--}}
+<span class="end-mark__glyph" aria-hidden="true">∗</span>

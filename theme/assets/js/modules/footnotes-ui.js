@@ -44,7 +44,9 @@ function getFootnoteId(ref) {
 
 function getNoteElement(content, ref) {
     const href = ref.getAttribute('href') || '';
-    return href.startsWith('#') ? content.ownerDocument.getElementById(href.slice(1)) : null;
+    if (!href.startsWith('#')) return null;
+    const noteEl = content.ownerDocument.getElementById(href.slice(1));
+    return noteEl && noteEl !== content && content.contains(noteEl) ? noteEl : null;
 }
 
 function makeEl(doc, tag, className, attrs = {}) {

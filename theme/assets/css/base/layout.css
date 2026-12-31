@@ -66,10 +66,31 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
 /* Swup focuses <main tabindex="-1"> programmatically after navigation without showing a ring */
 #swup:focus { outline: none; }
 
-/* --- Wordmark SVG (partials/site/logo.hbs): "c" cut in accent color, letters in text color --- */
+/* --- Brand logo (partials/site/logo.hbs): inline SVG tokens plus img and wordmark defaults --- */
 .logo { fill: currentColor; }
 .logo__cut { fill: var(--color-accent); }
 .logo__ink { fill: currentColor; }
+
+.logo--img {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  object-fit: contain;
+}
+
+.logo--wordmark {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  font-family: var(--font-display);
+  font-size: calc(var(--logo-h) * 0.9);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+  color: currentColor;
+}
 
 /* --- Ghost apps (Search, Portal) ---
    Both render inside light-scheme iframes. Under dark theme, a mismatched color-scheme iframe gets

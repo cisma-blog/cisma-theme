@@ -9,7 +9,7 @@ import {
     mountSyntheticPage,
 } from './render.js';
 
-const LOGO_SVG = renderPartial('site/logo.hbs');
+const LOGO_HTML = renderPartial('site/logo.hbs', { vars: { '@site.title': 'Cisma' } });
 const MENU_ICON = renderPartial('icons/menu.hbs');
 const CLOSE_ICON = renderPartial('icons/close.hbs');
 const SEARCH_ICON = renderPartial('icons/search.hbs');
@@ -31,7 +31,7 @@ const FULL_HEADER = `
         <a class="icon-btn hd__account" href="#/portal/signup" aria-label="Entrar ou inscrever-se">${ACCOUNT_ICON}</a>
       </div>
     </div>
-    <a class="hd__logo" href="/" aria-label="Cisma, página inicial" translate="no">${LOGO_SVG}</a>
+    <a class="hd__logo" href="/" aria-label="Cisma, página inicial" translate="no">${LOGO_HTML}</a>
     <div class="hd__meta"><span class="hd__tagline">Revista crítica</span><time class="hd__date"></time></div>
     <nav class="hd__sections" aria-label="Editorias">
       <a href="/categoria/brasil/">Brasil</a>
@@ -94,7 +94,7 @@ const loadPost = (page, { theme, bodyClass = 'post-template' }) => {
           ${newsletter}
           <div class="site-footer__main">
             <div class="site-footer__brand">
-              <a class="footer-logo" href="/" aria-label="Cisma, página inicial" translate="no">${LOGO_SVG}</a>
+              <a class="footer-logo" href="/" aria-label="Cisma, página inicial" translate="no">${LOGO_HTML}</a>
             </div>
             <nav class="site-footer__nav" aria-label="Editorias (rodapé)">
               <h2 class="site-footer__heading">Editorias</h2>

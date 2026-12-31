@@ -15,10 +15,10 @@
         <p class="author-hero__meta">
             <span>{{plural ../pagination.total empty=(t "No posts") singular=(t "% post") plural=(t "% posts")}}</span>
             {{#if location}}<span>{{location}}</span>{{/if}}
-            {{#if website}}{{#match website "~^" "https://"}}<a href="{{website}}" rel="noopener noreferrer">{{t "Website"}}</a>{{else match website "~^" "http://"}}<a href="{{website}}" rel="noopener noreferrer">{{t "Website"}}</a>{{/match}}{{/if}}
+            {{> "site/website-link" value=website}}
             {{#if twitter}}<a href="{{social_url type="twitter"}}" rel="noopener noreferrer" aria-label="X (Twitter)">X</a>{{/if}}
             {{#if facebook}}<a href="{{social_url type="facebook"}}" rel="noopener noreferrer">Facebook</a>{{/if}}
-            {{#if mastodon}}{{#match mastodon "~^" "https://"}}<a href="{{mastodon}}" rel="me noopener">{{t "Mastodon"}}</a>{{else match mastodon "~" ":"}}{{else match mastodon "~^" "//"}}{{else match (social_url type="mastodon") "~^" "https://"}}<a href="{{social_url type="mastodon"}}" rel="me noopener">{{t "Mastodon"}}</a>{{/match}}{{/if}}
+            {{> "site/mastodon-link" value=mastodon}}
         </p>
     </div>
 </header>

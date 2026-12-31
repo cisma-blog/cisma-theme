@@ -6,8 +6,8 @@
  *   ## Referências / Bibliografia / References → .references block after footnotes
  *
  * Also hoists legacy translation source credits into the article header, appends the end mark
- * (the logo's "c" cut) to the final body paragraph of posts, and makes tables and code blocks
- * keyboard-scrollable.
+ * (cloned from <template id="cisma-end-mark">) to the final body paragraph of posts, and makes
+ * tables and code blocks keyboard-scrollable.
  *
  * Known limit: a literal "[n]" outside a note is also linked if note n exists.
  */
@@ -16,7 +16,7 @@ const DEFINITION = /^\s*\[\^?(\d+)\]:\s*/;
 const REFERENCE = /\[\^?(\d+)\]/g;
 const NOTES_HEADINGS = ['notas', 'notes'];
 const REFERENCES_HEADINGS = ['referências', 'bibliografia', 'references'];
-const SKIP_REF_ANCESTORS = 'a, code, pre, script, style, textarea, svg, noscript, .footnotes, .references, sup.footnote-ref';
+const SKIP_REF_ANCESTORS = 'a, code, pre, script, style, textarea, svg, math, noscript, .footnotes, .references, sup.footnote-ref';
 
 const MESSAGES = {
     pt: {
@@ -126,7 +126,7 @@ function extractDefinitions(content) {
 }
 
 /** Replace [n] markers only inside safe text nodes outside SKIP_REF_ANCESTORS
- *  (links, code/pre, scripts/styles, form/SVG/noscript, existing notes/references, and linked refs). */
+ *  (links, code/pre, scripts/styles, form/SVG/math/noscript, existing notes/references, and linked refs). */
 function linkReferences(content, notes, messages) {
     if (!notes.size) return;
     const seen = new Map();
@@ -260,11 +260,10 @@ function moveSourceCredit(content) {
 }
 
 /* --- End mark --- */
-const END_MARK_GLYPH = '∗';
-
 /**
  * End mark: decorative, placed after the last body paragraph (before footnotes and references).
- * Belt-and-suspenders guard in case addEndMark is called outside initPostParser's dataset.cismaParsed check.
+ * Clones partials/post/end-mark.hbs from <template id="cisma-end-mark"> without HTML string parsing.
+ * Falls back to the default asterisk glyph when the template is absent; omits the mark if empty.
  */
 function addEndMark(container) {
     if (!container || container.querySelector('.end-mark')) return;
@@ -274,13 +273,23 @@ function addEndMark(container) {
         || (last.lastChild.nodeType === Node.TEXT_NODE && !last.lastChild.nodeValue.trim()))) {
         last.lastChild.remove();
     }
-    const mark = document.createElement('span');
+    const doc = container.ownerDocument;
+    const tpl = doc.getElementById('cisma-end-mark');
+    if (tpl?.tagName === 'TEMPLATE' && tpl.content && !tpl.content.children.length && !tpl.content.textContent.trim()) {
+        return;
+    }
+    const mark = doc.createElement('span');
     mark.className = 'end-mark';
     mark.setAttribute('aria-hidden', 'true');
-    const glyph = document.createElement('span');
-    glyph.className = 'end-mark__glyph';
-    glyph.textContent = END_MARK_GLYPH;
-    mark.appendChild(glyph);
+    if (tpl?.tagName === 'TEMPLATE' && tpl.content) {
+        mark.appendChild(tpl.content.cloneNode(true));
+    } else {
+        const glyph = doc.createElement('span');
+        glyph.className = 'end-mark__glyph';
+        glyph.setAttribute('aria-hidden', 'true');
+        glyph.textContent = '∗';
+        mark.appendChild(glyph);
+    }
     last.appendChild(mark);
 }
 
