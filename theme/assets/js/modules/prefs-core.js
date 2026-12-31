@@ -8,6 +8,7 @@
  *  - applyPrefs(adapter?): blocking <head> path (tree-shakes createPrefs out of built/prefs.js).
  *  - createPrefs(adapter?): stateless store with { read, step, setTheme, reset, sync }.
  */
+/* --- Preference schema & normalization --- */
 const KEY = 'cisma_leitura';
 const MAX_AGE = 60 * 60 * 24 * 365;
 const MAX_PREFS_LENGTH = 512;
@@ -105,6 +106,7 @@ function buildView(prefs, theme) {
     return { theme, controls };
 }
 
+/* --- Browser adapters --- */
 function createBrowserHeadAdapter() {
     return {
         readCookie(key) {
@@ -145,6 +147,7 @@ function createBrowserPrefsAdapter() {
     };
 }
 
+/* --- Public entry points --- */
 /** Blocking <head> entry point: reads saved preferences and applies theme + CSS custom properties. */
 export function applyPrefs(adapter = createBrowserHeadAdapter()) {
     const prefs = normalizePrefs(readStored(adapter));

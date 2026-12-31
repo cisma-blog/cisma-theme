@@ -13,6 +13,7 @@
  *  - closeOverlays(): closes any open overlay with reason 'programmatic' (never steals focus).
  */
 
+/* --- Pure state machine --- */
 /** Parse the maximum CSS transition-duration value (e.g. "0.22s, 180ms") into milliseconds. */
 export function parseDurationMs(raw) {
     if (!raw || typeof raw !== 'string') return 0;
@@ -145,6 +146,7 @@ export function createOverlayRegistry(adapter) {
     return { register, open, close, toggle, closeAll, closeTop, isOpen, finishExit };
 }
 
+/* --- Browser singleton & wiring --- */
 const nodes = new Map();
 const savedInert = new WeakMap();
 let registry = null;

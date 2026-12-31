@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+/* --- Constants & worktree state --- */
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHA_RE = /^[0-9a-f]{7,40}$/i;
 const CISMA_SHA_RE = /^[0-9a-f]{7,40}(-dirty)?$/i;
@@ -23,6 +24,7 @@ const DIRTY_PATHS = [
     'package.json',
     'package-lock.json',
     '.nvmrc',
+    '.npmrc',
     'flake.nix',
     'flake.lock',
     'LICENSE',
@@ -78,6 +80,7 @@ function buildStamp(rootDir) {
     }
 }
 
+/* --- Build pipeline --- */
 /** Strips non-Latin @font-face subsets (cyrillic/greek/vietnamese) and legacy .woff URLs from @fontsource CSS. */
 function latinOnlyFontsPlugin() {
     return {
@@ -234,6 +237,7 @@ export async function buildTheme({
     }
 }
 
+/* --- Packaging & ZIP --- */
 function isPackagedFile(src) {
     const base = path.basename(src);
     return !base.endsWith('.map') && base !== '.DS_Store';
@@ -391,6 +395,7 @@ export function zipTheme({ rootDir = DEFAULT_ROOT, themeDir = path.join(rootDir,
     return out;
 }
 
+/* --- CLI entrypoint --- */
 function isMainModule() {
     if (!process.argv[1]) return false;
     try {

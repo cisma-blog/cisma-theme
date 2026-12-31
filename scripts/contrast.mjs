@@ -2,10 +2,11 @@
 //   node scripts/contrast.mjs                   reads theme/assets/css/base/variables.css
 //   node scripts/contrast.mjs --accent=#864343  overrides light-mode accent with Ghost Admin Brand color
 // Exits with code 1 and lists failing pairs or malformed CLI flags.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+/* --- Token pairs --- */
 const AA = 4.5;
 const UI_AA = 3.0;
 
@@ -38,6 +39,7 @@ export const UI_PAIRS = [
     ['color-border-control', 'color-surface-elevated'],
 ];
 
+/* --- Color math & CSS parsing --- */
 function rgb(hex) {
     let h = String(hex ?? '').trim().replace('#', '');
     if (h.length === 3) h = [...h].map((c) => c + c).join('');
@@ -117,6 +119,7 @@ export function themes(css, overrides = {}) {
     return { light: resolve(light), dark: resolve(dark) };
 }
 
+/* --- Contrast checks --- */
 const VALID_TOKENS = new Set([...PAIRS, ...UI_PAIRS].flat());
 
 /** Parse and validate CLI override flags (--accent=#864343). */
@@ -153,7 +156,17 @@ export function check(css, overrides) {
     ]);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/* --- CLI entrypoint --- */
+function isMainModule() {
+    if (!process.argv[1]) return false;
+    try {
+        return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+    } catch {
+        return false;
+    }
+}
+
+if (isMainModule()) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const css = readFileSync(path.join(root, 'theme/assets/css/base/variables.css'), 'utf8');
     let overrides;

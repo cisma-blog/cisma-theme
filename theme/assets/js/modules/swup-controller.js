@@ -11,6 +11,7 @@ import Swup from 'swup';
 import SwupHeadPlugin from '@swup/head-plugin';
 import SwupBodyClassPlugin from '@swup/body-class-plugin';
 
+/* --- URL & document helpers --- */
 const CARD_JS_SELECTOR = '.kg-toggle-card, .kg-audio-card, .kg-video-card, .kg-gallery-card';
 // Non-JS script types (e.g. application/ld+json) are data blocks and must not be re-executed on swap
 const JS_MIME = /^(text\/javascript|module|application\/javascript)$/i;
@@ -148,6 +149,7 @@ function assetVersion(doc) {
     return null;
 }
 
+/* --- Script re-execution & card reinit --- */
 // Recreate swapped-in same-origin external scripts only (strict script-src 'self'); await classic scripts in order
 async function rerunScripts(container, generation) {
     const scripts = [...container.querySelectorAll('script')];
@@ -222,6 +224,7 @@ function reinitGhostCards(container) {
     document.body.appendChild(s);
 }
 
+/* --- Swup initialization --- */
 export function initSwup({ onVisitStart, onContentReplace } = {}) {
     const loadedVersion = assetVersion(document);
     let announceRaf = 0;

@@ -1,3 +1,4 @@
+// Shared Playwright test fixtures: console/pageerror enforcement and WCAG 2.2 AA axe-core builder.
 import { test as base, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 

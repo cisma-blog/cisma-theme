@@ -2,6 +2,7 @@
    lead-list (lead + list), three (three with image and deck), and titles (six titles with deck in
    three columns). Viewport height under the compact bar is a ceiling, not a minimum: each band fits
    inside one screen while following sequentially with --band-pad above and below the rule. */
+/* --- Base & heading --- */
 .band {
   --room: calc(100svh - var(--header-height)); /* compact bar is pinned when bands scroll into view */
   --band-pad: var(--space-12);
@@ -142,6 +143,7 @@
     (var(--room) - 2 * var(--band-pad) - var(--band-head) - 16rem - 4 * 1.5 * var(--fs-home-band-dek)) / 9.6));
 }
 
+/* --- Mobile --- */
 @media (max-width: 768px) {
   .band {
     --fs-home-band-lead: var(--text-2xl);
