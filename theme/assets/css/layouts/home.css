@@ -24,8 +24,8 @@
   text-wrap: balance;
 }
 
-/* Viewport-budgeted leads (homepage Opening and lead-list Band) clamp deck to 2 lines on desktop */
-:is(.home-top, .band--lead-list) .card--lead .card__dek {
+/* Viewport-budgeted Opening lead clamps deck to 2 lines on desktop */
+.home-top .card--lead .card__dek {
   display: -webkit-box;
   overflow: hidden;
   margin-bottom: var(--space-2);
@@ -253,7 +253,7 @@
 
   .home-top .home-recent .card + .card::before { content: none; }
 
-  :is(.home-top, .band--lead-list) .card--lead .card__dek {
+  .home-top .card--lead .card__dek {
     display: block;
     -webkit-line-clamp: none;
   }

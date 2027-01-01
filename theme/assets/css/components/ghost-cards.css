@@ -110,6 +110,11 @@
   color: var(--color-btn-text);
 }
 
+.article-content :is(.kg-signup-card, .kg-header-card).kg-style-accent a:not(.kg-header-card-button) {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+
 @media (max-width: 768px) {
   .kg-width-wide { margin-right: 0; margin-left: 0; }
   .kg-width-full { margin-top: var(--space-8); margin-bottom: var(--space-8); }

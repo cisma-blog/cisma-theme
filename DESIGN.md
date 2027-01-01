@@ -17,7 +17,7 @@ authority of a serious print magazine and strong editorial typography.
   each post features a centered editorial header, drop cap, pull quote, ornament divider, and end
   mark.
 - **Explicitly rejected:** Playfair Display (cliché), system-font metadata, scroll-snap, auto-hiding
-  headers, dossiers, series, and format labels (essay, note, etc.).
+  headers, dossiers, tables of contents (TOC), series, and format labels (essay, note, etc.).
 - **Failure modes to avoid:** motion fighting scroll, layout shifts (in the **Header** or during
   font loading), and third-party requests that leak reader IP addresses.
 
@@ -27,16 +27,22 @@ authority of a serious print magazine and strong editorial typography.
 
 Paper, ink, and the fractured-`c` red. Only the **accent color** comes from Ghost Admin
 (*Settings → Brand → Accent color*, currently `#864343`), applied to `--color-accent` in
-`theme/default.hbs`. Everything else comes from Light and Dark theme tokens. All text/background
-pairs pass WCAG AA (4.5:1) in both themes, verified by `npm run test:contrast`.
+`theme/default.hbs` alongside `--color-btn-text: {{contrast_text_color @site.accent_color}}` so
+accent-filled buttons and Koenig accent cards keep readable contrast for any Admin color (while
+prose links inside accent-styled `.kg-signup-card` / `.kg-header-card` inherit card text color
+via `:not(.kg-header-card-button)`). Everything else comes from Light and Dark theme tokens. All
+text/background pairs pass WCAG AA (4.5:1) in both themes, verified by `npm run test:contrast`
+(including `--color-surface-elevated` for floating panels and popovers).
 
 | Token | Light | Dark | Usage |
 |---|---|---|---|
 | `--color-surface` | paper `#faf6f1` | `#171311` | page background |
 | `--color-surface-soft` | `#f3ebe0` | `#221c19` | footer, boxes, `"Full image"` **Opening** letterbox |
+| `--color-surface-elevated` | `#faf6f1` | `#221c19` | floating panels and popovers |
 | `--color-text-main` | ink `#2c2420` | `#ece3d8` | primary text |
 | `--color-text-secondary` | `#5e544e` | `#b5a99d` | metadata, captions |
 | `--color-accent` | Admin; default `#c03a4a` | `#e36b78` | links, labels, drop cap, end mark, `c` cut |
+| `--color-btn-text` | `#ffffff` (or `contrast_text_color`) | `#171311` | text on accent-filled buttons |
 | `--color-border` | `#d9cfc2` | `#3b322c` | rules and dividers |
 | `--color-border-control` | `#8a7e76` | `#786d65` | interactive control borders (≥ 3:1, SC 1.4.11) |
 
@@ -51,7 +57,7 @@ All fonts come from npm (`@fontsource*`) and are self-hosted by the theme—no e
 | Role | Font | Token |
 |---|---|---|
 | Headlines, **Section** names, pull quotes, drop cap | Libre Caslon Display | `--font-display` |
-| Body copy | Source Serif 4 (variable) | `--font-body` |
+| Body copy | Source Serif 4 (variable `opsz`) | `--font-body` |
 | Labels, bylines, buttons, navigation | Libre Franklin (variable) | `--font-ui` |
 | Code | JetBrains Mono | `--font-mono` |
 
@@ -95,7 +101,9 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   search; right: `"Entrar"` and `"Inscrever-se"` (or `"Minha conta"` for signed-in members; person
   icon on mobile). In **Masthead** mode, shows the large logo, tagline, and date above the
   **Section** strip sourced from Primary navigation. The active **Section** is highlighted in
-  accent red, including on post pages (matched via `data-section-url` and `.is-section`).
+  accent red with an underline (`2px`, SC 1.4.1), including on post pages (matched via
+  `data-section-url` and `.is-section`). Under `@media (max-height: 500px)` (short viewports /
+  400% zoom), the header un-fixes to preserve reading height.
 - **Drawer** (`partials/site/drawer.hbs`, `drawer.css`, `overlay.js`): left-side modal panel
   over a dimmed veil with **Sections** in Caslon, Secondary navigation (About + plain-text RSS
   link), and Light | Dark theme toggle (`aria-pressed`). Locks background scroll
@@ -103,30 +111,50 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   navigation; restores focus to the `☰` trigger.
 - **Card** (`partials/feed/card.hbs`, `card.css`): `lead`, `image`, `list` (thumbnail), and `title`
   (text-only) variants. Accent-red Franklin **Section** label, Caslon title, italic excerpt, and
-  byline with reading time. Hover scales the image `1.02` inside its frame. `.card__label` is hidden
-  inside homepage **Bands** (`.band .card__label`) and fixed **Section** archive pages
+  byline with reading time. Hover scales the image `1.02` inside its frame. `list` cards use a
+  compact srcset (`300w`/`600w` via `compact_srcset=true` in homepage **Bands**). `.card__label` is
+  hidden inside homepage **Bands** (`.band .card__label`) and fixed **Section** archive pages
   (`.tag-page--section .card__label`), and remains visible in the **Opening**/`"Mais recentes"`,
   **Archive** (`/textos/`), author pages, secondary tag pages, and `"Leia também"`.
 - **Band** (`partials/home/band.hbs`, `band.css`): one homepage strip per **Section** with a
   Caslon heading, `"Ver todos →"`, and a heavy rule; layouts `Lead with list`, `Three with image`,
-  and `Titles only` are chosen in Ghost Admin. Posts shown in the **Opening** are excluded from all
+  and `Titles only` are chosen in Ghost Admin. `band_index` scopes heading IDs (`band-N-<slug>`)
+  so repeated Admin slugs cannot collide. Posts shown in the **Opening** are excluded from all
   **Bands** so no post repeats on the homepage.
 - **Opening** (`partials/home/opening.hbs`, `home.css`): lead post title is the homepage `<h1>`.
   `Full screen` and `Classic` modes are documented in [docs/MODES.md](docs/MODES.md).
-- **Post** (`post.hbs`, `partials/post/header.hbs`, `post.css`, `post-parser.js`): centered header
-  (**Section**, Caslon title, italic excerpt, `"Por … · date · N min de leitura"` byline, and
-  optional server-rendered `#fonte-*` source credit); `3:2`
-  feature image wider than the prose column with credit underneath; optional Caslon red drop cap;
-  pull quote (`kg-blockquote-alt`) in Caslon between rules; `hr` styled as red `"∗ ∗ ∗"`; end mark
-  (default `"∗"` from `partials/post/end-mark.hbs`, cloned from `<template id="cisma-end-mark">`) appended after the final word; popover-only interactive bidirectional
-  footnotes (no wide-screen sidenotes; popover managed via `overlay.js`) and references; centered post footer (hairline rule →
-  centered thin-bordered secondary tag chips with soft-surface hover → author box using
-  `partials/post/author-avatar.hbs` → hairline rule + centered ABNT NBR 6023
-  citation button); `"Leia também"` cross-section + closest-period related posts
-  (`partials/post/related*.hbs`, showing each card's `.card__label`); and newsletter signup. The
-  **Reading Panel** (`reading-tools.hbs`, `reading-tools.css`) adjusts font scale, width
-  (`"Largura"`, `width` key where higher = wider column, migrating legacy `margins` cookies), and
-  line spacing only inside the article.
+- **Post** (`post.hbs`, `partials/post/body.hbs`, `partials/post/header.hbs`, `post.css`,
+  `post-parser.js`): `post.hbs` and the `{{#post}}` branch of `custom-masthead.hbs` both delegate
+  to `partials/post/body.hbs` for full feature parity. Centered header (**Section**, Caslon title,
+  italic excerpt, `"Por … · date · N min de leitura"` byline, and server-rendered `#fonte-*`
+  provenance via `partials/post/provenance.hbs` and `post/provenance-link.hbs`: structured
+  `" | "`/`"|"` descriptions render `<aside class="article-provenance">` with label, publication,
+  guarded title link, original date, and permission note; legacy plain descriptions stay
+  `<p class="article-source">`); `3:2` feature image wider than the prose column with credit
+  underneath; optional Caslon red drop cap; pull quote (`kg-blockquote-alt`) in Caslon between rules;
+  `hr` styled as red `"∗ ∗ ∗"`; end mark (default `"∗"` from `partials/post/end-mark.hbs`, cloned
+  from `<template id="cisma-end-mark">`) appended after the final word; popover-only interactive
+  bidirectional footnotes (no wide-screen sidenotes; popover managed via `overlay.js`); centered
+  post footer (hairline rule → centered thin-bordered secondary tag chips with soft-surface hover →
+  author box using `partials/post/author-avatar.hbs` and optional `author.mastodon` link → hairline
+  rule + centered ABNT NBR 6023 citation button); `"Leia também"` cross-section + closest-period
+  related posts (`partials/post/related*.hbs`, showing each card's `.card__label`); and newsletter
+  signup. Structured Highwire `citation_*` tags and translation JSON-LD `@graph` metadata emit into
+  `{{{block "head_extra"}}}` via `partials/post/head-structured-data.hbs`. The **Reading Panel**
+  (`reading-tools.hbs`, `reading-tools.css`, layered at `--z-panel: 130` above the progress bar)
+  adjusts font scale, width (`"Largura"`, `width` key where higher = wider column, migrating
+  legacy `margins` cookies), and line spacing only inside the article, announcing updates through a
+  single `#reading-status` live region.
+- **Shared Guard & Analytics Partials:**
+  - `partials/guard/safe-url.hbs`: reusable URL validation block partial (rejects empty values,
+    whitespace/control characters, backslashes, bare or triple-slash `http://`/`https://`, and
+    non-`https://` schemes unless `allow_http=true`) used by `post/provenance-link.hbs`,
+    `post/head-structured-data.hbs`, `site/mastodon-link.hbs`, and `site/website-link.hbs`.
+  - `partials/post/if-translation.hbs`: newline-free internal `#original-*` tag guard shared by
+    `default.hbs`, `post/body.hbs`, `post/byline.hbs`, and `post/head-structured-data.hbs`.
+  - `partials/site/analytics.hbs`: first-party cookie-free GoatCounter loader omitted on loopback
+    hosts (`localhost`, `127.0.0.1`, `[::1]`) using host-boundary checks; Swup page views strip
+    query strings other than numeric `?page=N`.
 - **Footer** (`partials/site/footer.hbs`, `footer.css`): newsletter box (`"Receba o Cisma no seu
   e-mail"`, or the Admin `signup_heading`), logo and tagline, **Sections**, institutional links
   (including the plain-text RSS link), and `"© {year} Cisma"`. Post pages
@@ -140,7 +168,7 @@ SVGs at build time (e.g., during a Nix derivation overlay) with zero CSS or Java
 | Extension point | Default output | Override contract |
 |---|---|---|
 | `theme/partials/site/logo.hbs` (optional `class` param) | `<img class="logo logo--img{{#if class}} {{class}}{{/if}}" src="{{@site.logo}}" alt="" aria-hidden="true" />` when `@site.logo` is set, else `<span class="logo logo--wordmark{{#if class}} {{class}}{{/if}}" aria-hidden="true">{{@site.title}}</span>` | Rendered inside labeled `<a>` wrappers in Header (`.hd__logo`), Footer (`.footer-logo`), and standalone `error.hbs` (`.error-page__brand`). Mark custom SVGs `aria-hidden="true" focusable="false"` without internal IDs. Style with `.logo`, `.logo__ink` (`fill: currentColor` inheriting `--color-text-main`), and `.logo__cut` (`fill: var(--color-accent)`). Height follows `--logo-h` (compact bar, scaled by `--logo-scale` in Masthead) and `--logo-footer-h` (footer and error page). |
-| `theme/partials/post/end-mark.hbs` | `<span class="end-mark__glyph" aria-hidden="true">∗</span>` | Emitted inside `<template id="cisma-end-mark">{{> "post/end-mark"}}</template>` in `theme/post.hbs` and `theme/custom-masthead.hbs` (`{{#post}}` branch). `post-parser.js` clones `template.content.cloneNode(true)` into `<span class="end-mark" aria-hidden="true">` with no HTML string parsing (falls back to `.end-mark__glyph` `"∗"` when the template is absent; omits `.end-mark` if overridden to empty). Custom SVGs automatically inherit `.end-mark svg { display: block; width: auto; height: 0.7em; fill: var(--color-accent); }`. |
+| `theme/partials/post/end-mark.hbs` | `<span class="end-mark__glyph" aria-hidden="true">∗</span>` | Emitted inside `<template id="cisma-end-mark">{{> "post/end-mark"}}</template>` in `theme/partials/post/body.hbs` (used by `post.hbs` and the `{{#post}}` branch of `custom-masthead.hbs`). `post-parser.js` clones `template.content.cloneNode(true)` into `<span class="end-mark" aria-hidden="true">` with no HTML string parsing (falls back to `.end-mark__glyph` `"∗"` when the template is absent; omits `.end-mark` if overridden to empty). Custom SVGs automatically inherit `.end-mark svg { display: block; width: auto; height: 0.7em; fill: var(--color-accent); }`. |
 
 `apple-touch-icon` in `theme/default.hbs` is already derived from Ghost Admin's `@site.icon`
 (`size="icon"`, 180×180).
@@ -157,7 +185,15 @@ SVGs at build time (e.g., during a Nix derivation overlay) with zero CSS or Java
 - **Page transitions (Swup):** `#swup` fades out on leave and fades back in rendered (`--transition-page`).
 - **Card hover:** subtle `1.02` image zoom clipped to its frame.
 - Under `prefers-reduced-motion`, transitions (**Drawer**, **Reading Panel**, Swup fade, card hover)
-  are disabled. The **Header** has no independent animation—it directly tracks scroll position.
+  are disabled via zeroed `--transition-*` tokens in `variables.css`. The **Header** has no
+  independent animation—it directly tracks scroll position.
+- Under `@media (forced-colors: active)`, system colors replace decorative contrast: borders restore
+  on the **Header** panel, **Section** strip, `.skip-link`, and newsletter button; active `.choice`
+  pills and the reading progress bar adopt `Highlight` / `HighlightText` with
+  `forced-color-adjust: none`.
+- Long URLs and inline code wrap cleanly on `320px` viewports (`overflow-wrap: anywhere` /
+  `break-word`), and `@media print` resets `.kg-width-wide` / `.kg-width-full` images while printing
+  `.article-provenance` with a `CanvasText` border and inline `(url)` suffixes.
 
 ## Sections and Tags
 
@@ -172,7 +208,8 @@ SVGs at build time (e.g., during a Nix derivation overlay) with zero CSS or Java
   rendered centered as thin-bordered chips with soft-surface hover above the author box in post footers.
 - **Translation:** public tag `"Traduções"` (`traducoes`) plus an internal `#original-<slug>` tag
   carrying the original author's name in its description (and an optional internal `#fonte-*` tag
-  carrying the source credit in its description, rendered server-side with `0` CLS). The Ghost
+  whose `" | "`/`"|"`-delimited description renders `<aside class="article-provenance">`, or a plain
+  description rendered as `<p class="article-source">`, both server-side with `0` CLS). The Ghost
   author is the translator, and the byline becomes `"Por {original} · Tradução de {translator}"`.
   Editor guide: [Marking a Translation](README.md#marking-a-translation).
 
@@ -200,8 +237,10 @@ General web interface guidelines serve as defaults; where Cisma diverges, it is 
   jsDelivr CDN. They can be self-hosted via `sodoSearch.url`/`sodoSearch.styles` and `portal.url`
   in Ghost's `config.production.json`.
 - **Legacy translation source credit moves via JS:** posts with an internal `#fonte-*` tag render
-  the source credit server-side with `0` CLS. Legacy posts without `#fonte-*` still rely on
-  `post-parser.js` to hoist the final paragraph into the article header after initial paint.
+  server-side with `0` CLS (`<aside class="article-provenance">` for `" | "`/`"|"`-delimited
+  metadata, `<p class="article-source">` for plain descriptions). Legacy posts without `#fonte-*`
+  still rely on `post-parser.js` to hoist the final paragraph into the article header after initial
+  paint.
 - **Ghost `img_url` keeps native formats instead of forcing `format="webp"`:** tested empirically
   on Ghost 6.84.0 with `sharp` active, `/content/images/size/w*/format/webp/...` returned `200 OK`
   (`Content-Type: image/webp`) and reduced all 9 tested raster fixtures by 0%–93.2% (JPEGs −5.0% to

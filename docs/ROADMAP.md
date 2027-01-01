@@ -9,34 +9,21 @@
 | **v1.2.0** | Shipped (`release/1.2`, PR #3) | Hardening & supply-chain integrity, WCAG 2.2 AA, editorial upgrades (popover-only interactive footnotes, print CSS, post footer with ABNT citation, `"Leia também"` cross-section & closest-period related posts, scoped `.card__label`, RSS links, Reading Panel `"Largura"`), LCP/image optimization, full i18n & 100% English codebase, automated Playwright + axe-core QA gate |
 | **v1.3.0** | Shipped (`release/1.3`, PR #5) | Deep refactoring & bugfixes, Handlebars componentization, JS overlay unification & diet, CSS layer SoC & deduplication, comment & doc quality pass, test architecture & pure unit seams, Fediverse Phase 1 (SSR discovery & attribution), routing validator, release SHA-256 checksums, and first-party GoatCounter integration |
 | **v1.4.0** | Shipped | Standalone public theme release: `flake.nix` packaging, generic brand extension points (`site/logo.hbs`, `post/end-mark.hbs`), security hardenings, MIT/OFL-1.1 licensing & governance (`SECURITY.md`, `CHANGELOG.md`, `routes.example.yaml`), `CISMA_BUILD_SHA` build stamp, and neutral test fixtures |
-| **v1.5.0** | Next (Planned) | SSR-first editorial depth (translation JSON-LD/Highwire metadata & `<aside class="article-provenance">`), long-form TOC, Thematic Dossiers & Authors Directory, and Fediverse Phase 2 (Ghost 6 ActivityPub) |
+| **v1.5.0** | Shipped (`release/1.5`) | SSR-first editorial depth (translation JSON-LD/Highwire metadata & `<aside class="article-provenance">`), shared template guards, JS/CSS/security/WCAG 2.2 AA & `forced-colors` hardening, deterministic builds & SLSA provenance, and unified test harness |
+| **v1.6.0** | Planned (Minor) | Fediverse Phase 2: Ghost 6 ActivityPub publication federation & optional editorial follow/discuss link seam |
 | **v2.0.0** | Planned (Major) | Breaking cleanups (English URLs w/ `301`s, multi-site portability, legacy fallbacks removed, semantic CSS seam), Web Platform modernization (`<dialog>`, native `popover="auto"`, CSS `view-timeline`), Native Search, themed/self-hosted Portal alignment |
 
-> **Release policy:** Only `minor` (`1.x.0`) and `major` (`x.0.0`) versions are published as releases on `main`. Patch-level milestones (`1.3.1`, `1.3.2`, …) accumulate as verified commits on the active release branch (`release/1.4`, `release/2.0`) and ship together in the next minor or major release.
+> **Release policy:** Only `minor` (`1.x.0`) and `major` (`x.0.0`) versions are published as releases on `main`. Patch-level milestones (`1.5.1`, `1.5.2`, …) accumulate as verified commits on the active release branch (`release/1.6`, `release/2.0`) and ship together in the next minor or major release.
 
 ---
 
 ## Upcoming Releases
 
-### v1.5.0 — SSR Editorial Depth, TOC, Dossiers & Fediverse Phase 2 (Minor)
+### v1.6.0 — Fediverse Phase 2: Publication Federation (Minor)
 
-Planned backwards-compatible milestones:
+Backwards-compatible milestones on `release/1.6`:
 
-#### `1.4.1` — SSR Structured Data & Provenance Contract
-*   Add `{{{block "head_extra"}}}` slot in `theme/default.hbs` (preserving `theme-contract.test.mjs` `<head>` ordering) for SSR translation JSON-LD (`translator`, original `author`, `isBasedOn`) and optional Highwire/Google Scholar `citation_*` meta tags.
-*   Define and style the 100% SSR `<aside class="article-provenance">` contract (journal name, clickable original URL, original date, reprint/permission clause — without overloading `canonical_url` so translations keep full SEO indexing) alongside reusable `#original-*` and `#fonte-<publication>` tags.
-*   Keep `moveSourceCredit()` active as a client fallback until legacy migration completes in `v2.0.0`.
-
-#### `1.4.2` — Long-Form Essay Table of Contents (TOC)
-*   Collapsible/sticky TOC automatically enabled on essays with 3+ headings (or opt-in `#sumario` internal tag) with active-section tracking and WCAG 2.2 AA keyboard support.
-
-#### `1.4.3` — Thematic Dossiers & Authors Directory
-*   Dedicated dossier layout (`tag` template variant with editorial introduction and numbered essay index) and an `/autores/` directory page.
-
-#### `1.4.4` — Fediverse Phase 2: Publication Federation
-*   Pair with Ghost 6 ActivityPub (`/.ghost/activitypub/` and `.well-known/*`) for publication-level federation.
-*   Add an optional outbound `"Follow / Discuss on Fediverse"` editorial link seam (plain `<a>`, zero third-party JS/CDN embeds) and optional author Mastodon attribution in the post author box.
-*   Re-run [ADR 0001](./adr/0001-explicit-partial-seams.md) concurrency check on the latest Ghost 6.x release.
+*   **Fediverse Phase 2: Publication Federation:** pair with Ghost 6 ActivityPub (`/.ghost/activitypub/` and `.well-known/*`) for publication-level federation, add an optional outbound `"Follow / Discuss on Fediverse"` editorial link seam (plain `<a>`, zero third-party JS/CDN embeds; `author.mastodon` in `.author-box` is already implemented in `v1.5.0`), and re-run [ADR 0001](./adr/0001-explicit-partial-seams.md) concurrency check on the latest Ghost 6.x release.
 
 ---
 
@@ -54,7 +41,7 @@ Internal milestones on `release/2.0` (coordinated breaking changes):
 *   Remove legacy v0/v1 `cisma_leitura` cookie migrations (`prefs-core.js`, −15 lines, ≥ 1 year after `v1.2.0` deployment).
 *   Replace cross-layer selector lists in `base/typography.css` with explicit semantic classes (`.ui-label`, `.ui-btn`, `.section-head`, `.page-header`, `.author-avatar`, ~−30 to −60 additional CSS lines) so `base/` has zero dependencies on component/layout selectors.
 
-#### `2.0.3` — Web Platform Modernization (Browser Floor → Chrome 137 / Firefox 144 / Safari 26+)
+#### `2.0.3` — Web Platform Modernization (Browser Floor → Chrome 137 / Firefox 147 (`showPopover({ source })`), Firefox 159 (`view-timeline` / `timeline-scope`) / Safari 26+)
 *   Migrate `#drawer` → native `<dialog>` (`showModal()`), `#reading-panel` and `#footnote-popover` → native `popover="auto"` with `showPopover({ source })` (**~−195 to −235 lines JS**).
 *   Replace `progress.js` with CSS `view-timeline` + `timeline-scope` (**−51 lines JS**, **−3 lines `main.js`**); evaluate CSS scroll-driven `--p` for `header.js`.
 
@@ -68,6 +55,14 @@ Internal milestones on `release/2.0` (coordinated breaking changes):
 ---
 
 ## Version History
+
+### v1.5.0 (SSR Editorial Depth, Hardening, Provenance & Unified QA)
+*   **SSR Structured Data & Provenance Contract:** added `{{{block "head_extra"}}}` slot in `theme/default.hbs`, conditional `{{ghost_head exclude="schema"}}` on translations, `post/head-structured-data.hbs` (Highwire `citation_*` tags on all posts + merged JSON-LD `@graph` with `translator`, original `author`, and `isBasedOn` on translations), and `post/provenance.hbs` / `post/provenance-link.hbs` (`<aside class="article-provenance">` for `" | "`/`"|"`-delimited `#fonte-*` tags with legacy `<p class="article-source">` and `moveSourceCredit()` fallback intact).
+*   **Template consolidation & Ghost 6 idioms:** added `guard/safe-url.hbs`, `post/if-translation.hbs`, `post/body.hbs` (full post parity for `custom-masthead.hbs`), and `site/analytics.hbs` (host-boundary loopback suppression incl. `[::1]`); dynamic `contrast_text_color @site.accent_color` (`--color-btn-text`), `engines.ghost >= 6.57.1`, `author.mastodon` inside `.author-box`, `tag.hbs` page-1 hero preload, `compact_srcset` on list cards, and `band_index` heading IDs.
+*   **JS security hardening & deep modules:** strict `script-src 'self'` handling in `swup-controller.js` (no inline script re-exec, `/content/(files|images|media)/` bypass, `nonce`/`integrity` preservation, fail-closed `shouldIgnoreVisit`, PII-stripped `trackPageView`, `rAF` cancel + `aria-busy`); DOM-clobber-safe `members-forms.js` (25s timeout recovery, `aria-invalid`/`aria-describedby`, offline fallback); scoped `<template id="cisma-end-mark">` and overflow-only `tabindex="0"` in `post-parser.js`; declarative light-dismiss & preserved `inert` in `overlay.js`; masthead-only `header.js` measurement; cached geometry in `progress.js`; strict cookie/stepper guards in `prefs-core.js`; single contextual `#reading-status` live region in `reading-tools.hbs`.
+*   **CSS deduplication, WCAG 2.2 AA, `forced-colors` & print:** fixed accent-card button override (`:not(.kg-header-card-button)`), added `@media (forced-colors: active)`, SC 1.4.1 active-link underlines, `320px` URL wrapping, `@media (max-height: 500px)` header reflow, `--z-panel: 130`, and print reset for wide/full images plus provenance URLs.
+*   **Supply chain, deterministic packaging & SLSA provenance:** added `.npmrc` (`ignore-scripts=true`), safe installer destination guards and recursive ASCII-sorted `SOURCE_DATE_EPOCH` deterministic ZIPs in `build.mjs`, prototype-safe `contrast.mjs` covering `--color-surface-elevated`, offline `checks.<system>.default` and `devShells.<system>.default` in `flake.nix`, `npm audit --omit=dev --audit-level=high` in `ci.yml`, and `--prerelease` + `actions/attest` SLSA provenance in `release.yml`.
+*   **Unified test harness & domain split:** extracted shared `tests/helpers/ghost-hbs.mjs` with cached built assets, split component specs into focused domain files plus `tests/unit/templates.test.mjs`, upgraded `a11y.spec.js` to render real chrome partials and scan home/tag views, and closed edge-case unit/component gaps.
 
 ### v1.4.0 (Public Release, Nix Flake, Brand Extension Points & Security Hardening)
 *   **Nix Flake packaging:** added `flake.nix` (`packages.<system>.default` for `x86_64-linux`, `aarch64-linux`, `aarch64-darwin`) building the unpacked Ghost theme directory offline with `CISMA_BUILD_SHA` from `self.rev` and `overrideAttrs` support for brand partials.
@@ -122,4 +117,4 @@ Internal milestones on `release/2.0` (coordinated breaking changes):
 *   **Quality:** atomic build that fails on any CSS warning; Playwright E2E suite on desktop and mobile; `gscan` in CI; automated deploy on `main` and GitHub Releases per version.
 
 ---
-*Updated: December 2026*
+*Updated: January 2027*

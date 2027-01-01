@@ -13,6 +13,7 @@
   font-size: var(--text-2xl);
   font-weight: 400;
   text-wrap: balance;
+  overflow-wrap: break-word;
   color: var(--color-text-main);
 }
 
@@ -70,7 +71,7 @@
   flex: 1 0 auto;
   min-height: 3rem;
   padding: var(--space-2) var(--space-8);
-  border: none;
+  border: 1px solid transparent;
   border-radius: 0;
   background: var(--color-btn-bg);
   line-height: var(--line-height-snug);
@@ -81,26 +82,35 @@
 
 .newsletter-form button:hover { background: var(--color-accent-strong); }
 
-/* --- Form states (classes toggled by Ghost Portal; idle live regions visually hidden in base/layout.css) --- */
+/* --- Form states (classes toggled by Ghost Portal) --- */
 .newsletter-form .button-loader { display: none; }
 
 .newsletter-form.success .newsletter-form-group { display: none; }
 
+/* Idle live regions stay mounted in the accessibility tree so status/alert updates announce reliably. */
+.newsletter-form:not(.success) .message-success,
+.newsletter-form:not(.error) .message-error {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .newsletter-form.success .message-success,
 .newsletter-form.error .message-error {
-  position: static;
-  width: auto;
-  height: auto;
   margin: var(--space-4) 0 0;
-  overflow: visible;
-  clip-path: none;
-  white-space: normal;
   font-size: var(--text-sm);
 }
 
 .newsletter-form.success .message-success { color: var(--color-status-success); }
 .newsletter-form.error .message-error { color: var(--color-status-error); }
 
+.newsletter-form.loading button { cursor: progress; }
 .newsletter-form.loading .button-text { opacity: 0; }
 
 .newsletter-form.loading .button-loader {
@@ -109,4 +119,8 @@
   left: 50%;
   display: block;
   transform: translate(-50%, -50%);
+}
+
+@media (forced-colors: active) {
+  .newsletter-form button { border-color: ButtonText; }
 }

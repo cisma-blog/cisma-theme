@@ -49,12 +49,14 @@
   .hd,
   .skip-link,
   .drawer,
-  body:is(.post-template, .page-template) .reading-tools,
+  .reading-tools,
   .reading-progress,
   .article-signup,
   .kg-signup-card,
   .article-content .kg-signup-card,
   .more,
+  .pagination,
+  .home-archive,
   .site-footer,
   .article-cite,
   .article-content .footnote-backref,
@@ -86,6 +88,19 @@
 
   .article-header .byline {
     justify-content: flex-start;
+  }
+
+  .article-provenance {
+    margin: 0.75rem 0 0;
+    background: transparent;
+    border-left: 3px solid CanvasText;
+    color: CanvasText;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .article-provenance__title a {
+    color: CanvasText;
   }
 
   .article-hero {
@@ -120,10 +135,21 @@
     page-break-after: avoid;
   }
 
+  .article-hero,
+  .author-box,
   .article-content :is(figure, blockquote, pre, table, .kg-card, .footnotes li, .references li) {
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  .kg-width-wide,
+  .kg-width-full {
+    width: auto;
+    max-width: 100%;
+    margin: 1.5rem 0;
+  }
+
+  thead { display: table-header-group; }
 
   .article-content .table-scroll {
     overflow: visible;
@@ -161,7 +187,7 @@
   }
 
   /* --- Link URLs & canonical footer --- */
-  .article-content a[href^="http"]:not(.footnote-backref):not(.kg-btn):not(.kg-bookmark-container):not(.kg-file-card-container):not(.kg-product-card-button):not(.kg-header-card-button):not(:has(> img))::after {
+  :is(.article-provenance__title a[href^="http"], .article-content a[href^="http"]:not(.footnote-backref):not(.kg-btn):not(.kg-bookmark-container):not(.kg-file-card-container):not(.kg-product-card-button):not(.kg-header-card-button):not(:has(> img)))::after {
     content: " (" attr(href) ")";
     font-family: var(--font-ui);
     font-size: 0.85em;

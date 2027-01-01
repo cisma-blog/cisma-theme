@@ -1,5 +1,5 @@
 {{!-- Article header (posts and pages): title, dek, optional hero figure with caption,
-      and post-only section label, byline, and SSR #fonte-* .article-source credit. --}}
+      and post-only section label, byline, and SSR #fonte-* provenance or legacy credit. --}}
 <header class="article-header">
     {{^is "page"}}{{> "section/label" class="article-section"}}{{/is}}
 
@@ -10,11 +10,7 @@
     {{/if}}
 
     {{^is "page"}}{{> "post/byline"}}{{/is}}
-    {{^is "page"}}
-        {{#foreach tags visibility="internal"}}
-            {{#match name "~^" "#fonte-"}}{{#if description}}<p class="article-source">{{description}}</p>{{/if}}{{/match}}
-        {{/foreach}}
-    {{/is}}
+    {{^is "page"}}{{> "post/provenance"}}{{/is}}
 </header>
 
 {{#if feature_image}}

@@ -3,7 +3,7 @@
 Editorial [Ghost](https://ghost.org) 6 theme for [cisma.blog](https://cisma.blog): long-form
 reading, disciplined typography, and reload-free navigation.
 
-**Ghost:** 6.x · **License:** [MIT](LICENSE)
+**Ghost:** 6.x (`>= 6.57.1`) · **License:** [MIT](LICENSE)
 
 ## Contents
 - [Features](#features)
@@ -30,11 +30,13 @@ reading, disciplined typography, and reload-free navigation.
   toggle (RSS link also appears in the institutional **Footer**).
 - **Editorial post layout.** Drop cap, pull quote, `"∗ ∗ ∗"` divider, end mark, image caption
   credit, popover-only interactive bidirectional `[1]`/`[^1]` footnotes, centered post footer
-  (centered secondary tags, author box, centered ABNT citation button), and `"Leia também"`
-  cross-section + closest-period related posts (with visible section labels).
-  **Translations** display `"Por {original} · Tradução de {translator}"` and support an optional
-  server-rendered `#fonte-*` source credit (with automatic header hoisting fallback for legacy
-  posts).
+  (centered secondary tags, author box with optional `author.mastodon` link, ABNT citation button),
+  and `"Leia também"` cross-section + closest-period related posts (with visible section labels).
+  **Translations** display `"Por {original} · Tradução de {translator}"`, emit merged JSON-LD
+  `@graph` metadata (`translator`, original `author`, `isBasedOn`) plus Highwire `citation_*` tags
+  via `{{{block "head_extra"}}}`, and support an optional server-rendered `#fonte-*` provenance
+  contract (`<aside class="article-provenance">`, with plain-text `<p class="article-source">` and
+  automatic header hoisting fallback for legacy posts).
 - **Reading Panel ("Aa").** Available on posts and pages: adjusts article font scale, width
   (`"Largura"`, migrating legacy `margins` cookies), and line spacing across the entire article
   before first paint.
@@ -45,7 +47,9 @@ reading, disciplined typography, and reload-free navigation.
 - **Admin-controlled.** 19 `config.custom` settings: homepage **Opening**, **Section** slug and
   layout for each **Band**, listing layout, initial theme, newsletter signup heading, drop cap, and
   reading progress bar.
-- **Accessibility.** AA contrast in both themes (verified by test), visible focus rings, 40 px
+- **Accessibility.** AA contrast in both themes (verified by test, plus dynamic
+  `contrast_text_color` on Admin accent buttons), visible focus rings, SC 1.4.1 active-link
+  underlines, `@media (forced-colors: active)` and short-viewport / 400% zoom header reflow, 40 px
   touch targets, and `prefers-reduced-motion` support.
 - **Privacy.** Self-hosted fonts (Libre Caslon Display, Source Serif 4, Libre Franklin, JetBrains
   Mono) bundled with the theme—no font CDNs. Reading preferences stay in a first-party cookie
@@ -71,7 +75,7 @@ For the route, taxonomy, and collection contract expected by the theme, see
 |---|---|
 | `npm run build` | `theme/assets/{css,js}` → `theme/assets/built/` (single bundle stamped with commit SHA) |
 | `npm run watch` | Rebuild CSS and JS automatically on file changes |
-| `npm run zip` | Build + `dist/cisma.zip` (templates, `assets/built`, `LICENSE`, and `THIRD_PARTY_NOTICES.md` only) |
+| `npm run zip` | Build + deterministic `dist/cisma.zip` (`SOURCE_DATE_EPOCH`, sorted entries, `TZ=UTC`; templates, `assets/built`, `LICENSE`, and `THIRD_PARTY_NOTICES.md` only) |
 | `npm test` | Unit tests + AA contrast + build + `gscan` + synthetic component tests: **run before every commit** |
 
 The build fails on **any** esbuild CSS warning (such as a stray brace or broken `@import`) and
@@ -85,7 +89,7 @@ Shared domain vocabulary and design tokens live in [GLOSSARY.md](GLOSSARY.md) an
 ## Testing
 | Command | Coverage |
 |---|---|
-| `npm run test:unit` | `node --test` on `scripts/*.test.mjs` and `tests/unit/*.test.mjs`: build, contrast, overlay state machine, Swup/link sync, preferences, and theme manifest/locale/CSS contracts |
+| `npm run test:unit` | `node --test` on `scripts/*.test.mjs` and `tests/unit/*.test.mjs`: build, contrast, overlay state machine, Swup/link sync, preferences, SSR templates, and theme manifest/locale/CSS contracts |
 | `npm run test:contrast` | AA contrast (4.5:1 text) and UI control border contrast (3:1) in both themes; `-- --accent=#864343` tests the Admin accent |
 | `npm run test:component` | Playwright synthetic browser component suite incl. automated `@axe-core/playwright` WCAG 2.2 AA scans (runs in CI without local Ghost) |
 | `npm run test:theme` | [gscan](https://github.com/TryGhost/gscan), the official Ghost theme validator (`--v6`) on `theme/` |
@@ -97,16 +101,19 @@ branch → PR ──► CI: unit + contrast + build + zip + gscan (theme & zip) 
             merge to main ──► Release: verify SHA-256 & version ──► GitHub Release (if version changed)
 ```
 
-- **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR (unit tests, contrast, build + zip,
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR (`npm ci --ignore-scripts`,
+  matching `.npmrc`; `npm audit --omit=dev --audit-level=high`; unit tests, contrast, build + zip,
   `gscan --v6` on `theme/` and `dist/cisma.zip`, and Playwright component tests) and blocks themes
   that fail validation.
 - **Release** ([`release.yml`](.github/workflows/release.yml)): only `minor` (`1.x.0`) and `major`
   (`x.0.0`) versions are published as releases; patches, hardening, and hygiene accumulate on the
   active release branch. On push to `main`, when `version` in
   [`theme/package.json`](theme/package.json) does not yet have a release, it verifies package
-  SHA-256 and manifest/zip version parity and creates `vX.Y.Z` with `cisma.zip` and
-  `cisma.zip.sha256` attached (with zero external deploy secrets). Changes are recorded in
-  [CHANGELOG.md](CHANGELOG.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+  SHA-256 and manifest/zip version parity, attests SLSA build provenance with `actions/attest`, and
+  creates `vX.Y.Z` (marked `--prerelease` for pre-release versions) with `cisma.zip` and
+  `cisma.zip.sha256` attached (with zero external deploy secrets). Verify attestations with
+  `gh attestation verify cisma.zip --repo cisma-blog/cisma-theme` (see [SECURITY.md](SECURITY.md)).
+  Changes are recorded in [CHANGELOG.md](CHANGELOG.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
 - **Renamed settings:** when `config.custom` keys change, Ghost discards values saved under the old
   keys. After upgrading, review *Design & branding → Customize* to re-apply any non-default
   settings.
@@ -117,14 +124,17 @@ branch → PR ──► CI: unit + contrast + build + zip + gscan (theme & zip) 
   (adapted to your site) in *Settings → Advanced → Labs → Routes*.
 
 ## Nix Flake
-`flake.nix` exposes `packages.<system>.default` for `x86_64-linux`, `aarch64-linux`, and
-`aarch64-darwin` (`x86_64-darwin` was dropped upstream in Nixpkgs 26.11). The output is the
-**unpacked** built Ghost theme directory (same allowlist as `dist/cisma.zip`, including `LICENSE`
-and `THIRD_PARTY_NOTICES.md`, with no `node_modules`, source `assets/css` or `assets/js`, or `.map`
+`flake.nix` exposes `packages.<system>.default`, `checks.<system>.default`, and
+`devShells.<system>.default` for `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`
+(`x86_64-darwin` was dropped upstream in Nixpkgs 26.11). The package output is the **unpacked**
+built Ghost theme directory (same allowlist as `dist/cisma.zip`, including `LICENSE` and
+`THIRD_PARTY_NOTICES.md`, with no `node_modules`, source `assets/css` or `assets/js`, or `.map`
 files).
 
 ```bash
 nix build            # outputs unpacked theme directory to ./result
+nix flake check      # offline unit, contrast, and gscan --v6 checks
+nix develop          # dev shell with Node.js 22 and zip
 npx gscan result --v6
 ```
 
@@ -182,11 +192,25 @@ always its **first tag**; additional tags follow it and appear only at the end o
    *Tags → Internal tags* and fill in its description—the theme displays the description, not the
    tag name. Works for organizations (`#original-npa`, description `"NPA"`) and multiple authors
    (one tag per author).
-4. **Source credit:** add an internal tag `#fonte-<slug>` (e.g., `#fonte-jacobin`) whose
-   **description** holds the credit line (e.g., `"Publicado em Jacobin no dia …"`). It renders
-   server-side in `<p class="article-source">` with zero CLS. Legacy posts without `#fonte-*` can
-   still end with a divider (`---` in the editor) and a short paragraph (under 280 characters);
-   `post-parser.js` hoists it into the article header and removes the divider.
+4. **Provenance credit (`#fonte-*`):** add an internal tag `#fonte-<slug>` (e.g.,
+   `#fonte-jacobin`) whose **description** holds structured provenance metadata separated by
+   `" | "` (or `"|"`):
+
+   ```text
+   Publication | Original Title | https://example.com/article | Original Date | Permission note
+   ```
+
+   Only the publication is required; optional trailing fields (`Original Title`, `URL`, `Date`,
+   `Permission note`) may only be omitted from the right—never insert empty `| |` placeholders,
+   because Ghost's `{{#split}}` strips empty segments and shifts subsequent fields. Unsafe URLs
+   fall back to plain escaped text via `partials/guard/safe-url.hbs`. Structured `#fonte-*` tags render
+   server-side as `<aside class="article-provenance">` with zero CLS and populate `isBasedOn` in the
+   post's JSON-LD `@graph` emitted into `{{{block "head_extra"}}}` (while Ghost's built-in schema
+   is excluded on translations via `{{ghost_head exclude="schema"}}` to avoid duplicate graphs).
+   Highwire/Google Scholar `citation_*` meta tags emit for every post. Legacy plain `#fonte-*`
+   descriptions (without `"|"`) still render `<p class="article-source">`, and legacy posts without
+   `#fonte-*` can end with a divider (`---` in the editor) and a short paragraph (under 280
+   characters) hoisted into the header by `post-parser.js`.
 
 The result renders as `"Por Gilbert Achcar · Tradução de {translator}"` on the post and on cards.
 
@@ -198,24 +222,26 @@ cisma/
 │   ├── locales/                   # Ghost 6 i18n strings (pt-BR.json, pt.json, en.json)
 │   ├── partials/
 │   │   ├── font-preload.hbs       # Build-generated preload links
-│   │   ├── site/                  # header, drawer, footer, logo, nav-links, newsletter-box, reading-tools, theme-choice, theme-default
+│   │   ├── site/                  # analytics, drawer, footer, header, logo, mastodon-link, nav-links, newsletter-box, reading-tools, theme-choice, theme-default, website-link
+│   │   ├── guard/                 # safe-url
 │   │   ├── home/                  # opening, band
 │   │   ├── media/                 # preload
 │   │   ├── page/                  # body
-│   │   ├── post/                  # header, byline, author-avatar, related, related-query, related-fetch, related-collect, related-render
+│   │   ├── post/                  # author-avatar, body, byline, end-mark, head-structured-data, header, if-translation, provenance, provenance-link, related, related-collect, related-fetch, related-query, related-render
 │   │   ├── feed/                  # archive, card, pagination, post-feed
 │   │   ├── section/               # if-section, label
 │   │   └── icons/                 # account, close, menu, moon, search, sun
 │   ├── assets/css/                # base/ (tokens, fonts, layout, typography, animations, print) · components/ · layouts/ · screen.css (entry)
 │   ├── assets/js/                 # main.js · prefs.js · modules/
 │   ├── assets/built/              # Build output (gitignored)
-│   └── package.json               # Theme manifest (19 config.custom keys, image_sizes)
+│   └── package.json               # Theme manifest (Ghost >=6.57.1, 19 config.custom keys, image_sizes)
 ├── scripts/
-│   ├── build.mjs                  # Build (esbuild), watch, zip, and --install
+│   ├── build.mjs                  # Build (esbuild), watch, deterministic zip, and --install
 │   └── contrast.mjs               # WCAG AA contrast checker (Light & Dark themes)
 ├── tests/
-│   ├── unit/                      # Pure module and static contract tests (node:test)
-│   └── component/                 # Synthetic Playwright component tests incl. a11y.spec.js (run in CI)
+│   ├── helpers/                   # Shared Ghost Handlebars test harness (ghost-hbs.mjs)
+│   ├── unit/                      # Pure module, SSR template, and static contract tests (node:test)
+│   └── component/                 # Domain Playwright component tests (layout/overlays, members/citation, SSR metadata/provenance, Swup/security, post-parser, a11y)
 ├── docs/                          # ROADMAP, MODES, adr/
 ├── flake.nix                      # Reproducible Nix package exposing the unpacked built theme
 ├── routes.example.yaml            # Example Ghost routes contract for archive/tag/author templates

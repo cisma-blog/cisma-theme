@@ -2,6 +2,7 @@
    lead-list (lead + list), three (three with image and deck), and titles (six titles with deck in
    three columns). Viewport height under the compact bar is a ceiling, not a minimum: each band fits
    inside one screen while following sequentially with --band-pad above and below the rule. */
+/* --- Base & heading --- */
 .band {
   --room: calc(100svh - var(--header-height)); /* compact bar is pinned when bands scroll into view */
   --band-pad: var(--space-12);
@@ -20,6 +21,7 @@
   font-weight: 400;
   line-height: var(--line-height-tight);
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .band__title a { color: var(--color-text-main); }
@@ -59,6 +61,15 @@
 .band--lead-list .card--lead { container-type: inline-size; }
 .band--lead-list .card--lead .card__media { margin-bottom: var(--space-3); }
 .band--lead-list .card--lead .card__title { font-size: var(--fs-home-band-lead); }
+
+.band--lead-list .card--lead .card__dek {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-bottom: var(--space-2);
+  font-size: var(--fs-home-dek);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 
 .band__list {
   display: grid;
@@ -132,6 +143,7 @@
     (var(--room) - 2 * var(--band-pad) - var(--band-head) - 16rem - 4 * 1.5 * var(--fs-home-band-dek)) / 9.6));
 }
 
+/* --- Mobile --- */
 @media (max-width: 768px) {
   .band {
     --fs-home-band-lead: var(--text-2xl);
@@ -154,6 +166,11 @@
   .band__list .card:first-child { border-top: var(--rule); }
 
   /* Natural vertical flow: drop viewport-height sizing so media and titles fill the column */
+  .band--lead-list .card--lead .card__dek {
+    display: block;
+    -webkit-line-clamp: none;
+  }
+
   .band--three .card__media { width: 100%; }
   .band--titles .card__title { font-size: var(--fs-home-titles); }
 }

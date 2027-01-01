@@ -4,6 +4,63 @@ All notable changes to the Cisma Ghost theme are documented in this file.
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.0] — 2027-01-01
+
+### Added
+- Structured SSR translation provenance contract (`#fonte-*` `" | "`/`"|"` descriptions rendered as
+  `<aside class="article-provenance">` via `post/provenance.hbs` and `post/provenance-link.hbs`,
+  keeping legacy plain descriptions as `<p class="article-source">`).
+- `{{{block "head_extra"}}}` slot in `theme/default.hbs` and `post/head-structured-data.hbs`
+  emitting Highwire/Google Scholar `citation_*` meta tags on all posts and merged JSON-LD `@graph`
+  metadata (`translator`, original `author`, `isBasedOn`) on translations while excluding Ghost's
+  duplicate schema via `{{ghost_head exclude="schema"}}`.
+- Shared partials `guard/safe-url.hbs`, `post/if-translation.hbs`, `post/body.hbs`, and
+  `site/analytics.hbs`; `author.mastodon` links inside `.author-box`; `tag.hbs` page-1 hero preload;
+  `compact_srcset` on list cards; and `band_index`-scoped Band heading IDs.
+- Dynamic `--color-btn-text: {{contrast_text_color @site.accent_color}}` in `default.hbs`.
+- `@media (forced-colors: active)` styles, SC 1.4.1 active-link underlines, `320px` URL wrapping,
+  `@media (max-height: 500px)` short-viewport / 400% zoom header reflow, `--z-panel: 130`, and print
+  resets for `.kg-width-wide` / `.kg-width-full` plus `.article-provenance` inline URLs.
+- `.npmrc` (`ignore-scripts=true`), `npm audit --omit=dev --audit-level=high` in `ci.yml`,
+  `--prerelease` handling and SLSA build provenance via `actions/attest` in `release.yml`.
+- Offline `checks.<system>.default` and `devShells.<system>.default` in `flake.nix`.
+- Unified Ghost Handlebars test harness (`tests/helpers/ghost-hbs.mjs`), cached built assets in
+  `tests/component/render.js`, SSR template unit tests (`tests/unit/templates.test.mjs`), domain
+  component specs replacing `ui-and-cards.spec.js`, and real chrome partial + home/tag scans in
+  `a11y.spec.js`.
+
+### Changed
+- Raised `engines.ghost` floor to `>=6.57.1`; `post.hbs` and the `{{#post}}` branch of
+  `custom-masthead.hbs` both delegate to `post/body.hbs` for full feature parity.
+- Removed unused `xxs`/`xs` image sizes from `theme/package.json` and deduplicated layout/logo CSS.
+- Consolidated `reading-tools.hbs` onto a single contextual `#reading-status` live region; deepened
+  `overlay.js` (declarative light-dismiss, preserved `inert`), `header.js` (masthead-only
+  measurement/date), `progress.js` (cached geometry), and `prefs-core.js` (strict cookie/stepper
+  guards).
+- Updated `site/analytics.hbs` to check host boundaries for `localhost`, `127.0.0.1`, and `[::1]`.
+- Standardized file headers, section dividers, and trailing EOF newlines across templates, CSS, JS,
+  and scripts; synced `DESIGN.md`, `GLOSSARY.md`, `README.md`, `SECURITY.md`, and `docs/ROADMAP.md`
+  (removing TOC, Thematic Dossiers, and Authors Directory from `v1.5.0` and updating `v2.0.3`
+  Firefox floor).
+
+### Fixed
+- Excluded `.kg-header-card-button` from the accent-card prose link color override so buttons keep
+  `--color-btn-text`.
+- Added offline fallback message recovery and 25s timeout handling in `members-forms.js`.
+- Made `scripts/build.mjs` ZIP output deterministic across nested directories (`SOURCE_DATE_EPOCH`,
+  UTC, recursive ASCII sorting) and hardened installer destination checks; made
+  `scripts/contrast.mjs` prototype-safe and added `--color-surface-elevated` coverage.
+
+### Security
+- Hardened `swup-controller.js` for strict `script-src 'self'` (same-origin external scripts only,
+  no inline script re-execution), bypassed `/content/(files|images|media)/`, preserved
+  `nonce`/`integrity` on Ghost card re-init, made `shouldIgnoreVisit` fail-closed (adding
+  `/members/`, `/.ghost/`, `/.well-known/`, `/unsubscribe/`, `/r/`, `/p/`), stripped non-page query
+  params in `trackPageView`, and cancelled stale announcer `rAF`s with `aria-busy`.
+- Hardened `members-forms.js` against DOM clobbering with `aria-invalid`/`aria-describedby` state,
+  and scoped `post-parser.js` end-mark cloning to `<template id="cisma-end-mark">` with
+  overflow-only `tabindex="0"`.
+
 ## [1.4.0] — 2026-12-31
 
 ### Added

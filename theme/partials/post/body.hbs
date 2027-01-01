@@ -1,0 +1,72 @@
+{{!-- Shared full post template body invoked by post.hbs and custom-masthead.hbs ({{#post}} branch).
+      Emits SSR <meta name="fediverse:creator"> for valid #fediverse-* internal tags (rejects whitespace and bare "@."),
+      post/head-structured-data, media/preload, editorial header (with optional SSR #fonte-* provenance), prose,
+      secondary tags, author box (with optional author-only Mastodon link), ABNT citation control, "Read also", and signup.
+      data-section-url is emitted only when primary_tag is one of the 5 sections (partials/section/if-section.hbs).
+      data-translation marks posts with an internal #original-* tag (partials/post/if-translation.hbs).
+      data-cite-original emits pipe-delimited original authors; citation.js falls back to data-cite-authors as translator. --}}
+{{#match (concat ", " (tags visibility="internal" autolink="false") ", ") "~" ", #fediverse-"}}
+{{#contentFor "head_meta"}}
+{{#foreach tags visibility="internal"}}
+    {{#match name "~^" "#fediverse-"}}{{#match description "~^" "@"}}{{#match description "~" "."}}{{#match description "!=" "@."}}{{#match description "~" " "}}{{else match description "~" "	"}}{{else match description "~" "
+"}}{{else match description "~" ""}}{{else}}<meta name="fediverse:creator" content="{{description}}" />{{/match}}{{/match}}{{/match}}{{/match}}{{/match}}
+{{/foreach}}
+{{/contentFor}}
+{{/match}}
+{{> "post/head-structured-data" post_url=(url absolute="true")}}
+{{> "media/preload" sizes="(max-width: 768px) 100vw, 68rem"}}
+<article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#> "post/if-translation"}} data-translation{{/post/if-translation}}>
+    {{> "post/header"}}
+
+    <div class="article-content gh-content{{#if @custom.drop_cap}} has-dropcap{{/if}}">
+        {{content}}
+    </div>
+    <template id="cisma-end-mark">{{> "post/end-mark"}}</template>
+
+    <footer class="article-footer" data-article-url="{{url absolute="true"}}">
+        {{#match (tags from="2" autolink="false") "!=" ""}}
+        <nav class="article-tags" aria-label="{{t "Article topics"}}">
+            <ul>
+                {{#foreach tags from="2"}}<li><a href="{{url}}">{{name}}</a></li>{{/foreach}}
+            </ul>
+        </nav>
+        {{/match}}
+
+        {{#foreach authors}}
+        <section class="author-box" aria-label="{{t "About {name}" name=name}}">
+            <a class="author-box__avatar" href="{{url}}" tabindex="-1" aria-hidden="true">
+                {{> "post/author-avatar" initials_class="author-box__initials"}}
+            </a>
+            <div class="author-box__body">
+                <h2 class="author-box__name"><a href="{{url}}">{{name}}</a></h2>
+                {{#if bio}}<p class="author-box__bio">{{bio}}</p>{{/if}}
+                <div class="author-box__links">
+                    <a class="author-box__all" href="{{url}}">{{t "More from {name} →" name=name}}</a>
+                    {{> "site/mastodon-link" value=mastodon class="author-box__mastodon"}}
+                </div>
+            </div>
+        </section>
+        {{/foreach}}
+
+        <div class="article-cite"
+            data-cite-title="{{title}}"
+            data-cite-authors="{{#foreach authors}}{{#unless @first}}; {{/unless}}{{name}}{{/foreach}}"
+            data-cite-date="{{date format="YYYY-MM-DD"}}"
+            data-cite-url="{{url absolute="true"}}"
+            data-cite-site="{{@site.title}}"
+            {{#> "post/if-translation"}}
+                data-cite-original="{{#foreach tags visibility="internal"}}{{#match name "~^" "#original-"}}{{#if description}}{{description}}|{{/if}}{{/match}}{{/foreach}}"
+            {{/post/if-translation}}
+            data-cite-copied="{{t "Copied"}}"
+            data-cite-error="{{t "Copy failed"}}">
+            <button class="article-cite__btn" type="button" data-cite-copy>{{t "Cite this article"}}</button>
+            <span class="article-cite__status" role="status"></span>
+        </div>
+    </footer>
+</article>
+
+{{> "post/related"}}
+
+<section class="article-signup" aria-label="{{t "Email newsletter signup"}}">
+    {{> "site/newsletter-box"}}
+</section>

@@ -23,6 +23,8 @@
   scroll-margin-top: calc(var(--header-height) + var(--space-8));
 }
 
+.footnote-ref + .footnote-ref { margin-inline-start: var(--space-1); }
+
 /* --- Footnotes list --- */
 .article-content .footnotes { margin-top: var(--space-16); }
 .footnotes hr { display: none; }

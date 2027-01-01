@@ -13,3 +13,10 @@
 }
 
 .reading-progress[hidden] { display: none; }
+
+@media (forced-colors: active) {
+  .reading-progress {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

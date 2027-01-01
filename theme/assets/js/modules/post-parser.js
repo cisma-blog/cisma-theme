@@ -16,7 +16,7 @@ const DEFINITION = /^\s*\[\^?(\d+)\]:\s*/;
 const REFERENCE = /\[\^?(\d+)\]/g;
 const NOTES_HEADINGS = ['notas', 'notes'];
 const REFERENCES_HEADINGS = ['referências', 'bibliografia', 'references'];
-const SKIP_REF_ANCESTORS = 'a, code, pre, script, style, textarea, svg, math, noscript, .footnotes, .references, sup.footnote-ref';
+const SKIP_REF_ANCESTORS = 'a, code, pre, script, style, textarea, svg, math, noscript, iframe, object, button, select, option, label, title, .footnotes, .references, sup.footnote-ref';
 
 const MESSAGES = {
     pt: {
@@ -77,7 +77,7 @@ function removeNotesHeadings(content) {
 /** Strip the leading "[n]: " prefix from initial text nodes while preserving inner DOM structure. */
 function stripDefinitionPrefix(el, prefixLength) {
     let remaining = prefixLength;
-    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     const toRemove = [];
     for (let node; remaining > 0 && (node = walker.nextNode()); ) {
         const len = node.nodeValue.length;
@@ -101,7 +101,7 @@ function stripDefinitionPrefix(el, prefixLength) {
 }
 
 /** Extract "[n]: ..." paragraphs/list items from body text and return Map<id, DocumentFragment>. */
-function extractDefinitions(content) {
+function extractDefinitions(content, doc) {
     const notes = new Map();
     const candidates = [...content.querySelectorAll('p, li')];
     for (const el of candidates) {
@@ -113,7 +113,7 @@ function extractDefinitions(content) {
         stripDefinitionPrefix(el, def.prefixLength);
         const parent = el.parentElement;
         if (el.textContent.trim()) {
-            const frag = document.createDocumentFragment();
+            const frag = doc.createDocumentFragment();
             frag.append(...el.childNodes);
             notes.set(def.id, frag);
         }
@@ -126,11 +126,11 @@ function extractDefinitions(content) {
 }
 
 /** Replace [n] markers only inside safe text nodes outside SKIP_REF_ANCESTORS
- *  (links, code/pre, scripts/styles, form/SVG/math/noscript, existing notes/references, and linked refs). */
-function linkReferences(content, notes, messages) {
+ *  (links, code/pre, scripts/styles, form/interactive/embedded/SVG/math/noscript, notes/references, and linked refs). */
+function linkReferences(content, notes, messages, doc) {
     if (!notes.size) return;
     const seen = new Map();
-    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT);
+    const walker = doc.createTreeWalker(content, NodeFilter.SHOW_TEXT);
     const textNodes = [];
     for (let node; (node = walker.nextNode()); ) {
         if (node.parentElement?.closest(SKIP_REF_ANCESTORS)) continue;
@@ -139,15 +139,15 @@ function linkReferences(content, notes, messages) {
     }
     for (const { node, refs } of textNodes) {
         const text = node.nodeValue;
-        const frag = document.createDocumentFragment();
+        const frag = doc.createDocumentFragment();
         let last = 0;
         for (const ref of refs) {
             if (ref.index > last) frag.append(text.slice(last, ref.index));
             const count = (seen.get(ref.id) ?? 0) + 1;
             seen.set(ref.id, count);
-            const sup = document.createElement('sup');
+            const sup = doc.createElement('sup');
             sup.className = 'footnote-ref';
-            const a = document.createElement('a');
+            const a = doc.createElement('a');
             a.href = `#fn-${ref.id}`;
             a.id = count === 1 ? `ref-${ref.id}` : `ref-${ref.id}-${count}`;
             a.dataset.footnoteId = ref.id;
@@ -162,20 +162,20 @@ function linkReferences(content, notes, messages) {
     }
 }
 
-function createNotesHeading(messages) {
-    const heading = document.createElement('h2');
+function createNotesHeading(messages, doc) {
+    const heading = doc.createElement('h2');
     heading.className = 'footnotes__title';
     heading.textContent = messages.notesHeading;
     return heading;
 }
 
-function renderFootnotes(content, notes, messages) {
+function renderFootnotes(content, notes, messages, doc) {
     const ids = [...notes.keys()].sort((a, b) => Number(a) - Number(b));
     if (!ids.length) {
         // Native Ghost footnotes omit an <h2> (CSS ::before covers no-JS fallback) and data-footnote-id hooks
         content.querySelectorAll('.footnotes').forEach((section) => {
             if (!section.querySelector('.footnotes__title, h2, h3')) {
-                section.prepend(createNotesHeading(messages));
+                section.prepend(createNotesHeading(messages, doc));
             }
             section.querySelectorAll('[id^="fn-"]').forEach((item) => {
                 if (!item.dataset.footnoteId) item.dataset.footnoteId = item.id.slice(3);
@@ -186,14 +186,14 @@ function renderFootnotes(content, notes, messages) {
         });
         return;
     }
-    const list = document.createElement('ol');
+    const list = doc.createElement('ol');
     list.className = 'footnotes-list';
     for (const id of ids) {
-        const li = document.createElement('li');
+        const li = doc.createElement('li');
         li.id = `fn-${id}`;
         li.dataset.footnoteId = id;
         li.append(notes.get(id), ' ');
-        const back = document.createElement('a');
+        const back = doc.createElement('a');
         back.href = `#ref-${id}`;
         back.className = 'footnote-backref';
         back.setAttribute('aria-label', messages.backrefLabel(id));
@@ -201,20 +201,20 @@ function renderFootnotes(content, notes, messages) {
         li.append(back);
         list.append(li);
     }
-    const wrapper = document.createElement('div');
+    const wrapper = doc.createElement('div');
     wrapper.className = 'footnotes';
-    wrapper.append(createNotesHeading(messages), list);
+    wrapper.append(createNotesHeading(messages, doc), list);
     content.append(wrapper);
 }
 
 /* --- References --- */
 /** Group the last top-level references heading and its following items into a trailing .references block. */
-function groupReferences(content) {
+function groupReferences(content, doc) {
     const heading = [...content.querySelectorAll(':scope > h2, :scope > h3')].reverse()
         .find((h) => classifyHeading(h.textContent) === 'references');
     if (!heading) return;
     const stopTags = heading.tagName === 'H2' ? ['H2', 'HR'] : ['H2', 'H3', 'HR'];
-    const block = document.createElement('div');
+    const block = doc.createElement('div');
     block.className = 'references';
     let next = heading.nextElementSibling;
     block.append(heading);
@@ -222,7 +222,7 @@ function groupReferences(content) {
         const current = next;
         next = next.nextElementSibling;
         if (current.classList.contains('footnotes')) continue;
-        if (stopTags.includes(current.tagName) || current.classList.contains('kg-signup-card')) break;
+        if (stopTags.includes(current.tagName) || current.classList.contains('kg-signup-card') || current.classList.contains('article-provenance')) break;
         block.append(current);
     }
     content.append(block);
@@ -234,9 +234,10 @@ function groupReferences(content) {
    so it moves to the header and removes the divider. Known limit: without JS, it stays at the end. */
 const SOURCE_MAX_CHARS = 280;
 
-function moveSourceCredit(content) {
-    const header = content.closest('article[data-translation]')?.querySelector('.article-header');
-    if (!header || header.querySelector('.article-source')) return;
+function moveSourceCredit(content, doc) {
+    const article = content.closest('article[data-translation]');
+    const header = article?.querySelector('.article-header');
+    if (!article || !header || article.querySelector('.article-source, .article-provenance')) return;
     const children = [...content.children].filter((el) => !el.matches('.footnotes, .references, .footnotes-sep'));
     const hr = children.map((el) => el.tagName).lastIndexOf('HR');
     if (hr < 0) return;
@@ -246,7 +247,7 @@ function moveSourceCredit(content) {
     if (!nonEmpty.length) return;
     if (nonEmpty.reduce((n, p) => n + p.textContent.trim().length, 0) >= SOURCE_MAX_CHARS) return;
 
-    const source = document.createElement('p');
+    const source = doc.createElement('p');
     source.className = 'article-source';
     nonEmpty.forEach((p, i) => {
         if (i) source.append(' ');
@@ -262,10 +263,10 @@ function moveSourceCredit(content) {
 /* --- End mark --- */
 /**
  * End mark: decorative, placed after the last body paragraph (before footnotes and references).
- * Clones partials/post/end-mark.hbs from <template id="cisma-end-mark"> without HTML string parsing.
+ * Clones partials/post/end-mark.hbs from <template id="cisma-end-mark"> scoped to the enclosing <article>.
  * Falls back to the default asterisk glyph when the template is absent; omits the mark if empty.
  */
-function addEndMark(container) {
+function addEndMark(container, doc = container?.ownerDocument) {
     if (!container || container.querySelector('.end-mark')) return;
     const last = [...container.querySelectorAll(':scope > p')].reverse().find((p) => p.textContent.trim());
     if (!last) return;
@@ -273,8 +274,7 @@ function addEndMark(container) {
         || (last.lastChild.nodeType === Node.TEXT_NODE && !last.lastChild.nodeValue.trim()))) {
         last.lastChild.remove();
     }
-    const doc = container.ownerDocument;
-    const tpl = doc.getElementById('cisma-end-mark');
+    const tpl = container.closest('article')?.querySelector(':scope > template#cisma-end-mark');
     if (tpl?.tagName === 'TEMPLATE' && tpl.content && !tpl.content.children.length && !tpl.content.textContent.trim()) {
         return;
     }
@@ -294,26 +294,76 @@ function addEndMark(container) {
 }
 
 /* --- Table & code accessibility --- */
-/** Wrap content tables in a keyboard-scrollable region while keeping table display semantics. */
-function wrapTables(content, messages) {
-    content.querySelectorAll('table').forEach((table) => {
-        if (table.closest('.table-scroll')) return;
-        const wrapper = document.createElement('div');
-        wrapper.className = 'table-scroll';
-        wrapper.setAttribute('tabindex', '0');
-        wrapper.setAttribute('role', 'region');
-        const caption = table.querySelector('caption')?.textContent?.trim();
-        wrapper.setAttribute('aria-label', caption || messages.tableRegion);
-        table.parentNode.insertBefore(wrapper, table);
-        wrapper.appendChild(table);
-    });
+let scrollResizeObserver = null;
+let scrollResizeCleanup = null;
+
+function syncScrollTabindex(el) {
+    if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth) {
+        el.setAttribute('tabindex', '0');
+    } else {
+        el.removeAttribute('tabindex');
+    }
 }
 
-/** Make scrollable code blocks reachable by keyboard. */
-function enhanceCodeBlocks(content) {
-    content.querySelectorAll('pre').forEach((pre) => {
-        if (!pre.hasAttribute('tabindex')) pre.setAttribute('tabindex', '0');
+/** Wrap content tables in a responsive scroll region, numbering untitled regions and enabling tabindex only on overflow. */
+function wrapTables(content, messages, doc) {
+    let index = 0;
+    const wrappers = [];
+    content.querySelectorAll('table').forEach((table) => {
+        let wrapper = table.closest('.table-scroll');
+        if (!wrapper) {
+            wrapper = doc.createElement('div');
+            wrapper.className = 'table-scroll';
+            wrapper.setAttribute('role', 'region');
+            const caption = table.querySelector('caption')?.textContent?.trim();
+            if (caption) {
+                wrapper.setAttribute('aria-label', caption);
+            } else {
+                index++;
+                wrapper.setAttribute('aria-label', `${messages.tableRegion} ${index}`);
+            }
+            table.parentNode.insertBefore(wrapper, table);
+            wrapper.appendChild(table);
+        }
+        syncScrollTabindex(wrapper);
+        wrappers.push(wrapper);
     });
+    return wrappers;
+}
+
+/** Make horizontally overflowing code blocks reachable by keyboard without adding dead tab stops. */
+function enhanceCodeBlocks(content) {
+    const tracked = [];
+    content.querySelectorAll('pre').forEach((pre) => {
+        if (pre.hasAttribute('tabindex') && !pre.dataset.cismaScrollable) return;
+        pre.dataset.cismaScrollable = '1';
+        syncScrollTabindex(pre);
+        tracked.push(pre);
+    });
+    return tracked;
+}
+
+/** Re-evaluate keyboard scrollability on resize/zoom, disconnecting any observer from the prior Swup page. */
+function observeScrollableElements(elements, doc) {
+    const win = doc?.defaultView;
+    if (!win) return;
+    scrollResizeObserver?.disconnect();
+    scrollResizeObserver = null;
+    scrollResizeCleanup?.();
+    scrollResizeCleanup = null;
+    if (!elements.length) return;
+    const RO = win.ResizeObserver;
+    if (typeof RO === 'function') {
+        const ro = new RO((entries) => {
+            for (const entry of entries) syncScrollTabindex(entry.target);
+        });
+        elements.forEach((el) => ro.observe(el));
+        scrollResizeObserver = ro;
+    } else {
+        const onResize = () => elements.forEach(syncScrollTabindex);
+        win.addEventListener('resize', onResize, { passive: true });
+        scrollResizeCleanup = () => win.removeEventListener('resize', onResize);
+    }
 }
 
 /* --- Pipeline --- */
@@ -336,12 +386,13 @@ export function initPostParser(root = document) {
     const messages = getMessages(doc);
 
     removeNotesHeadings(content);
-    const notes = extractDefinitions(content);
-    linkReferences(content, notes, messages);
-    moveSourceCredit(content);
-    renderFootnotes(content, notes, messages);
-    groupReferences(content);
-    wrapTables(content, messages);
-    enhanceCodeBlocks(content);
-    if (doc?.body?.classList.contains('post-template')) addEndMark(content); // posts only; pages get no end mark
+    const notes = extractDefinitions(content, doc);
+    linkReferences(content, notes, messages, doc);
+    moveSourceCredit(content, doc);
+    renderFootnotes(content, notes, messages, doc);
+    groupReferences(content, doc);
+    const wrappers = wrapTables(content, messages, doc);
+    const pres = enhanceCodeBlocks(content);
+    observeScrollableElements([...new Set([...wrappers, ...pres])], doc);
+    if (doc?.body?.classList.contains('post-template')) addEndMark(content, doc); // posts only; pages get no end mark
 }

@@ -1,5 +1,6 @@
 {{!-- Post card. Params: variant (lead | image | list | title), modifier (optional card--{modifier}),
       sizes (responsive image sizes), heading (title tag, default h3), eager (above-the-fold priority),
+      compact_srcset (true emits 300w and 600w only for small thumbnails),
       and dek (shows trimmed excerpt on non-lead cards; lead cards render custom_excerpt only). --}}
 <article class="card card--{{variant}}{{#if modifier}} card--{{modifier}}{{/if}} {{post_class}}">
     {{#if feature_image}}{{#match variant "!=" "title"}}
@@ -7,12 +8,12 @@
         <a href="{{url}}" tabindex="-1" aria-hidden="true">
             <img
                 srcset="{{img_url feature_image size="s"}} 300w,
-                        {{img_url feature_image size="m"}} 600w,
+                        {{img_url feature_image size="m"}} 600w{{#unless compact_srcset}},
                         {{img_url feature_image size="l"}} 1000w,
-                        {{img_url feature_image size="xl"}} 2000w"
+                        {{img_url feature_image size="xl"}} 2000w{{/unless}}"
                 sizes="{{#if sizes}}{{sizes}}{{else}}(max-width: 768px) 100vw, 36rem{{/if}}"
                 src="{{img_url feature_image size="m"}}"
-                width="600" height="400"
+                {{#match variant "=" "list"}}width="400" height="400"{{else}}width="600" height="400"{{/match}}
                 alt=""
                 {{#if eager}}loading="eager" fetchpriority="high"{{else}}loading="lazy" decoding="async"{{/if}}
             />

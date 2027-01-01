@@ -13,6 +13,8 @@ html[data-scroll-lock="true"] { overflow: hidden; }
 .drawer__scrim {
   position: absolute;
   inset: 0;
+  touch-action: none;
+  overscroll-behavior: contain;
   background: var(--color-veil);
   opacity: 0;
   transition: opacity var(--transition-exit);
@@ -57,9 +59,15 @@ html[data-scroll-lock="true"] { overflow: hidden; }
   min-height: calc(var(--touch-target) + var(--space-1));
 }
 
-.drawer__nav a:hover,
+.drawer__nav a:hover { color: var(--color-accent); }
+
 .drawer__nav a[aria-current="page"],
-.drawer__nav a.is-section { color: var(--color-accent); }
+.drawer__nav a.is-section {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.2em;
+}
 
 .drawer__nav--small {
   padding-top: var(--space-4);
@@ -74,10 +82,3 @@ html[data-scroll-lock="true"] { overflow: hidden; }
 }
 
 .drawer__theme .choice { flex: 1; }
-
-/* --- Motion --- */
-@media (prefers-reduced-motion: reduce) {
-  .drawer__scrim,
-  .drawer__panel,
-  .drawer[data-open="true"] :is(.drawer__scrim, .drawer__panel) { transition: none; }
-}

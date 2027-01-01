@@ -1,192 +1,56 @@
-// Shared synthetic renderer and asset fulfillment helpers for Layer 2 component tests.
+// Shared synthetic page mounting and cached built-asset fulfillment helpers for Layer 2 component tests.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import Handlebars from 'handlebars';
+import {
+    ROOT,
+    createGhostHandlebars,
+    renderGhostTemplate,
+    renderPartial,
+    renderNewsletterBox,
+    renderErrorHtml,
+    renderCiteBlock,
+} from '../helpers/ghost-hbs.mjs';
 
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+export {
+    ROOT,
+    createGhostHandlebars,
+    renderGhostTemplate,
+    renderPartial,
+    renderNewsletterBox,
+    renderErrorHtml,
+    renderCiteBlock,
+};
+
 export const CSS = path.join(ROOT, 'theme/assets/built/screen.css');
 export const JS = path.join(ROOT, 'theme/assets/built/main.js');
 export const PREFS = path.join(ROOT, 'theme/assets/built/prefs.js');
 export const MODULES_DIR = path.join(ROOT, 'theme/assets/js/modules');
 export const ERROR_HBS = path.join(ROOT, 'theme/error.hbs');
 
-const LOCALES = {
-    'pt-BR': JSON.parse(readFileSync(path.join(ROOT, 'theme/locales/pt-BR.json'), 'utf8')),
-    en: JSON.parse(readFileSync(path.join(ROOT, 'theme/locales/en.json'), 'utf8')),
-};
+const assetCache = new Map();
 
-const stripComments = (src) => src.replace(/\{\{!--[\s\S]*?--\}\}/g, '');
-
-function translate(dict, key, params = {}) {
-    let out = dict[key] ?? key;
-    for (const [name, value] of Object.entries(params)) {
-        out = out.replaceAll(`{${name}}`, String(value));
-    }
-    return out;
-}
-
-function parseHashArgs(raw, dict, vars) {
-    const args = {};
-    for (const match of raw.matchAll(/(\w+)=(?:\(t\s+"([^"]+)"\)|"([^"]*)"|([@\w.]+))/g)) {
-        const [, name, tKey, literal, ref] = match;
-        if (tKey !== undefined) args[name] = translate(dict, tKey);
-        else if (literal !== undefined) args[name] = literal;
-        else args[name] = vars[ref] ?? '';
-    }
-    return args;
-}
-
-function evalIfBlocks(src, vars) {
-    let out = '';
-    let i = 0;
-    while (i < src.length) {
-        const openMatch = src.slice(i).match(/\{\{#if\s+([@\w.]+)\}\}/);
-        if (!openMatch) return out + src.slice(i);
-        const start = i + openMatch.index;
-        out += src.slice(i, start);
-        const key = openMatch[1];
-        const bodyStart = start + openMatch[0].length;
-        let depth = 1;
-        let cursor = bodyStart;
-        let elseIndex = -1;
-        let closeIndex = -1;
-        while (depth > 0 && cursor < src.length) {
-            const nextOpen = src.indexOf('{{#if ', cursor);
-            const nextElse = src.indexOf('{{else}}', cursor);
-            const nextClose = src.indexOf('{{/if}}', cursor);
-            if (nextClose === -1) break;
-            const candidates = [
-                nextOpen !== -1 ? { type: 'open', idx: nextOpen } : null,
-                depth === 1 && elseIndex === -1 && nextElse !== -1 ? { type: 'else', idx: nextElse } : null,
-                { type: 'close', idx: nextClose },
-            ].filter(Boolean).sort((a, b) => a.idx - b.idx);
-            const hit = candidates[0];
-            if (hit.type === 'open') {
-                depth++;
-                cursor = hit.idx + 6;
-            } else if (hit.type === 'else') {
-                elseIndex = hit.idx;
-                cursor = hit.idx + 8;
-            } else {
-                depth--;
-                if (depth === 0) closeIndex = hit.idx;
-                cursor = hit.idx + 7;
-            }
-        }
-        if (closeIndex === -1) return out + src.slice(start);
-        const truthy = elseIndex !== -1 ? src.slice(bodyStart, elseIndex) : src.slice(bodyStart, closeIndex);
-        const falsy = elseIndex !== -1 ? src.slice(elseIndex + 8, closeIndex) : '';
-        out += evalIfBlocks(vars[key] ? truthy : falsy, vars);
-        i = closeIndex + 7;
-    }
-    return out;
-}
-
-function evalTemplate(src, dict, vars, inlines) {
-    let out = stripComments(src);
-    out = out.replace(/\{\{#\*inline\s+"([^"]+)"\}\}([\s\S]*?)\{\{\/inline\}\}\s*/g, (_, name, body) => {
-        inlines[name] = body;
-        return '';
-    });
-    out = out.replace(/\{\{>\s*(?:"([^"]+)"|([\w-]+))([^}]*)\}\}/g, (_, fileRef, inlineRef, rawArgs) => {
-        const args = parseHashArgs(rawArgs, dict, vars);
-        if (fileRef) return renderPartial(`${fileRef}.hbs`, { dict, vars: { ...vars, ...args } });
-        return evalTemplate(inlines[inlineRef] ?? '', dict, { ...vars, ...args }, inlines);
-    });
-    out = evalIfBlocks(out, vars);
-    out = out.replace(/\{\{t\s+"([^"]+)"([^}]*)\}\}/g, (_, key, rawParams) => {
-        return translate(dict, key, parseHashArgs(rawParams, dict, vars));
-    });
-    out = out.replace(/\{\{([@\w.]+)\}\}/g, (_, key) => (key in vars ? String(vars[key]) : ''));
-    return out;
-}
-
-/** Render a theme partial from theme/partials/ with inline partials, simple #if, and locale lookup. */
-export function renderPartial(rel, { lang = 'pt-BR', vars = {}, dict = LOCALES[lang] ?? LOCALES['pt-BR'] } = {}) {
-    const src = readFileSync(path.join(ROOT, 'theme/partials', rel), 'utf8');
-    return evalTemplate(src, dict, vars, {});
-}
-
-/** Render partials/site/newsletter-box.hbs using locale strings (optional Admin heading override). */
-export function renderNewsletterBox({ lang = 'pt-BR', heading = null } = {}) {
-    return renderPartial('site/newsletter-box.hbs', {
-        lang,
-        vars: heading ? { '@custom.signup_heading': heading } : {},
-    });
-}
-
-/** Render standalone theme/error.hbs through the real site/theme-default.hbs mapping. */
-export function renderErrorHtml({
-    initialTheme = null,
-    statusCode = 500,
-    siteTitle = 'Cisma',
-    siteLogo = null,
-    siteUrl = 'https://cisma.test',
-    lang = 'pt-BR',
-} = {}) {
-    const dict = LOCALES[lang] ?? LOCALES['pt-BR'];
-    const resolvedTheme = initialTheme === 'Dark' ? 'dark' : initialTheme === 'System' ? 'system' : 'light';
-    const rawThemeDefault = stripComments(readFileSync(path.join(ROOT, 'theme/partials/site/theme-default.hbs'), 'utf8')).trim();
-    const isLocal = siteUrl.includes('localhost') || siteUrl.includes('127.0.0.1');
-    const logoVars = { '@site.title': siteTitle, ...(siteLogo ? { '@site.logo': siteLogo } : {}) };
-    const html = stripComments(readFileSync(ERROR_HBS, 'utf8'))
-        .replace(/\{\{\^match @site\.url "~" "localhost"\}\}\{\{\^match @site\.url "~" "127\.0\.0\.1"\}\}([\s\S]*?)\{\{\/match\}\}\{\{\/match\}\}/g, (_, inner) => (isLocal ? '' : inner))
-        .replace(/\{\{>\s*"site\/theme-default"\}\}/g, rawThemeDefault)
-        .replace(/\{\{~?#if @custom\.initial_theme\}\}[\s\S]*?\{\{\/if~?\}\}/g, resolvedTheme)
-        .replace(/\{\{>\s*"site\/logo"\}\}/g, renderPartial('site/logo.hbs', { lang, vars: logoVars }))
-        .replace(/\{\{asset\s+"([^"]+)"\}\}/g, (_, rel) => `/assets/${rel}`)
-        .replace(/\{\{t\s+"([^"]+)"([^}]*)\}\}/g, (_, key, rawParams) => {
-            const params = parseHashArgs(rawParams, dict, { '@site.title': siteTitle });
-            return translate(dict, key, params);
-        })
-        .replace(/\{\{@site\.locale\}\}/g, lang)
-        .replace(/\{\{@site\.title\}\}/g, siteTitle)
-        .replace(/\{\{@site\.url\}\}/g, siteUrl)
-        .replace(/\{\{statusCode\}\}/g, String(statusCode));
-    return html;
-}
-
-/** Render an .article-cite block matching theme/post.hbs using locale labels. */
-export function renderCiteBlock({
-    title = 'Artigo',
-    authors = 'Maria Silva',
-    date = '2026-05-03',
-    url = 'https://cisma.test/artigo/',
-    site = 'Cisma',
-    lang = 'pt-BR',
-} = {}) {
-    const dict = LOCALES[lang] ?? LOCALES['pt-BR'];
-    return `<div class="article-cite"
-        data-cite-title="${title}"
-        data-cite-authors="${authors}"
-        data-cite-date="${date}"
-        data-cite-url="${url}"
-        data-cite-site="${site}"
-        data-cite-copied="${dict.Copied}"
-        data-cite-error="${dict['Copy failed']}">
-        <button class="article-cite__btn" type="button" data-cite-copy>${dict['Cite this article']}</button>
-        <span class="article-cite__status" role="status"></span>
-    </div>`;
+function readCachedAsset(filePath) {
+    if (!assetCache.has(filePath)) assetCache.set(filePath, readFileSync(filePath));
+    return assetCache.get(filePath);
 }
 
 /** Fulfill built theme assets, fonts, optional ES modules, and fallback HTML on https://cisma.test/**. */
 export function fulfillBuiltAssets(route, { html = '', modules = false } = {}) {
     const pathname = new URL(route.request().url()).pathname;
     if (pathname === '/assets/built/prefs.js') {
-        return route.fulfill({ contentType: 'application/javascript', body: readFileSync(PREFS) });
+        return route.fulfill({ contentType: 'application/javascript', body: readCachedAsset(PREFS) });
     }
     if (pathname === '/assets/built/main.js') {
-        return route.fulfill({ contentType: 'application/javascript', body: readFileSync(JS) });
+        return route.fulfill({ contentType: 'application/javascript', body: readCachedAsset(JS) });
     }
     if (pathname === '/assets/built/screen.css') {
-        return route.fulfill({ contentType: 'text/css', body: readFileSync(CSS) });
+        return route.fulfill({ contentType: 'text/css', body: readCachedAsset(CSS) });
     }
     if (pathname.startsWith('/assets/built/fonts/')) {
-        return route.fulfill({ contentType: 'font/woff2', body: readFileSync(path.join(ROOT, 'theme', pathname.slice(1))) });
+        return route.fulfill({ contentType: 'font/woff2', body: readCachedAsset(path.join(ROOT, 'theme', pathname.slice(1))) });
     }
     if (modules && pathname.startsWith('/modules/')) {
-        return route.fulfill({ contentType: 'application/javascript', body: readFileSync(path.join(MODULES_DIR, path.basename(pathname))) });
+        return route.fulfill({ contentType: 'application/javascript', body: readCachedAsset(path.join(MODULES_DIR, path.basename(pathname))) });
     }
     return route.fulfill({ contentType: 'text/html', body: html });
 }
@@ -235,7 +99,7 @@ export async function mountSyntheticPage(page, {
     const header = headerHtml ?? `<header class="hd" id="site-header"><div class="hd__row">${
         withDrawer ? '<div class="hd__side"><button class="icon-btn" id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="drawer">☰</button></div>' : ''
     }</div><nav class="hd__sections"></nav></header>`;
-    const drawer = withDrawer
+    const drawer = withDrawer && !header.includes('id="drawer"')
         ? (drawerHtml ?? '<div class="drawer" id="drawer" role="dialog" aria-modal="true" hidden><div class="drawer__scrim" data-drawer-close></div><div class="drawer__panel"><button class="drawer__close" type="button" data-drawer-close>✕</button></div></div>')
         : '';
     const mainInner = mainHtml ?? `
@@ -260,7 +124,7 @@ export async function mountSyntheticPage(page, {
   ${header}
   ${drawer}
   <main class="main-content" id="swup" tabindex="-1">${mainInner}</main>
-  ${withFooter ? `<footer class="site-footer">${footerHtml}</footer>` : ''}
+  ${withFooter ? (footerHtml.trimStart().startsWith('<footer') ? footerHtml : `<footer class="site-footer">${footerHtml}</footer>`) : ''}
   ${withReadingTools ? renderPartial('site/reading-tools.hbs', { lang }) : ''}
   ${withAnnouncer ? '<div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>' : ''}
 </div>
@@ -277,163 +141,16 @@ export async function mountSyntheticPage(page, {
     if (settle) await waitForSettled(page);
 }
 
-const SOCIAL_URLS = {
-    mastodon: (u) => `https://${u}`,
-    twitter: (u) => `https://x.com/${String(u).replace(/^@/, '')}`,
-    facebook: (u) => `https://www.facebook.com/${String(u).replace(/^\//, '')}`,
-};
-
-function createGhostHandlebars({ lang = 'pt-BR', site = {}, context = [], partials = {}, helpers = {} } = {}) {
-    const hbs = Handlebars.create();
-    const dict = LOCALES[lang] ?? LOCALES['pt-BR'];
-    const blocks = new Map();
-
-    // Stub unrelated layout partials while compiling the target template's real partials
-    const stubPartials = {
-        'site/logo': '<span class="logo logo--wordmark" aria-hidden="true">{{@site.title}}</span>',
-        'site/mastodon-link': readFileSync(path.join(ROOT, 'theme/partials/site/mastodon-link.hbs'), 'utf8'),
-        'site/website-link': readFileSync(path.join(ROOT, 'theme/partials/site/website-link.hbs'), 'utf8'),
-        'home/band-guard': readFileSync(path.join(ROOT, 'theme/partials/home/band-guard.hbs'), 'utf8'),
-        'site/newsletter-box': '',
-        'site/nav-links': '',
-        'site/theme-choice': '',
-        'site/theme-default': 'light',
-        'site/header': '',
-        'site/footer': '',
-        'site/reading-tools': '',
-        'icons/close': '',
-        'font-preload': '<link rel="preload" as="font" href="/font.woff2" />',
-        'media/preload': '',
-        'section/if-section': '',
-        'post/header': '',
-        'post/author-avatar': '',
-        'post/end-mark': '<span class="end-mark__glyph" aria-hidden="true">∗</span>',
-        'post/related': '',
-        'feed/post-feed': '',
-        'feed/pagination': '',
-        ...partials,
-    };
-    for (const [name, html] of Object.entries(stubPartials)) hbs.registerPartial(name, html);
-
-    hbs.registerHelper('t', (key, options) => {
-        const hash = options?.hash ?? {};
-        return translate(dict, key, hash);
+/** Shared synthetic article chrome preset used by layout, members, and citation specs. */
+export function loadSyntheticArticlePage(page, { viewport = { width: 1280, height: 800 }, afterArticleHtml = '', ...opts } = {}) {
+    return mountSyntheticPage(page, {
+        viewport,
+        withProgress: true,
+        withDrawer: true,
+        withReadingTools: true,
+        withFooter: true,
+        articleHeaderHtml: '<h1 class="article-title">Artigo</h1>',
+        afterArticleHtml: `${afterArticleHtml}<section class="article-signup">${renderNewsletterBox()}</section>`,
+        ...opts,
     });
-
-    hbs.registerHelper('match', function match(...attrs) {
-        const options = attrs.pop();
-        const vals = attrs.map((a) => (a instanceof hbs.SafeString ? a.string : a));
-        let ok = false;
-        if (vals.length === 1) ok = Boolean(vals[0]);
-        else if (vals.length === 2) ok = vals[0] === vals[1];
-        else if (vals.length === 3) {
-            const [left, op, right] = vals;
-            if (op === '!=') ok = left !== right;
-            else if (op === '~') ok = typeof left === 'string' && typeof right === 'string' && left.includes(right);
-            else if (op === '~^') ok = typeof left === 'string' && typeof right === 'string' && left.startsWith(right);
-            else if (op === '~$') ok = typeof left === 'string' && typeof right === 'string' && left.endsWith(right);
-            else ok = left === right;
-        }
-        if (typeof options.fn === 'function') return ok ? options.fn(this) : options.inverse(this);
-        return new hbs.SafeString(String(ok));
-    });
-
-    hbs.registerHelper('social_url', function socialUrl(options) {
-        const platform = options?.hash?.type;
-        if (!platform || typeof SOCIAL_URLS[platform] !== 'function') return '';
-        const siteData = options?.data?.site ?? site;
-        const val = (this && this[platform]) || siteData[platform];
-        return val ? SOCIAL_URLS[platform](val) : '';
-    });
-
-    hbs.registerHelper('tags', function tagsHelper(options) {
-        const list = Array.isArray(this?.tags) ? this.tags : [];
-        const visibility = options?.hash?.visibility ?? 'public';
-        const from = (options?.hash?.from ? parseInt(options.hash.from, 10) : 1) - 1;
-        const filtered = list
-            .filter((tag) => visibility === 'all' || (tag.visibility ?? 'public') === visibility)
-            .slice(from)
-            .map((tag) => tag.name);
-        return new hbs.SafeString(filtered.join(', '));
-    });
-
-    hbs.registerHelper('foreach', function foreach(items, options) {
-        if (!Array.isArray(items) || items.length === 0) return options.inverse?.(this) ?? '';
-        const visibility = options?.hash?.visibility ?? 'public';
-        const from = (options?.hash?.from ? parseInt(options.hash.from, 10) : 1) - 1;
-        const list = items
-            .filter((item) => visibility === 'all' || (item.visibility ?? 'public') === visibility)
-            .slice(from);
-        if (!list.length) return options.inverse?.(this) ?? '';
-        return list.map((item, idx) => {
-            const data = hbs.createFrame(options.data);
-            data.first = idx === 0;
-            data.last = idx === list.length - 1;
-            data.index = idx;
-            return options.fn(item, { data });
-        }).join('');
-    });
-
-    hbs.registerHelper('contentFor', function contentFor(name, options) {
-        blocks.set(name, (blocks.get(name) ?? '') + options.fn(this));
-        return '';
-    });
-
-    hbs.registerHelper('block', function block(name, options) {
-        const val = blocks.get(name);
-        return val ?? (options.fn ? options.fn(this) : '');
-    });
-
-    hbs.registerHelper('is', function isHelper(name, options) {
-        return context.includes(name) ? options.fn(this) : options.inverse(this);
-    });
-
-    hbs.registerHelper('plural', (n, options) => {
-        if (n === 0) return options.hash.empty;
-        const tpl = n === 1 ? options.hash.singular : options.hash.plural;
-        return String(tpl).replace('%', String(n));
-    });
-
-    hbs.registerHelper('date', (options) => (options?.hash?.format === 'YYYY' ? '2026' : '2026-05-03'));
-    hbs.registerHelper('url', function urlHelper() { return this?.url ?? 'https://cisma.test/post/'; });
-    hbs.registerHelper('asset', (rel) => `/assets/${rel}`);
-    hbs.registerHelper('img_url', (src) => src);
-    hbs.registerHelper('meta_title', () => site.title ?? 'Cisma');
-    hbs.registerHelper('body_class', () => context.map((c) => `${c}-template`).join(' '));
-    hbs.registerHelper('post_class', () => 'post');
-    hbs.registerHelper('ghost_head', () => '');
-    hbs.registerHelper('ghost_foot', () => '');
-    hbs.registerHelper('author', function authorHelper(options) {
-        return this?.author ? options.fn(this.author) : '';
-    });
-    hbs.registerHelper('post', function postHelper(options) {
-        return this?.post ? options.fn(this.post) : '';
-    });
-    for (const [name, fn] of Object.entries(helpers)) hbs.registerHelper(name, fn);
-
-    return { hbs };
-}
-
-/**
- * Compile and render a real Ghost template or partial under theme/ using Handlebars 4.7.10
- * and Ghost 6.84.0-compatible helpers (match, social_url, tags, foreach, contentFor, block).
- * When layout='default.hbs' is set, wraps the rendered body in theme/default.hbs.
- */
-export function renderGhostTemplate(rel, {
-    lang = 'pt-BR',
-    site = {},
-    custom = {},
-    data = {},
-    context = [],
-    partials = {},
-    helpers = {},
-    layout = null,
-} = {}) {
-    const siteData = { title: 'Cisma', url: 'https://cisma.test', locale: lang, ...site };
-    const { hbs } = createGhostHandlebars({ lang, site: siteData, context, partials, helpers });
-    const tpl = hbs.compile(readFileSync(path.join(ROOT, 'theme', rel), 'utf8'));
-    const body = tpl(data, { data: { site: siteData, custom } });
-    if (!layout) return body;
-    const layoutTpl = hbs.compile(readFileSync(path.join(ROOT, 'theme', layout), 'utf8'));
-    return layoutTpl({ ...data, body }, { data: { site: siteData, custom } });
 }

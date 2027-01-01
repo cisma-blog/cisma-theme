@@ -1,11 +1,8 @@
 /* Global layout containers, visually hidden utility, skip link, brand wordmark, and Ghost iframe scheme */
 
 /* --- Accessibility utilities --- */
-/* Visually hidden, still announced by screen readers.
-   Newsletter live regions stay mounted in the accessibility tree while idle so status/alert updates announce reliably. */
-.visually-hidden,
-.newsletter-form .message-success,
-.newsletter-form .message-error {
+/* Visually hidden, still announced by screen readers. */
+.visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -27,6 +24,7 @@
   align-items: center;
   min-height: var(--touch-target);
   padding: var(--space-2) var(--space-4);
+  border: var(--rule-control);
   background: var(--color-surface);
   font-family: var(--font-ui);
   font-size: var(--text-xs);
@@ -39,8 +37,8 @@
 /* --- Page shell --- */
 /* Header is fixed: anchors and keyboard focus clear the bar and floating reading toggle (3rem height + 1.5rem bottom offset) */
 html {
-  scroll-padding-top: var(--header-height);
-  scroll-padding-bottom: calc(var(--space-12) + var(--space-6));
+  scroll-padding-top: calc(var(--header-height) + var(--space-2));
+  scroll-padding-bottom: calc(var(--space-12) + var(--space-6) + env(safe-area-inset-bottom, 0px));
 }
 
 .site-wrapper {
@@ -67,14 +65,17 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
 #swup:focus { outline: none; }
 
 /* --- Brand logo (partials/site/logo.hbs): inline SVG tokens plus img and wordmark defaults --- */
-.logo { fill: currentColor; }
+.logo {
+  display: block;
+  width: auto;
+  height: 100%;
+  fill: currentColor;
+}
+
 .logo__cut { fill: var(--color-accent); }
 .logo__ink { fill: currentColor; }
 
 .logo--img {
-  display: block;
-  width: auto;
-  height: 100%;
   max-width: none;
   object-fit: contain;
 }
@@ -82,7 +83,6 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
 .logo--wordmark {
   display: inline-flex;
   align-items: center;
-  height: 100%;
   font-family: var(--font-display);
   font-size: calc(var(--logo-h) * 0.9);
   font-weight: 400;
@@ -92,7 +92,24 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
   color: currentColor;
 }
 
+:is(.footer-logo, .error-page__brand) { --logo-h: var(--logo-footer-h); }
+
 /* --- Ghost apps (Search, Portal) ---
    Both render inside light-scheme iframes. Under dark theme, a mismatched color-scheme iframe gets
    an opaque light-gray backdrop; declaring light keeps the scrim translucent. */
 :is(#sodo-search-root, #ghost-portal-root) iframe { color-scheme: light; }
+
+/* Short viewports / 400% zoom: header un-fixes in components/header.css */
+@media (max-height: 500px) {
+  html { scroll-padding-top: var(--space-2); }
+  .site-wrapper,
+  html[data-header="masthead"] .site-wrapper { padding-top: 0; }
+}
+
+@media (forced-colors: active) {
+  .skip-link {
+    border-color: CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+}

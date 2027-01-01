@@ -1,0 +1,28 @@
+{{!-- Translation provenance block for #fonte-* internal tags.
+      Legacy plain descriptions (no "|") stay <p class="article-source">.
+      Structured "|"-delimited descriptions render <aside class="article-provenance">:
+        Publication | Original Title | https://... | Original Date | Permission note
+      Ghost 6 split.js filters empty segments without trimming, so check " | " before "|"
+      and omit optional trailing fields from the right only (never insert empty "| |" placeholders). --}}
+{{#*inline "provenance-card"}}{{#if parts.[0]}}<aside class="article-provenance" aria-label="{{t "Original publication"}}">
+    <span class="article-provenance__label">{{t "Original publication"}}</span>
+    <span class="article-provenance__source">{{parts.[0]}}</span>
+    {{#if parts.[1]}}<cite class="article-provenance__title">{{#if parts.[2]}}{{> "post/provenance-link" href=parts.[2] label=parts.[1]}}{{else}}{{parts.[1]}}{{/if}}</cite>{{/if}}
+    {{#if parts.[3]}}<span class="article-provenance__date">{{parts.[3]}}</span>{{/if}}
+    {{#if parts.[4]}}<span class="article-provenance__note">{{parts.[4]}}</span>{{/if}}
+</aside>{{/if}}{{/inline}}
+{{#foreach tags visibility="internal"}}
+    {{#match name "~^" "#fonte-"}}
+        {{#if description}}
+            {{#match description "~" "|"}}
+                {{#match description "~" " | "}}
+                    {{#split description separator=" | " as |parts|}}{{> provenance-card parts=parts}}{{/split}}
+                {{else}}
+                    {{#split description separator="|" as |parts|}}{{> provenance-card parts=parts}}{{/split}}
+                {{/match}}
+            {{else}}
+                <p class="article-source">{{description}}</p>
+            {{/match}}
+        {{/if}}
+    {{/match}}
+{{/foreach}}

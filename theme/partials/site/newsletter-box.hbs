@@ -3,7 +3,7 @@
     <h2 class="newsletter-box__title">{{#if @custom.signup_heading}}{{@custom.signup_heading}}{{else}}{{t "Get Cisma in your inbox"}}{{/if}}</h2>
     <p class="newsletter-box__text">{{t "Subscribe to receive new articles in your inbox."}}</p>
 
-    <form data-members-form="subscribe" method="post" class="newsletter-form">
+    <form data-members-form="subscribe" method="post" class="newsletter-form" data-offline-msg="{{t "Could not connect right now. Please try again shortly."}}">
         <div class="newsletter-form-group">
             <label class="newsletter-form__field">
                 <span class="newsletter-form__label">{{t "Your email"}}</span>

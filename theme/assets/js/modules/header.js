@@ -30,6 +30,10 @@ let queued = false;
 /* --- Progress --- */
 // Derive travel from live DOM geometry so responsive --mast-h/--bar-h changes stay exact
 function measure() {
+    if (document.documentElement.dataset.header !== 'masthead') {
+        travel = 0;
+        return;
+    }
     travel = sections.offsetTop - row.offsetHeight;
 }
 
@@ -66,13 +70,14 @@ function onResize() {
 }
 
 /* --- Active section & current link --- */
-// Reject cross-origin and hash URLs so external/Portal links are never marked current; normalize trailing slashes
+// Reject non-http/https, cross-origin, and hash URLs so external/Portal links are never marked current
 function sameOriginPath(href, baseUrl) {
-    if (!href) return null;
+    if (typeof href !== 'string' || !href) return null;
     try {
         const base = new URL(baseUrl);
+        if (base.protocol !== 'http:' && base.protocol !== 'https:') return null;
         const u = new URL(href, base);
-        if (u.origin !== base.origin || u.hash) return null;
+        if ((u.protocol !== 'http:' && u.protocol !== 'https:') || u.origin !== base.origin || u.hash) return null;
         return u.pathname.replace(/\/?$/, '/');
     } catch {
         return null;
@@ -104,6 +109,7 @@ export function markActiveLinks(doc = document, currentUrl = window.location.hre
 
 /* --- Date: written client-side because pages are cached --- */
 function writeDate() {
+    if (document.documentElement.dataset.header !== 'masthead') return;
     const el = document.querySelector('.hd__date');
     if (!el) return;
     const now = new Date();

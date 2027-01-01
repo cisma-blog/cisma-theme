@@ -15,7 +15,6 @@
 .article-tags a {
   min-width: var(--touch-target);
   padding: var(--space-1) var(--space-3);
-  border: var(--rule);
   border-radius: var(--radius-sm);
   color: var(--color-text-secondary);
 }
@@ -54,6 +53,7 @@
 }
 
 .article-cite__status {
+  min-height: 1lh;
   font-family: var(--font-ui);
   font-size: var(--text-xs);
   line-height: var(--line-height-snug);
@@ -79,6 +79,7 @@
   font-weight: 400;
   line-height: var(--line-height-tight);
   text-wrap: balance;
+  overflow-wrap: break-word;
 }
 
 .more__grid {

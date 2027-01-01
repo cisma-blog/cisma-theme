@@ -11,7 +11,7 @@
 
     <script src="{{asset "built/prefs.js"}}"></script>
     {{> "font-preload"}}
-    {{!-- Child-template head metadata slot (e.g. post.hbs fediverse:creator) --}}
+    {{!-- Child-template head metadata slot (e.g. partials/post/body.hbs fediverse:creator) --}}
     {{{block "head_meta"}}}
     {{!-- Child-template preload slot populated by partials/media/preload.hbs for LCP images --}}
     {{{block "preload"}}}
@@ -23,16 +23,22 @@
     {{#if @site.icon}}<link rel="apple-touch-icon" href="{{img_url @site.icon size="icon" absolute="true"}}" />{{/if}}
 
     {{!-- Before screen.css: ensures theme styles win over /public/cards.min.css at equal specificity --}}
-    {{ghost_head}}
+    {{#is "post"}}{{#post}}{{#> "post/if-translation"}}{{ghost_head exclude="schema"}}{{/post/if-translation}}{{#> "post/if-translation" invert=true}}{{ghost_head}}{{/post/if-translation}}{{/post}}{{else}}{{ghost_head}}{{/is}}
 
     <link rel="stylesheet" type="text/css" href="{{asset "built/screen.css"}}" />
 
-    {{!-- Ghost Admin accent color (Settings → Brand) on the semantic token; dark mode overrides by specificity --}}
+    {{!-- Ghost Admin accent color (Settings → Brand) on semantic tokens; dark mode overrides by specificity --}}
     {{#if @site.accent_color}}
     <style data-cisma-persist>
-        :root { --color-accent: {{@site.accent_color}}; }
+        :root {
+            --color-accent: {{@site.accent_color}};
+            --color-btn-text: {{contrast_text_color @site.accent_color}};
+        }
     </style>
     {{/if}}
+
+    {{!-- Child-template structured metadata slot (e.g. post/head-structured-data.hbs) --}}
+    {{{block "head_extra"}}}
 </head>
 <body class="{{body_class}}">
     <div class="site-wrapper">
@@ -55,7 +61,6 @@
     </div>
 
     {{ghost_foot}}
-    {{!-- First-party cookie-free GoatCounter; omitted on localhost/127.0.0.1 so local Ghost and E2E make zero /count.js requests --}}
-    {{^match @site.url "~" "localhost"}}{{^match @site.url "~" "127.0.0.1"}}<script data-goatcounter="{{@site.url}}/count" async src="/count.js"></script>{{/match}}{{/match}}
+    {{> "site/analytics"}}
 </body>
 </html>

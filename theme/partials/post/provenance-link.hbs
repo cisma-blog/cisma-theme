@@ -1,0 +1,3 @@
+{{!-- Guarded translation provenance link (rel="noopener noreferrer"). Params: href, label.
+      Delegates URL validation to partials/guard/safe-url.hbs and falls back to plain escaped label when unsafe. --}}
+{{#> "guard/safe-url" href=href fallback=label}}<a href="{{href}}" rel="noopener noreferrer">{{label}}</a>{{/guard/safe-url}}

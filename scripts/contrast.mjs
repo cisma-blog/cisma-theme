@@ -2,10 +2,11 @@
 //   node scripts/contrast.mjs                   reads theme/assets/css/base/variables.css
 //   node scripts/contrast.mjs --accent=#864343  overrides light-mode accent with Ghost Admin Brand color
 // Exits with code 1 and lists failing pairs or malformed CLI flags.
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+/* --- Token pairs --- */
 const AA = 4.5;
 const UI_AA = 3.0;
 
@@ -21,6 +22,8 @@ export const PAIRS = [
     ['color-text-secondary', 'color-surface-soft'],
     ['color-accent', 'color-surface-soft'],
     ['color-accent-strong', 'color-surface-soft'],
+    ['color-text-main', 'color-surface-elevated'],
+    ['color-text-secondary', 'color-surface-elevated'],
     ['color-status-success', 'color-surface'],
     ['color-status-success', 'color-surface-soft'],
     ['color-status-error', 'color-surface'],
@@ -33,8 +36,10 @@ export const PAIRS = [
 export const UI_PAIRS = [
     ['color-border-control', 'color-surface'],
     ['color-border-control', 'color-surface-soft'],
+    ['color-border-control', 'color-surface-elevated'],
 ];
 
+/* --- Color math & CSS parsing --- */
 function rgb(hex) {
     let h = String(hex ?? '').trim().replace('#', '');
     if (h.length === 3) h = [...h].map((c) => c + c).join('');
@@ -80,7 +85,7 @@ function topLevelBlocks(css) {
 }
 
 function declarations(blocks, selector) {
-    const out = {};
+    const out = Object.create(null);
     for (const block of blocks) {
         if (!block.selectors.includes(selector)) continue;
         for (const [, name, value] of block.body.matchAll(/--([\w-]+)\s*:\s*([^;}]+)(?:;|$)/g)) {
@@ -92,28 +97,34 @@ function declarations(blocks, selector) {
 
 function resolve(vars) {
     const get = (name, seen = new Set()) => {
+        if (!Object.hasOwn(vars, name)) throw new Error(`missing CSS token: --${name}`);
         if (seen.has(name)) throw new Error(`circular reference in --${name}`);
         seen.add(name);
         const v = vars[name];
         const ref = v?.match(/^var\(--([\w-]+)\)$/);
         return ref ? get(ref[1], seen) : v;
     };
-    return Object.fromEntries(Object.keys(vars).map((k) => [k, get(k)]));
+    const resolved = Object.create(null);
+    for (const key of Object.keys(vars)) {
+        resolved[key] = get(key);
+    }
+    return resolved;
 }
 
 /** Resolved tokens for light and dark themes from top-level rules. */
 export function themes(css, overrides = {}) {
     const blocks = topLevelBlocks(css);
-    const light = { ...declarations(blocks, ':root'), ...overrides };
-    const dark = { ...light, ...declarations(blocks, 'html[data-theme="dark"]') };
+    const light = Object.assign(Object.create(null), declarations(blocks, ':root'), overrides);
+    const dark = Object.assign(Object.create(null), light, declarations(blocks, 'html[data-theme="dark"]'));
     return { light: resolve(light), dark: resolve(dark) };
 }
 
+/* --- Contrast checks --- */
 const VALID_TOKENS = new Set([...PAIRS, ...UI_PAIRS].flat());
 
 /** Parse and validate CLI override flags (--accent=#864343). */
 export function parseCliOverrides(argv) {
-    const overrides = {};
+    const overrides = Object.create(null);
     for (const arg of argv) {
         const match = arg.match(/^--([\w-]+)=(#[0-9a-f]{3}(?:[0-9a-f]{3})?)$/i);
         if (!match) throw new Error(`invalid CLI argument (expected --token=#hex): ${arg}`);
@@ -124,21 +135,38 @@ export function parseCliOverrides(argv) {
     return overrides;
 }
 
+function requireToken(tokens, theme, name) {
+    if (!Object.hasOwn(tokens, name)) {
+        throw new Error(`missing CSS token in ${theme} theme: --${name}`);
+    }
+    return tokens[name];
+}
+
 /** Evaluate all configured text and UI pairs across light and dark themes. */
 export function check(css, overrides) {
+    const evalPair = (theme, tokens, fg, bg, min) => {
+        const fgHex = requireToken(tokens, theme, fg);
+        const bgHex = requireToken(tokens, theme, bg);
+        const r = ratio(fgHex, bgHex);
+        return { theme, fg, bg, fgHex, bgHex, ratio: r, min, ok: r >= min };
+    };
     return Object.entries(themes(css, overrides)).flatMap(([theme, t]) => [
-        ...PAIRS.map(([fg, bg]) => {
-            const r = ratio(t[fg], t[bg]);
-            return { theme, fg, bg, fgHex: t[fg], bgHex: t[bg], ratio: r, min: AA, ok: r >= AA };
-        }),
-        ...UI_PAIRS.map(([fg, bg]) => {
-            const r = ratio(t[fg], t[bg]);
-            return { theme, fg, bg, fgHex: t[fg], bgHex: t[bg], ratio: r, min: UI_AA, ok: r >= UI_AA };
-        }),
+        ...PAIRS.map(([fg, bg]) => evalPair(theme, t, fg, bg, AA)),
+        ...UI_PAIRS.map(([fg, bg]) => evalPair(theme, t, fg, bg, UI_AA)),
     ]);
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/* --- CLI entrypoint --- */
+function isMainModule() {
+    if (!process.argv[1]) return false;
+    try {
+        return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+    } catch {
+        return false;
+    }
+}
+
+if (isMainModule()) {
     const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
     const css = readFileSync(path.join(root, 'theme/assets/css/base/variables.css'), 'utf8');
     let overrides;

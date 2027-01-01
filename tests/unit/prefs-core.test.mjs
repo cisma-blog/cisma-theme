@@ -169,3 +169,65 @@ test('createPrefs.step ignores prototype keys without throwing or writing', () =
     assert.equal(adapter.state.storage, beforeStorage);
     assert.equal(adapter.state.writes, 0);
 });
+
+test('createPrefs caps cookie/storage length at 512 chars, treats null width as unset, and enforces strict dir in step()', () => {
+    const oversize = JSON.stringify({ scale: 1.2, pad: 'x'.repeat(520) });
+    const cappedAdapter = createMemoryAdapter({
+        cookie: oversize,
+        storage: JSON.stringify({ scale: 1.35, width: 75 }),
+    });
+    const capped = applyPrefs(cappedAdapter);
+    assert.equal(capped.vars['--font-scale'], '1.35');
+    assert.equal(capped.vars['--measure-scale'], '1.125');
+
+    const bothOversize = applyPrefs(createMemoryAdapter({ cookie: oversize, storage: oversize }));
+    assert.equal(bothOversize.vars['--font-scale'], '1');
+
+    const nullWidth = createPrefs(createMemoryAdapter({
+        cookie: JSON.stringify({ width: null, margins: 50 }),
+    })).read();
+    assert.equal(nullWidth.controls.width.value, 150);
+
+    const dirAdapter = createMemoryAdapter({ cookie: JSON.stringify({ scale: 1 }) });
+    const dirPrefs = createPrefs(dirAdapter);
+    for (const badDir of [0, 2, -2, '1', '-1', NaN, null, undefined, true]) {
+        const view = dirPrefs.step('scale', badDir);
+        assert.equal(view.controls.scale.value, 1, String(badDir));
+    }
+    assert.equal(dirAdapter.state.writes, 0);
+    assert.equal(dirPrefs.step('scale', 1).controls.scale.value, 1.1);
+    assert.equal(dirPrefs.step('scale', -1).controls.scale.value, 1);
+});
+
+test('createPrefs handles QuotaExceededError, enforces min clamps without redundant writes, and falls back on invalid themeDefault', () => {
+    const quotaAdapter = {
+        ...createMemoryAdapter({ themeDefault: 'sepia' }),
+        writeStorage: () => {
+            const err = new Error('Quota exceeded');
+            err.name = 'QuotaExceededError';
+            throw err;
+        },
+    };
+    const quotaPrefs = createPrefs(quotaAdapter);
+    assert.equal(quotaPrefs.read().theme, 'light');
+    const themed = quotaPrefs.setTheme('dark');
+    assert.equal(themed.theme, 'dark');
+    assert.equal(quotaAdapter.state.applied.theme, 'dark');
+    assert.equal(JSON.parse(quotaAdapter.state.cookie).theme, 'dark');
+
+    for (const invalidDefault of ['sepia', '', null, undefined, 'system']) {
+        const res = applyPrefs(createMemoryAdapter({ themeDefault: invalidDefault, dark: false }));
+        assert.equal(res.theme, 'light', String(invalidDefault));
+    }
+
+    const minAdapter = createMemoryAdapter({ cookie: JSON.stringify({ scale: 0.75, width: 50, spacing: 0.85 }) });
+    const minPrefs = createPrefs(minAdapter);
+    const minView = minPrefs.read();
+    assert.equal(minView.controls.scale.atMin, true);
+    assert.equal(minView.controls.width.atMin, true);
+    assert.equal(minView.controls.spacing.atMin, true);
+    minPrefs.step('scale', -1);
+    minPrefs.step('width', -1);
+    minPrefs.step('spacing', -1);
+    assert.equal(minAdapter.state.writes, 0);
+});

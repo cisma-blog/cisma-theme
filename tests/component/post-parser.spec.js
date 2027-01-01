@@ -91,11 +91,13 @@ test('SSR #fonte-* .article-source skips client-side hoisting (zero CLS, no dupl
     await expect(page.locator('.gh-content')).toContainText('Nota editorial preservada.');
 });
 
-test('tables stay display: table, are wrapped once in an accessible scroll region, and pre blocks are focusable', async ({ page }) => {
+test('tables stay display: table, are wrapped once, number untitled regions, and set tabindex="0" only on overflow', async ({ page }) => {
     await renderPost(page, {
         bodyHtml: `
             <table><thead><tr><th>Coluna A</th><th>Coluna B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>
+            <table style="min-width:1400px"><thead><tr><th>Larga A</th><th>Larga B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>
             <pre><code>const x = 1;</code></pre>
+            <pre style="white-space:pre"><code>${'const longIdentifier = 1234567890; '.repeat(12)}</code></pre>
         `,
     });
 
@@ -105,18 +107,21 @@ test('tables stay display: table, are wrapped once in an accessible scroll regio
     await page.addScriptTag({ path: JS });
 
     const wrappers = page.locator('.gh-content .table-scroll');
-    await expect(wrappers).toHaveCount(1);
-    await expect(wrappers).toHaveAttribute('tabindex', '0');
-    await expect(wrappers).toHaveAttribute('role', 'region');
-    const label = await wrappers.getAttribute('aria-label');
-    expect(label && label.trim().length).toBeGreaterThan(0);
+    await expect(wrappers).toHaveCount(2);
+    await expect(wrappers.nth(0)).toHaveAttribute('role', 'region');
+    await expect(wrappers.nth(0)).toHaveAttribute('aria-label', 'Tabela 1');
+    await expect(wrappers.nth(0)).not.toHaveAttribute('tabindex');
+    await expect(wrappers.nth(1)).toHaveAttribute('aria-label', 'Tabela 2');
+    await expect(wrappers.nth(1)).toHaveAttribute('tabindex', '0');
 
-    expect(await page.locator('.article-content table').evaluate((el) => getComputedStyle(el).display)).toBe('table');
-    expect(await wrappers.evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
-    await expect(page.locator('.article-content pre')).toHaveAttribute('tabindex', '0');
+    expect(await page.locator('.article-content table').first().evaluate((el) => getComputedStyle(el).display)).toBe('table');
+    expect(await wrappers.first().evaluate((el) => getComputedStyle(el).overflowX)).toBe('auto');
+    const pres = page.locator('.article-content pre');
+    await expect(pres.nth(0)).not.toHaveAttribute('tabindex');
+    await expect(pres.nth(1)).toHaveAttribute('tabindex', '0');
 });
 
-test('localizes footnote heading, ref/backref labels, and table region by html[lang]', async ({ page }) => {
+test('localizes footnote heading, ref/backref labels, and numbered table region by html[lang]', async ({ page }) => {
     const bodyHtml = `
         <p>Sample citation[1].</p>
         <table><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>
@@ -127,13 +132,13 @@ test('localizes footnote heading, ref/backref labels, and table region by html[l
     await expect(page.locator('.footnotes h2.footnotes__title')).toHaveText('Notes');
     await expect(page.locator('sup.footnote-ref a')).toHaveAttribute('aria-label', 'Note 1');
     await expect(page.locator('.footnote-backref')).toHaveAttribute('aria-label', 'Back to note 1 in text');
-    await expect(page.locator('.table-scroll')).toHaveAttribute('aria-label', 'Table');
+    await expect(page.locator('.table-scroll')).toHaveAttribute('aria-label', 'Table 1');
 
     await renderPost(page, { lang: 'pt-BR', bodyHtml });
     await expect(page.locator('.footnotes h2.footnotes__title')).toHaveText('Notas');
     await expect(page.locator('sup.footnote-ref a')).toHaveAttribute('aria-label', 'Nota 1');
     await expect(page.locator('.footnote-backref')).toHaveAttribute('aria-label', 'Voltar à nota 1 no texto');
-    await expect(page.locator('.table-scroll')).toHaveAttribute('aria-label', 'Tabela');
+    await expect(page.locator('.table-scroll')).toHaveAttribute('aria-label', 'Tabela 1');
 });
 
 test('clicking footnote ref opens accessible popover without backref, Escape closes and restores focus', async ({ page }) => {
@@ -313,7 +318,7 @@ test('end mark clones default glyph from #cisma-end-mark template in --color-acc
         await renderPost(page, {
             theme,
             bodyHtml: '<p>Parágrafo final.</p>',
-            afterArticleHtml: '<template id="cisma-end-mark"><span class="end-mark__glyph" aria-hidden="true">∗</span></template>',
+            articleFooterHtml: '<template id="cisma-end-mark"><span class="end-mark__glyph" aria-hidden="true">∗</span></template>',
         });
 
         const mark = page.locator('.gh-content .end-mark');
@@ -341,7 +346,7 @@ test('end mark clones inline SVG override from #cisma-end-mark template in SVG n
     const customSvg = '<svg data-custom-mark="1" viewBox="0 0 24 12" aria-hidden="true" focusable="false"><path d="M0 0h24v12H0z"/></svg>';
     await renderPost(page, {
         bodyHtml: '<p>Parágrafo final com SVG customizado.</p>',
-        afterArticleHtml: `<template id="cisma-end-mark">${customSvg}</template>`,
+        articleFooterHtml: `<template id="cisma-end-mark">${customSvg}</template>`,
     });
 
     const mark = page.locator('.gh-content .end-mark');
@@ -380,9 +385,17 @@ test('end mark falls back to ∗ glyph when #cisma-end-mark template is absent a
 
     await renderPost(page, {
         bodyHtml: '<p>Template vazio.</p>',
-        afterArticleHtml: '<template id="cisma-end-mark"></template>',
+        articleFooterHtml: '<template id="cisma-end-mark"></template>',
     });
     await expect(page.locator('.gh-content .end-mark')).toHaveCount(0);
+
+    // Template outside <article> must be ignored (falls back to default glyph)
+    await renderPost(page, {
+        bodyHtml: '<p>Template fora do artigo.</p>',
+        afterArticleHtml: '<template id="cisma-end-mark"><span data-outside="1">X</span></template>',
+    });
+    await expect(page.locator('.gh-content .end-mark')).toHaveText('∗');
+    await expect(page.locator('[data-outside="1"]')).toHaveCount(0);
 });
 
 test('footnote popover refuses to clone elements outside .gh-content', async ({ page }) => {
@@ -395,4 +408,159 @@ test('footnote popover refuses to clone elements outside .gh-content', async ({ 
     await ref.click();
     await expect(page.locator('[data-footnote-popover]')).toBeHidden();
     await expect(page.locator('[data-footnote-popover]')).not.toContainText('SECRET_OUTSIDE_CONTENT');
+});
+
+test('SSR .article-provenance skips client-side moveSourceCredit hoisting', async ({ page }) => {
+    await renderPost(page, {
+        translation: true,
+        articleHeaderHtml: `
+            <h1 class="article-title">Tradução com provenance</h1>
+            <p class="byline">Por Autor</p>
+            <aside class="article-provenance" aria-label="Publicação original">
+                <span class="article-provenance__label">Publicação original</span>
+                <span class="article-provenance__source">Jacobin</span>
+            </aside>`,
+        bodyHtml: `
+            <p>Corpo do artigo traduzido.</p>
+            <hr>
+            <p>Nota editorial preservada.</p>`,
+    });
+
+    await expect(page.locator('.article-header .article-provenance')).toHaveCount(1);
+    await expect(page.locator('.article-header .article-source')).toHaveCount(0);
+    await expect(page.locator('.gh-content hr')).toHaveCount(1);
+    await expect(page.locator('.gh-content')).toContainText('Nota editorial preservada.');
+});
+
+test('groupReferences does not absorb .article-provenance placed after References heading', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <p>Corpo do artigo.</p>
+            <h2>Referências</h2>
+            <ul><li>SILVA, Maria. Ensaio. 2026.</li></ul>
+            <aside class="article-provenance" aria-label="Publicação original">
+                <span class="article-provenance__source">Jacobin</span>
+            </aside>`,
+    });
+
+    await expect(page.locator('.references h2')).toHaveText('Referências');
+    await expect(page.locator('.references li')).toHaveCount(1);
+    await expect(page.locator('.references .article-provenance')).toHaveCount(0);
+    await expect(page.locator('.gh-content .article-provenance')).toHaveCount(1);
+});
+
+test('moveSourceCredit bails out when .article-source or .article-provenance exists anywhere in article', async ({ page }) => {
+    await renderPost(page, {
+        translation: true,
+        bodyHtml: `
+            <p>Corpo do artigo traduzido.</p>
+            <aside class="article-provenance"><span class="article-provenance__source">Fonte</span></aside>
+            <hr>
+            <p>Nota editorial preservada.</p>`,
+    });
+    await expect(page.locator('.article-header .article-source')).toHaveCount(0);
+    await expect(page.locator('.gh-content hr')).toHaveCount(1);
+    await expect(page.locator('.gh-content')).toContainText('Nota editorial preservada.');
+});
+
+test('SKIP_REF_ANCESTORS skips interactive, form, and embedded elements', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <p>Texto[1] com <button type="button">btn[1]</button> <label>lbl[1]</label> <select><option>opt[1]</option></select></p>
+            <iframe title="frame[1]" srcdoc=""></iframe>
+            <object>obj[1]</object>
+            <p>[1]: Nota.</p>`,
+    });
+    await expect(page.locator('sup.footnote-ref')).toHaveCount(1);
+    await expect(page.locator('.gh-content button')).toHaveText('btn[1]');
+    await expect(page.locator('.gh-content label')).toHaveText('lbl[1]');
+    await expect(page.locator('.gh-content option')).toHaveText('opt[1]');
+});
+
+test('initPostParser uses content.ownerDocument when invoked on a separate HTML document', async ({ page }) => {
+    await renderPost(page, { withMainJs: false, modules: true, bodyHtml: '<p>Host</p>' });
+    const result = await page.evaluate(async () => {
+        const { initPostParser } = await import('/modules/post-parser.js');
+        const other = document.implementation.createHTMLDocument('Other');
+        other.documentElement.lang = 'en';
+        other.body.className = 'post-template';
+        other.body.innerHTML = '<article><div class="gh-content"><p>Ref[1]</p><p>[1]: Def</p></div></article>';
+        initPostParser(other);
+        const fn = other.querySelector('#fn-1');
+        return {
+            heading: other.querySelector('.footnotes__title')?.textContent,
+            sameOwner: fn?.ownerDocument === other,
+            endMarkOwner: other.querySelector('.end-mark')?.ownerDocument === other,
+        };
+    });
+    expect(result).toEqual({ heading: 'Notes', sameOwner: true, endMarkOwner: true });
+});
+
+test('footnotes render in numeric order rather than lexicographic order', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <p>References[10], [2], and [1].</p>
+            <p>[10]: Tenth note.</p>
+            <p>[2]: Second note.</p>
+            <p>[1]: First note.</p>
+        `,
+    });
+
+    const ids = await page.locator('.footnotes-list > li').evaluateAll((els) => els.map((el) => el.id));
+    expect(ids).toEqual(['fn-1', 'fn-2', 'fn-10']);
+});
+
+test('moveSourceCredit hoists 279-character credit and rejects credits at or above 280 characters', async ({ page }) => {
+    const credit279 = 'a'.repeat(279);
+    await renderPost(page, {
+        translation: true,
+        bodyHtml: `<p>Body.</p><hr><p>${credit279}</p>`,
+    });
+    await expect(page.locator('.article-header .article-source')).toHaveText(credit279);
+
+    const credit280 = 'b'.repeat(280);
+    await renderPost(page, {
+        translation: true,
+        bodyHtml: `<p>Body.</p><hr><p>${credit280}</p>`,
+    });
+    await expect(page.locator('.article-header .article-source')).toHaveCount(0);
+    await expect(page.locator('.gh-content hr')).toHaveCount(1);
+    await expect(page.locator('.gh-content')).toContainText(credit280);
+});
+
+test('tables and code blocks toggle tabindex="0" across viewport resize and zoom', async ({ page }) => {
+    await renderPost(page, {
+        viewport: { width: 1280, height: 800 },
+        bodyHtml: `
+            <table style="min-width:480px"><thead><tr><th>Coluna A</th><th>Coluna B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table>
+            <pre style="white-space:pre"><code>${'x'.repeat(55)}</code></pre>
+        `,
+    });
+
+    const wrapper = page.locator('.gh-content .table-scroll').first();
+    const pre = page.locator('.article-content pre').first();
+    await expect(wrapper).not.toHaveAttribute('tabindex');
+    await expect(pre).not.toHaveAttribute('tabindex');
+
+    await page.setViewportSize({ width: 320, height: 800 });
+    await expect(wrapper).toHaveAttribute('tabindex', '0');
+    await expect(pre).toHaveAttribute('tabindex', '0');
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(wrapper).not.toHaveAttribute('tabindex');
+    await expect(pre).not.toHaveAttribute('tabindex');
+});
+
+test('captioned table does not consume fallback counter for subsequent uncaptioned table', async ({ page }) => {
+    await renderPost(page, {
+        bodyHtml: `
+            <table><caption>Dados econômicos</caption><thead><tr><th>A</th></tr></thead><tbody><tr><td>1</td></tr></tbody></table>
+            <table><thead><tr><th>B</th></tr></thead><tbody><tr><td>2</td></tr></tbody></table>
+        `,
+    });
+
+    const wrappers = page.locator('.gh-content .table-scroll');
+    await expect(wrappers).toHaveCount(2);
+    await expect(wrappers.nth(0)).toHaveAttribute('aria-label', 'Dados econômicos');
+    await expect(wrappers.nth(1)).toHaveAttribute('aria-label', 'Tabela 1');
 });

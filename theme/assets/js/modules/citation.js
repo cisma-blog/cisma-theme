@@ -5,6 +5,7 @@
  * navigator.clipboard.writeText with a temporary off-screen textarea fallback.
  */
 
+/* --- Formatting helpers --- */
 const PT_MONTHS = [
     'jan.', 'fev.', 'mar.', 'abr.', 'maio', 'jun.',
     'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.',
@@ -151,6 +152,7 @@ export function formatAbntCitation({
     return parts.join(' ');
 }
 
+/* --- Clipboard & DOM binding --- */
 function copyWithTextareaFallback(doc, text, restoreFocusTo) {
     const textarea = doc.createElement('textarea');
     textarea.value = text;

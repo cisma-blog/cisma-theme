@@ -78,6 +78,21 @@ test('animated exit keeps overlay visible until finishExit or timer, and cancels
     assert.equal(adapter.timers.size, 0);
 });
 
+test('animated exit hides overlay when fallback timer fires via flushTimers()', () => {
+    const adapter = createFakeAdapter(200);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'drawer', modal: true });
+
+    reg.open('drawer');
+    reg.close('drawer', 'dismiss');
+    assert.equal(adapter.state.drawer.hidden, false);
+    assert.equal(adapter.timers.size, 1);
+
+    adapter.flushTimers();
+    assert.equal(adapter.state.drawer.hidden, true);
+    assert.equal(adapter.timers.size, 0);
+});
+
 test('reduced motion (0ms) hides synchronously without scheduling a timer', () => {
     const adapter = createFakeAdapter(0);
     const reg = createOverlayRegistry(adapter);
@@ -205,4 +220,46 @@ test('shouldRestoreFocus(reason, target) controls focus restoration and closeAll
         ['navigate', null],
         ['programmatic', null],
     ]);
+});
+
+test('closeTop dismisses the active overlay (modal or non-modal), skips closing overlays, and returns false when idle', () => {
+    const adapter = createFakeAdapter(200);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'reading', modal: false });
+    reg.register({ id: 'custom-modal', modal: true });
+
+    // Mutual exclusion in open() ensures at most one overlay is open via the public API;
+    // closeTop() dismisses whichever overlay is open and skips entries already in 'closing'.
+    assert.equal(reg.closeTop('dismiss'), false);
+
+    reg.open('reading');
+    assert.equal(reg.closeTop('dismiss'), true);
+    assert.equal(reg.isOpen('reading'), false);
+    assert.equal(adapter.events.at(-1), 'focusToggle:reading');
+    assert.equal(reg.closeTop('dismiss'), false); // 'reading' is still 'closing'
+
+    reg.open('custom-modal');
+    assert.equal(reg.closeTop('dismiss'), true);
+    assert.equal(reg.isOpen('custom-modal'), false);
+    assert.equal(adapter.state['custom-modal'].modalBg, false);
+    assert.equal(adapter.events.at(-1), 'focusToggle:custom-modal');
+    assert.equal(reg.closeTop('dismiss'), false);
+});
+
+test('re-registering an open modal overlay cleans modal background and pending timers', () => {
+    const adapter = createFakeAdapter(200);
+    const reg = createOverlayRegistry(adapter);
+    reg.register({ id: 'drawer', modal: true });
+
+    reg.open('drawer');
+    assert.equal(adapter.state.drawer.modalBg, true);
+    reg.register({ id: 'drawer', modal: false });
+    assert.equal(adapter.state.drawer.modalBg, false);
+    assert.equal(reg.isOpen('drawer'), false);
+
+    reg.open('drawer');
+    reg.close('drawer', 'dismiss');
+    assert.equal(adapter.timers.size, 1);
+    reg.register({ id: 'drawer', modal: false });
+    assert.equal(adapter.timers.size, 0);
 });

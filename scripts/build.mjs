@@ -7,14 +7,29 @@
 // Single bundle per asset type: Ghost's {{asset}} helper only cache-busts (?v=) directly referenced files.
 import * as esbuild from 'esbuild';
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+/* --- Constants & worktree state --- */
 const DEFAULT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHA_RE = /^[0-9a-f]{7,40}$/i;
 const CISMA_SHA_RE = /^[0-9a-f]{7,40}(-dirty)?$/i;
+const THEME_NAME_RE = /^[a-z0-9][a-z0-9._-]*$/i;
+const MIN_ZIP_EPOCH = 315532800; // 1980-01-01T00:00:00Z (DOS timestamp floor for ZIP entries)
+const DIRTY_PATHS = [
+    'theme',
+    'scripts',
+    'package.json',
+    'package-lock.json',
+    '.nvmrc',
+    '.npmrc',
+    'flake.nix',
+    'flake.lock',
+    'LICENSE',
+    'THIRD_PARTY_NOTICES.md',
+];
 const LEGAL_FILES = ['LICENSE', 'THIRD_PARTY_NOTICES.md'];
 const DROP_SUBSET_RE = /(?:cyrillic|greek|vietnamese)/i;
 const PRELOAD = [
@@ -22,6 +37,10 @@ const PRELOAD = [
     'libre-caslon-display-latin-400-normal',
     'libre-franklin-latin-wght-normal',
 ];
+
+function isDirtyWorktree(git) {
+    return Boolean(git('status', '--porcelain', '--', ...DIRTY_PATHS));
+}
 
 // Build stamp embedded in built assets to verify the deployed commit.
 function buildStamp(rootDir) {
@@ -55,13 +74,13 @@ function buildStamp(rootDir) {
         return 'cisma-build unknown';
     }
     try {
-        const dirty = git('status', '--porcelain', '--', 'theme', 'scripts', 'package.json', 'package-lock.json', '.nvmrc');
-        return `cisma-build ${sha}${dirty ? '+dirty' : ''}`;
+        return `cisma-build ${sha}${isDirtyWorktree(git) ? '+dirty' : ''}`;
     } catch {
         return `cisma-build ${sha}`;
     }
 }
 
+/* --- Build pipeline --- */
 /** Strips non-Latin @font-face subsets (cyrillic/greek/vietnamese) and legacy .woff URLs from @fontsource CSS. */
 function latinOnlyFontsPlugin() {
     return {
@@ -150,8 +169,14 @@ function swapInto(from, to) {
     rmSync(from, { recursive: true, force: true });
 }
 
-function writeFontPreload(metafile, preloadPath, preloadNames = PRELOAD) {
-    if (!preloadPath || !preloadNames.length) return;
+function writeAtomic(filePath, content) {
+    mkdirSync(path.dirname(filePath), { recursive: true });
+    const tmp = `${filePath}.tmp`;
+    writeFileSync(tmp, content);
+    renameSync(tmp, filePath);
+}
+
+function renderFontPreload(metafile, preloadNames = PRELOAD) {
     const files = Object.keys(metafile.outputs).filter((f) => f.endsWith('.woff2'));
     const links = preloadNames.map((name) => {
         const file = files.find((f) => path.basename(f).startsWith(`${name}-`));
@@ -159,10 +184,12 @@ function writeFontPreload(metafile, preloadPath, preloadNames = PRELOAD) {
         const rel = `fonts/${path.basename(file)}`;
         return `<link rel="preload" as="font" type="font/woff2" crossorigin href="{{asset "built/${rel}"}}">`;
     });
-    mkdirSync(path.dirname(preloadPath), { recursive: true });
-    const tmp = `${preloadPath}.tmp`;
-    writeFileSync(tmp, `${links.join('\n')}\n`);
-    renameSync(tmp, preloadPath);
+    return `${links.join('\n')}\n`;
+}
+
+function writeFontPreload(metafile, preloadPath, preloadNames = PRELOAD) {
+    if (!preloadPath || !preloadNames.length) return;
+    writeAtomic(preloadPath, renderFontPreload(metafile, preloadNames));
 }
 
 /**
@@ -198,8 +225,11 @@ export async function buildTheme({
     rmSync(nextDir, { recursive: true, force: true });
     try {
         const results = await Promise.all(configs.map(compile));
+        const preloadHtml = preloadPath && preloadNames.length
+            ? renderFontPreload(results[0].metafile, preloadNames)
+            : null;
         swapInto(nextDir, outDir);
-        writeFontPreload(results[0].metafile, preloadPath, preloadNames);
+        if (preloadHtml !== null) writeAtomic(preloadPath, preloadHtml);
         return { stamp, metafile: results[0].metafile, outDir };
     } catch (e) {
         rmSync(nextDir, { recursive: true, force: true });
@@ -207,34 +237,35 @@ export async function buildTheme({
     }
 }
 
+/* --- Packaging & ZIP --- */
 function isPackagedFile(src) {
     const base = path.basename(src);
     return !base.endsWith('.map') && base !== '.DS_Store';
 }
 
-function isSameOrAncestor(candidate, target) {
-    const rel = path.relative(candidate, target);
-    return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel));
+function isSameOrAncestor(parent, child) {
+    const rel = path.relative(parent, child);
+    return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
+
+function resolveReal(dir) {
+    const abs = path.resolve(dir);
+    if (existsSync(abs)) return realpathSync(abs);
+    const parent = path.dirname(abs);
+    if (parent === abs) return abs;
+    return path.join(resolveReal(parent), path.basename(abs));
 }
 
 function assertSafeInstallDest(targetDir, { rootDir, themeDir }) {
-    const resolveReal = (d) => {
-        const abs = path.resolve(d);
-        return existsSync(abs) ? realpathSync(abs) : abs;
-    };
-    const resolvedRoot = resolveReal(rootDir);
-    const resolvedTheme = resolveReal(themeDir);
-    const themePaths = new Set([path.resolve(themeDir), resolvedTheme]);
-    const candidates = existsSync(targetDir) ? [targetDir, realpathSync(targetDir)] : [targetDir];
+    const rootPaths = new Set([path.resolve(rootDir), resolveReal(rootDir)]);
+    const themePaths = new Set([path.resolve(themeDir), resolveReal(themeDir)]);
+    const candidates = new Set([path.resolve(targetDir), resolveReal(targetDir)]);
     for (const candidate of candidates) {
         if (path.parse(candidate).root === candidate) {
             throw new Error(`Refusing to replace filesystem root: ${targetDir}`);
         }
-        if (isSameOrAncestor(candidate, resolvedRoot) || isSameOrAncestor(candidate, resolvedTheme)) {
-            throw new Error(`Refusing to replace unsafe destination directory: ${targetDir}`);
-        }
-        for (const themePath of themePaths) {
-            if (isSameOrAncestor(themePath, candidate)) {
+        for (const protectedPath of [...rootPaths, ...themePaths]) {
+            if (isSameOrAncestor(candidate, protectedPath) || isSameOrAncestor(protectedPath, candidate)) {
                 throw new Error(`Refusing to replace unsafe destination directory: ${targetDir}`);
             }
         }
@@ -243,7 +274,7 @@ function assertSafeInstallDest(targetDir, { rootDir, themeDir }) {
 
 /**
  * Copies the explicit Ghost theme allowlist plus root legal notices into dest.
- * Replaces dest completely; refuses filesystem root, rootDir, themeDir, their ancestors, and subdirectories of themeDir.
+ * Replaces dest completely; refuses filesystem root, rootDir, anything inside rootDir, and ancestors of rootDir or themeDir.
  * Shared by zipTheme() and external package builders (e.g. Nix flake derivations).
  */
 export function copyThemeFiles({ rootDir = DEFAULT_ROOT, themeDir = path.join(rootDir, 'theme'), dest } = {}) {
@@ -254,6 +285,12 @@ export function copyThemeFiles({ rootDir = DEFAULT_ROOT, themeDir = path.join(ro
     const allowlist = ['package.json', ...rootHbs, 'partials', 'assets/built'];
     if (existsSync(path.join(themeDir, 'locales'))) allowlist.push('locales');
 
+    for (const rel of allowlist) {
+        const src = path.join(themeDir, rel);
+        if (!existsSync(src)) {
+            throw new Error(`Missing required theme entry for packaging: ${rel} (${src})`);
+        }
+    }
     for (const file of LEGAL_FILES) {
         const src = path.join(rootDir, file);
         if (!existsSync(src)) {
@@ -276,26 +313,99 @@ export function copyThemeFiles({ rootDir = DEFAULT_ROOT, themeDir = path.join(ro
     return targetDir;
 }
 
+function resolveSourceDateEpoch(rootDir) {
+    const raw = process.env.SOURCE_DATE_EPOCH?.trim();
+    if (raw) {
+        if (!/^\d+$/.test(raw)) {
+            throw new Error(`Invalid SOURCE_DATE_EPOCH: expected a non-negative integer timestamp, got "${raw}".`);
+        }
+        return Math.max(MIN_ZIP_EPOCH, Number(raw));
+    }
+    try {
+        const headEpoch = execFileSync('git', ['log', '-1', '--format=%ct'], {
+            cwd: rootDir,
+            encoding: 'utf8',
+            stdio: ['ignore', 'pipe', 'ignore'],
+        }).trim();
+        if (/^\d+$/.test(headEpoch)) return Math.max(MIN_ZIP_EPOCH, Number(headEpoch));
+    } catch {
+        // Fall back to DOS epoch when git history is unavailable.
+    }
+    return MIN_ZIP_EPOCH;
+}
+
+function normalizeTimestamps(dir, epoch) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) normalizeTimestamps(full, epoch);
+        utimesSync(full, epoch, epoch);
+    }
+    utimesSync(dir, epoch, epoch);
+}
+
+function collectSortedFiles(root) {
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(full);
+            else if (entry.isFile() && isPackagedFile(full)) {
+                files.push(path.relative(root, full).split(path.sep).join('/'));
+            }
+        }
+    };
+    walk(root);
+    return files.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+}
+
 /** Explicit allowlist zip: packages only Ghost theme files and legal notices (never .env, source CSS/JS, or .map files). */
 export function zipTheme({ rootDir = DEFAULT_ROOT, themeDir = path.join(rootDir, 'theme'), target } = {}) {
     const { name } = JSON.parse(readFileSync(path.join(themeDir, 'package.json'), 'utf8'));
+    if (typeof name !== 'string' || !THEME_NAME_RE.test(name)) {
+        throw new Error(`Invalid theme package name in package.json: ${String(name)}`);
+    }
     const out = path.resolve(target || path.join(rootDir, 'dist', `${name}.zip`));
-    mkdirSync(path.dirname(out), { recursive: true });
-    rmSync(out, { force: true });
+    const epoch = resolveSourceDateEpoch(rootDir);
 
     const stageDir = mkdtempSync(path.join(tmpdir(), 'cisma-zip-'));
     try {
         const pkgDir = path.join(stageDir, 'pkg');
+        const stagedZip = path.join(stageDir, 'theme.zip');
         copyThemeFiles({ rootDir, themeDir, dest: pkgDir });
-        const entries = readdirSync(pkgDir).sort();
-        execFileSync('zip', ['-qrX', out, ...entries, '-x', '*.map', '*.DS_Store'], { cwd: pkgDir, stdio: 'inherit' });
+        normalizeTimestamps(pkgDir, epoch);
+        const sortedFiles = collectSortedFiles(pkgDir);
+        execFileSync('zip', ['-qX', '-@', stagedZip], {
+            cwd: pkgDir,
+            input: `${sortedFiles.join('\n')}\n`,
+            env: { ...process.env, TZ: 'UTC' },
+            stdio: ['pipe', 'inherit', 'inherit'],
+        });
+        mkdirSync(path.dirname(out), { recursive: true });
+        const tmpOut = path.join(path.dirname(out), `.${path.basename(out)}.${process.pid}.tmp`);
+        try {
+            copyFileSync(stagedZip, tmpOut);
+            renameSync(tmpOut, out);
+        } catch (err) {
+            rmSync(tmpOut, { force: true });
+            throw err;
+        }
     } finally {
         rmSync(stageDir, { recursive: true, force: true });
     }
     return out;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+/* --- CLI entrypoint --- */
+function isMainModule() {
+    if (!process.argv[1]) return false;
+    try {
+        return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+    } catch {
+        return false;
+    }
+}
+
+if (isMainModule()) {
     const args = process.argv.slice(2);
     const watch = args.includes('--watch');
     const zipIndex = args.indexOf('--zip');
