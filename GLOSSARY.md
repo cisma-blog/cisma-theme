@@ -1,11 +1,11 @@
 # Cisma Theme
 
-Editorial Ghost 6 theme for cisma.blog, designed for long-form reading, disciplined typography, and Admin-controlled magazine layouts.
+Editorial Ghost 6 theme designed for long-form reading, disciplined typography, and Admin-controlled magazine layouts.
 
 ## Language
 
 **Section**:
-One of the five fixed editorial desks of cisma.blog (`brasil`, `mundo`, `esquerda`, `teoria-e-historia`, `cultura`), always stored as a post's primary tag.
+An editorial desk configured in `@custom.band_1`…`@custom.band_5` (recognized dynamically by `partials/section/if-section.hbs`), always stored as a post's primary tag.
 _Avoid_: Editoria, category, department, primary tag (when referring to the editorial desk)
 
 **Masthead**:
@@ -25,7 +25,7 @@ The non-modal floating overlay ("Aa") on reading pages that adjusts article font
 _Avoid_: Popover, options panel, Aa menu
 
 **Opening**:
-The top block of the homepage combining the lead post and the four most recent posts, rendered in Full screen or Classic layout.
+The top block of the homepage combining the lead post and the four most recent posts in a full-screen layout with configurable image fit (`Fill` or `Full image`) and lead post selection (`Latest` or `Featured`).
 _Avoid_: Abertura, hero, home top
 
 **Band**:

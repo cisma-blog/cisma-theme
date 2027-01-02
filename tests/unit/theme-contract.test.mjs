@@ -105,6 +105,11 @@ test('all {{t "..."}} keys across theme templates exist in pt-BR, pt, and en loc
     const ptBR = JSON.parse(readFileSync(path.join(localesDir, 'pt-BR.json'), 'utf8'));
     const pt = JSON.parse(readFileSync(path.join(localesDir, 'pt.json'), 'utf8'));
     const en = JSON.parse(readFileSync(path.join(localesDir, 'en.json'), 'utf8'));
+    for (const [name, dict] of [['pt-BR', ptBR], ['pt', pt], ['en', en]]) {
+        for (const [k, v] of Object.entries(dict)) {
+            assert.equal(/cisma/i.test(k) || /cisma/i.test(v), false, `${name}.json must not contain brand name Cisma: ${k} => ${v}`);
+        }
+    }
     const keysPtBR = Object.keys(ptBR).sort();
     assert.deepEqual(Object.keys(pt).sort(), keysPtBR);
     assert.deepEqual(Object.keys(en).sort(), keysPtBR);
@@ -145,6 +150,23 @@ test('template DRY and Ghost runtime safety contracts hold', () => {
     const ifSectionBody = ifSection.replace(/\{\{!--[\s\S]*?--\}\}/g, '');
     assert.equal(/[\r\n]/.test(ifSectionBody), false, 'partials/section/if-section.hbs body must stay strictly newline-free');
     assert.equal(/[\r\n]$/.test(ifSection), false, 'partials/section/if-section.hbs must not end with a newline');
+    assert.equal(/brasil|mundo|esquerda|teoria-e-historia|cultura/i.test(ifSection), false, 'partials/section/if-section.hbs must not hardcode section slugs');
+    for (let i = 1; i <= 5; i++) {
+        assert.ok(ifSectionBody.includes(`@custom.band_${i}`), `partials/section/if-section.hbs must reference @custom.band_${i}`);
+    }
+
+    const walkHbs = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+            const full = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                if (entry.name !== 'assets' && entry.name !== 'locales') walkHbs(full);
+            } else if (entry.name.endsWith('.hbs')) {
+                const src = readFileSync(full, 'utf8');
+                assert.equal(/cisma\.blog/i.test(src), false, `${path.relative(themeDir, full)} must not reference cisma.blog`);
+            }
+        }
+    };
+    walkHbs(themeDir);
 
     const ifTranslation = readFileSync(path.join(themeDir, 'partials/post/if-translation.hbs'), 'utf8');
     const ifTranslationBody = ifTranslation.replace(/\{\{!--[\s\S]*?--\}\}/g, '');
@@ -197,6 +219,10 @@ test('template DRY and Ghost runtime safety contracts hold', () => {
 
     const newsletterBox = readFileSync(path.join(themeDir, 'partials/site/newsletter-box.hbs'), 'utf8');
     assert.equal(newsletterBox.includes('signup_heading'), false, 'newsletter-box.hbs must remove signup_heading branch');
+    assert.ok(newsletterBox.includes('{{t "Subscribe by email"}}'), 'newsletter-box.hbs must use generic {{t "Subscribe by email"}}');
+
+    const footerHbs = readFileSync(path.join(themeDir, 'partials/site/footer.hbs'), 'utf8');
+    assert.ok(footerHbs.includes('{{t "About"}}'), 'footer.hbs must use generic {{t "About"}}');
 
     const authorAvatar = readFileSync(path.join(themeDir, 'partials/post/author-avatar.hbs'), 'utf8');
     assert.equal(authorAvatar.includes('author_photos'), false, 'author-avatar.hbs must remove author_photos guard');

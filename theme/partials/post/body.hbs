@@ -2,7 +2,7 @@
       Emits SSR <meta name="fediverse:creator"> for valid #fediverse-* internal tags (rejects whitespace and bare "@."),
       post/head-structured-data, media/preload, editorial header (with optional SSR #fonte-* provenance), prose,
       secondary tags, author box (with optional author-only Mastodon link), ABNT citation control, "Read also", and signup.
-      data-section-url is emitted only when primary_tag is one of the 5 sections (partials/section/if-section.hbs).
+      data-section-url is emitted only when primary_tag matches @custom.band_1..5 (partials/section/if-section.hbs).
       data-translation marks posts with an internal #original-* tag (partials/post/if-translation.hbs).
       data-cite-original emits pipe-delimited original authors; citation.js falls back to data-cite-authors as translator. --}}
 {{#match (concat ", " (tags visibility="internal" autolink="false") ", ") "~" ", #fediverse-"}}

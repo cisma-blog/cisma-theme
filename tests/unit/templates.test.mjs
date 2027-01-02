@@ -168,6 +168,52 @@ test('page.hbs, author-avatar.hbs, opening.hbs, post/body.hbs, newsletter-box.hb
     assert.ok(!newsletterHtml.includes('Custom Admin Heading'), 'newsletter-box.hbs must ignore retired signup_heading');
 });
 
+test('section/if-section.hbs dynamically matches @custom.band_1..5 and rejects unconfigured or empty slugs', () => {
+    const { hbs } = createGhostHandlebars();
+    const bySection = hbs.compile('{{#> "section/if-section" section_slug=section_slug}}MATCH{{/section/if-section}}');
+    const byPrimary = hbs.compile('{{#> "section/if-section"}}MATCH{{/section/if-section}}');
+    const bands = {
+        band_1: 'politics',
+        band_2: 'science',
+        band_3: 'essays',
+        band_4: 'cinema',
+        band_5: 'books',
+    };
+
+    for (const slug of Object.values(bands)) {
+        assert.equal(bySection({ section_slug: slug }, { data: { custom: bands } }), 'MATCH', `section_slug=${slug}`);
+        assert.equal(byPrimary({ primary_tag: { slug } }, { data: { custom: bands } }), 'MATCH', `primary_tag.slug=${slug}`);
+    }
+
+    for (const rejected of ['pol', 'brasil', 'mundo', 'esquerda', 'teoria-e-historia', 'cultura', '']) {
+        assert.equal(bySection({ section_slug: rejected }, { data: { custom: bands } }), '', `unconfigured section_slug=${rejected}`);
+        assert.equal(byPrimary({ primary_tag: { slug: rejected } }, { data: { custom: bands } }), '', `unconfigured primary_tag.slug=${rejected}`);
+    }
+
+    const emptyBands = { band_1: '', band_2: '', band_3: '', band_4: '', band_5: '' };
+    assert.equal(bySection({ section_slug: '' }, { data: { custom: emptyBands } }), '');
+    assert.equal(byPrimary({ primary_tag: { slug: '' } }, { data: { custom: emptyBands } }), '');
+    assert.equal(byPrimary({ primary_tag: null }, { data: { custom: emptyBands } }), '');
+    assert.equal(byPrimary({}, { data: { custom: {} } }), '');
+    assert.equal(byPrimary({ primary_tag: { slug: 'politics' } }, { data: { custom: emptyBands } }), '');
+});
+
+test('footer.hbs and newsletter-box.hbs render genericized i18n labels in pt-BR and en', () => {
+    const footerPt = renderGhostTemplate('partials/site/footer.hbs', { lang: 'pt-BR', site: { title: 'Gazeta', url: 'https://gazeta.test' } });
+    const footerEn = renderGhostTemplate('partials/site/footer.hbs', { lang: 'en', site: { title: 'Gazeta', url: 'https://gazeta.test' } });
+    assert.ok(footerPt.includes('<h2 class="site-footer__heading">Sobre</h2>'));
+    assert.ok(footerEn.includes('<h2 class="site-footer__heading">About</h2>'));
+    assert.equal(/cisma/i.test(footerPt), false);
+    assert.equal(/cisma/i.test(footerEn), false);
+
+    const newsPt = renderGhostTemplate('partials/site/newsletter-box.hbs', { lang: 'pt-BR' });
+    const newsEn = renderGhostTemplate('partials/site/newsletter-box.hbs', { lang: 'en' });
+    assert.ok(newsPt.includes('<h2 class="newsletter-box__title">Receba novos textos por e-mail</h2>'));
+    assert.ok(newsEn.includes('<h2 class="newsletter-box__title">Get new articles in your inbox</h2>'));
+    assert.equal(/cisma/i.test(newsPt), false);
+    assert.equal(/cisma/i.test(newsEn), false);
+});
+
 test('brand extension point: post.hbs and custom-masthead.hbs emit #cisma-end-mark with default glyph and respect partial overrides', () => {
     const defaultEndMark = readFileSync(path.join(ROOT, 'theme/partials/post/end-mark.hbs'), 'utf8');
     const customEndMark = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M0 0h10v10H0z"/></svg>';
