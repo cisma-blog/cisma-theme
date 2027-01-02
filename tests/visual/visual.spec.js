@@ -11,9 +11,24 @@ const MOBILE = { width: 390, height: 844 };
 const DESKTOP_VIEWS = ['home', 'post', 'page', 'tag', 'author', 'archive', 'error-404', 'error'];
 const MOBILE_VIEWS = ['home', 'post', 'tag', 'error-404'];
 
+async function captureEndMark(page) {
+    const endMark = page.locator('.article-content .end-mark');
+    await endMark.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const box = await endMark.boundingBox();
+    if (!box) throw new Error('Expected .end-mark bounding box');
+    const vp = page.viewportSize();
+    const padX = 24;
+    const padY = 18;
+    const x = Math.max(0, Math.floor(box.x - padX));
+    const y = Math.max(0, Math.floor(box.y - padY));
+    const width = Math.min(vp.width - x, Math.ceil(box.width + padX * 2));
+    const height = Math.min(vp.height - y, Math.ceil(box.height + padY * 2));
+    return page.screenshot({ clip: { x, y, width, height }, animations: 'disabled' });
+}
+
 async function captureBrandStrip(page, theme) {
     const headerBuf = await page.locator('#site-header .hd__logo').screenshot({ animations: 'disabled' });
-    const endMarkBuf = await page.locator('.article-content > p:has(.end-mark)').screenshot({ animations: 'disabled' });
+    const endMarkBuf = await captureEndMark(page);
     const footerBuf = await page.locator('.site-footer .footer-logo').screenshot({ animations: 'disabled' });
 
     const bg = theme === 'dark' ? '#171311' : '#faf6f1';
@@ -27,8 +42,8 @@ async function captureBrandStrip(page, theme) {
             return createImageBitmap(new Blob([bytes], { type: 'image/png' }));
         }));
 
-        const pad = 24;
-        const gap = 24;
+        const pad = 16;
+        const gap = 16;
         const width = Math.max(...bitmaps.map((b) => b.width)) + pad * 2;
         const height = bitmaps.reduce((sum, b) => sum + b.height, 0) + pad * 2 + gap * (bitmaps.length - 1);
         const canvas = document.createElement('canvas');
@@ -80,7 +95,7 @@ for (const theme of ['light', 'dark']) {
     test(`brand close-up overlay (${theme})`, async ({ page }) => {
         await mountVisualPage(page, { ...PAGES.post, theme, viewport: DESKTOP });
         const strip = await captureBrandStrip(page, theme);
-        expect(strip).toMatchSnapshot(`brand-post-${theme}.png`);
+        expect(strip).toMatchSnapshot(`brand-post-${theme}.png`, { maxDiffPixelRatio: 0 });
     });
 }
 
@@ -88,6 +103,6 @@ for (const theme of ['light', 'dark']) {
     test(`brand close-up fallback (${theme})`, async ({ page }) => {
         await mountVisualPage(page, { ...FALLBACK_POST, theme, viewport: DESKTOP });
         const strip = await captureBrandStrip(page, theme);
-        expect(strip).toMatchSnapshot(`brand-fallback-${theme}.png`);
+        expect(strip).toMatchSnapshot(`brand-fallback-${theme}.png`, { maxDiffPixelRatio: 0 });
     });
 }
