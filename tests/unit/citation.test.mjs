@@ -154,6 +154,74 @@ test('rejects invalid calendar dates and accepts valid leap-day dates', () => {
     assert.ok(leap.includes('Cisma, 29 fev. 2024.'), leap);
 });
 
+test('omits publication segment cleanly when publication is omitted, empty, or whitespace', () => {
+    for (const pub of [undefined, '', '   ']) {
+        const withDate = formatAbntCitation({
+            authors: ['Maria Silva'],
+            title: 'Notas sobre a identidade',
+            ...(pub !== undefined ? { publication: pub } : {}),
+            publishedIso: '2026-05-03',
+            url: 'https://example.org/notas/',
+            accessedDate: '2026-12-23',
+        });
+        assert.equal(
+            withDate,
+            'SILVA, Maria. Notas sobre a identidade. 03 maio 2026. Disponível em: <https://example.org/notas/>. Acesso em: 23 dez. 2026.',
+            `publication=${JSON.stringify(pub)} with date`,
+        );
+
+        const withoutDate = formatAbntCitation({
+            authors: ['Maria Silva'],
+            title: 'Notas sobre a identidade',
+            ...(pub !== undefined ? { publication: pub } : {}),
+            url: 'https://example.org/notas/',
+            accessedDate: '2026-12-23',
+        });
+        assert.equal(
+            withoutDate,
+            'SILVA, Maria. Notas sobre a identidade. Disponível em: <https://example.org/notas/>. Acesso em: 23 dez. 2026.',
+            `publication=${JSON.stringify(pub)} without date`,
+        );
+    }
+});
+
+test('initCitation omits publication segment cleanly when data-cite-site is omitted or empty', async () => {
+    for (const citeSite of [undefined, '', '   ']) {
+        const handlers = {};
+        let copiedText = '';
+        const button = {
+            dataset: {},
+            addEventListener: (event, fn) => { handlers[event] = fn; },
+        };
+        const status = { dataset: {}, textContent: '' };
+        const doc = {
+            documentElement: { lang: 'pt-BR' },
+            defaultView: {
+                location: { href: 'https://example.org/notas/' },
+                navigator: { clipboard: { writeText: async (text) => { copiedText = text; } } },
+            },
+        };
+        const container = {
+            dataset: {
+                citeTitle: 'Notas sobre a identidade',
+                citeAuthors: 'Maria Silva',
+                citeDate: '2026-05-03',
+                citeUrl: 'https://example.org/notas/',
+                ...(citeSite !== undefined ? { citeSite } : {}),
+                citeCopied: 'Copiado',
+                citeError: 'Erro',
+            },
+            ownerDocument: doc,
+            querySelector: (sel) => (sel === '[data-cite-copy]' ? button : sel === '[role="status"]' ? status : null),
+        };
+        initCitation({ querySelectorAll: () => [container] });
+        await handlers.click();
+        assert.match(copiedText, /^SILVA, Maria\. Notas sobre a identidade\. 03 maio 2026\. Disponível em: <https:\/\/example\.org\/notas\/>\. Acesso em:/);
+        assert.equal(copiedText.includes('Cisma'), false);
+        assert.equal(copiedText.includes('  '), false);
+    }
+});
+
 test('initCitation falls back to data-cite-authors when data-cite-translator is omitted on a translated post', async () => {
     const handlers = {};
     let copiedText = '';

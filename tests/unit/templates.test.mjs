@@ -72,6 +72,102 @@ test('GoatCounter script is emitted for production/localhost-prefix domains and 
 });
 
 /* --- Brand extension points --- */
+test('site/logo.hbs renders all 4 Light/Dark combinations cleanly with optional class', () => {
+    const lightUrl = 'https://cisma.test/content/images/logo-light.svg';
+    const darkUrl = 'https://cisma.test/content/images/logo-dark.svg';
+    const render = (site, custom, cls = 'hd__mark') => renderGhostTemplate('partials/site/logo.hbs', {
+        site: { title: 'Gazeta', ...site },
+        custom,
+        data: cls ? { class: cls } : {},
+    }).replace(/<!--[\s\S]*?-->/g, '').trim();
+
+    assert.equal(
+        render({ logo: lightUrl }, { dark_logo: darkUrl }),
+        `<img class="logo logo--img logo--light hd__mark" src="${lightUrl}" alt="" aria-hidden="true" />\n    <img class="logo logo--img logo--dark hd__mark" src="${darkUrl}" alt="" aria-hidden="true" />`,
+    );
+    assert.equal(
+        render({ logo: lightUrl }, {}),
+        `<img class="logo logo--img hd__mark" src="${lightUrl}" alt="" aria-hidden="true" />`,
+    );
+    assert.equal(
+        render({}, { dark_logo: darkUrl }),
+        `<span class="logo logo--wordmark logo--light hd__mark" aria-hidden="true">Gazeta</span>\n    <img class="logo logo--img logo--dark hd__mark" src="${darkUrl}" alt="" aria-hidden="true" />`,
+    );
+    assert.equal(
+        render({}, {}),
+        '<span class="logo logo--wordmark hd__mark" aria-hidden="true">Gazeta</span>',
+    );
+    assert.equal(
+        render({}, {}, ''),
+        '<span class="logo logo--wordmark" aria-hidden="true">Gazeta</span>',
+    );
+});
+
+test('post/end-mark.hbs renders all 4 Light/Dark combinations cleanly', () => {
+    const lightUrl = 'https://cisma.test/content/images/mark-light.svg';
+    const darkUrl = 'https://cisma.test/content/images/mark-dark.svg';
+    const render = (custom) => renderGhostTemplate('partials/post/end-mark.hbs', { custom }).trim();
+
+    assert.equal(
+        render({ end_mark: lightUrl, dark_end_mark: darkUrl }),
+        `<img class="end-mark__img end-mark__img--light" src="${lightUrl}" alt="" aria-hidden="true" /><img class="end-mark__img end-mark__img--dark" src="${darkUrl}" alt="" aria-hidden="true" />`,
+    );
+    assert.equal(
+        render({ end_mark: lightUrl }),
+        `<img class="end-mark__img" src="${lightUrl}" alt="" aria-hidden="true" />`,
+    );
+    assert.equal(
+        render({ dark_end_mark: darkUrl }),
+        `<span class="end-mark__glyph end-mark__img--light" aria-hidden="true">∗</span><img class="end-mark__img end-mark__img--dark" src="${darkUrl}" alt="" aria-hidden="true" />`,
+    );
+    assert.equal(
+        render({}),
+        '<span class="end-mark__glyph" aria-hidden="true">∗</span>',
+    );
+});
+
+test('page.hbs, author-avatar.hbs, opening.hbs, post/body.hbs, newsletter-box.hbs, and default/error enforce retired-option defaults', () => {
+    const sobrePage = renderGhostTemplate('page.hbs', {
+        layout: 'default.hbs',
+        data: { page: { slug: 'sobre', title: 'Sobre' } },
+    });
+    assert.ok(sobrePage.includes('data-header="reading"'), 'slug="sobre" must not override header_mode to masthead');
+    assert.ok(!sobrePage.includes('data-theme-default'), 'default.hbs must omit data-theme-default');
+    assert.ok(sobrePage.includes('id="reading-progress"'), 'default.hbs must always render reading-progress');
+
+    const errorHtml = renderGhostTemplate('error.hbs', { data: { statusCode: 500 } });
+    assert.ok(!errorHtml.includes('data-theme-default'), 'error.hbs must omit data-theme-default');
+
+    const avatarWithPhoto = renderGhostTemplate('partials/post/author-avatar.hbs', {
+        data: { name: 'Maria Silva', profile_image: 'https://cisma.test/maria.jpg', initials_class: 'author-box__initials' },
+    });
+    assert.ok(avatarWithPhoto.includes('<img') && avatarWithPhoto.includes('src="https://cisma.test/maria.jpg"'));
+
+    const avatarNoPhoto = renderGhostTemplate('partials/post/author-avatar.hbs', {
+        data: { name: 'Maria Silva', initials_class: 'author-box__initials' },
+    });
+    assert.ok(!avatarNoPhoto.includes('<img'));
+    assert.ok(avatarNoPhoto.includes('<span class="author-box__initials" aria-hidden="true">MS</span>'));
+
+    const openingHtml = renderGhostTemplate('partials/home/opening.hbs', {
+        custom: { opening_layout: 'Classic' },
+        data: { posts: [{ id: '1', title: 'Manchete', url: '/m/' }] },
+    });
+    assert.ok(openingHtml.includes('home-top--fullscreen'), 'opening.hbs must always render fullscreen layout');
+    assert.ok(!openingHtml.includes('home-top--classic'));
+
+    const postHtml = renderGhostTemplate('post.hbs', {
+        context: ['post'],
+        data: { post: { title: 'Post', url: 'https://cisma.test/post/', authors: [{ name: 'Ana', url: '/autor/ana/' }], tags: [] } },
+    });
+    assert.ok(postHtml.includes('class="article-content gh-content has-dropcap"'), 'post/body.hbs must always apply has-dropcap');
+
+    const newsletterHtml = renderGhostTemplate('partials/site/newsletter-box.hbs', {
+        custom: { signup_heading: 'Custom Admin Heading' },
+    });
+    assert.ok(!newsletterHtml.includes('Custom Admin Heading'), 'newsletter-box.hbs must ignore retired signup_heading');
+});
+
 test('brand extension point: post.hbs and custom-masthead.hbs emit #cisma-end-mark with default glyph and respect partial overrides', () => {
     const defaultEndMark = readFileSync(path.join(ROOT, 'theme/partials/post/end-mark.hbs'), 'utf8');
     const customEndMark = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M0 0h10v10H0z"/></svg>';

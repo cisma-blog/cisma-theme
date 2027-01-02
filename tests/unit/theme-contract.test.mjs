@@ -16,7 +16,39 @@ test('theme/package.json satisfies Ghost 6 custom setting and image size contrac
     assert.equal('xxs' in pkg.config.image_sizes, false, 'unused image_sizes.xxs must be removed');
     assert.equal('xs' in pkg.config.image_sizes, false, 'unused image_sizes.xs must be removed');
     const keys = Object.keys(pkg.config.custom);
-    assert.equal(keys.length, 19);
+    assert.deepEqual(keys.sort(), [
+        'band_1',
+        'band_1_layout',
+        'band_2',
+        'band_2_layout',
+        'band_3',
+        'band_3_layout',
+        'band_4',
+        'band_4_layout',
+        'band_5',
+        'band_5_layout',
+        'dark_end_mark',
+        'dark_logo',
+        'end_mark',
+        'feed_layout',
+        'lead_post',
+        'opening_image_fit',
+    ]);
+    assert.equal(keys.length, 16);
+    for (const retired of ['initial_theme', 'author_photos', 'signup_heading', 'opening_layout', 'reading_progress', 'drop_cap']) {
+        assert.equal(retired in pkg.config.custom, false, `retired setting ${retired} must be removed`);
+    }
+    for (let i = 1; i <= 5; i++) {
+        assert.equal(pkg.config.custom[`band_${i}`].default, '', `band_${i} default must be empty`);
+    }
+    assert.equal(pkg.description.includes('cisma.blog'), false, 'description must not reference cisma.blog');
+    assert.equal('demo' in pkg, false, 'demo URL must be removed');
+    assert.equal(pkg.author.name, 'Cisma Theme Contributors');
+    assert.equal(pkg.author.email, 'noreply@example.com');
+    assert.equal(pkg.author.email.includes('cisma.blog'), false, 'author.email must not reference cisma.blog');
+    assert.equal(pkg.config.custom.dark_logo.type, 'image');
+    assert.equal(pkg.config.custom.end_mark.type, 'image');
+    assert.equal(pkg.config.custom.dark_end_mark.type, 'image');
     for (const [key, setting] of Object.entries(pkg.config.custom)) {
         assert.match(key, /^[a-z0-9_]+$/);
         if (setting.description) assert.ok(setting.description.length <= 100, `${key} description > 100 chars`);
@@ -154,8 +186,26 @@ test('template DRY and Ghost runtime safety contracts hold', () => {
     assert.ok(errorHbs.includes('{{> "site/analytics"}}'), 'error.hbs must delegate GoatCounter to site/analytics');
     assert.ok(defaultHbs.includes('contrast_text_color @site.accent_color'), 'default.hbs must emit --color-btn-text via contrast_text_color');
     assert.ok(defaultHbs.includes('post/if-translation'), 'default.hbs must use post/if-translation');
+    assert.equal(defaultHbs.includes('data-theme-default'), false, 'default.hbs must not emit data-theme-default');
+    assert.equal(errorHbs.includes('data-theme-default'), false, 'error.hbs must not emit data-theme-default');
+    assert.equal(defaultHbs.includes('reading_progress'), false, 'default.hbs must render reading-progress unconditionally');
+    assert.equal(postBody.includes('drop_cap'), false, 'post/body.hbs must apply has-dropcap unconditionally');
+    assert.ok(postBody.includes('article-content gh-content has-dropcap'));
+
+    const homeCss = readFileSync(path.join(themeDir, 'assets/css/layouts/home.css'), 'utf8');
+    assert.equal(homeCss.includes('home-top--classic'), false, 'home.css must remove retired .home-top--classic rules');
+
+    const newsletterBox = readFileSync(path.join(themeDir, 'partials/site/newsletter-box.hbs'), 'utf8');
+    assert.equal(newsletterBox.includes('signup_heading'), false, 'newsletter-box.hbs must remove signup_heading branch');
+
+    const authorAvatar = readFileSync(path.join(themeDir, 'partials/post/author-avatar.hbs'), 'utf8');
+    assert.equal(authorAvatar.includes('author_photos'), false, 'author-avatar.hbs must remove author_photos guard');
+
+    const pageHbs = readFileSync(path.join(themeDir, 'page.hbs'), 'utf8');
+    assert.equal(pageHbs.includes('sobre'), false, 'page.hbs must remove hardcoded slug="sobre" override');
 
     const opening = readFileSync(path.join(themeDir, 'partials/home/opening.hbs'), 'utf8');
+    assert.equal(opening.includes('opening_layout'), false, 'opening.hbs must remove opening_layout branch');
     assert.match(opening, /\{\{#\*inline "lead"\}\}/, 'opening.hbs must collapse repeated lead card calls via inline "lead"');
     for (let i = 1; i <= 5; i++) {
         assert.ok(opening.includes(`band_index="${i}"`), `opening.hbs must pass band_index="${i}" to home/band`);
@@ -273,17 +323,26 @@ test('Fediverse Phase 1 discovery seams stay SSR-only, guarded, and preserve hea
     checkNoFediverseJs(jsDir);
 });
 
-test('brand extension points ship generic defaults and clone end-mark without innerHTML', () => {
+test('brand extension points use native Ghost Light/Dark settings and clone end-mark without innerHTML', () => {
     const logoHbs = readFileSync(path.join(themeDir, 'partials/site/logo.hbs'), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/g, '');
-    assert.match(logoHbs, /\{\{#if @site\.logo\}\}/);
+    assert.match(logoHbs, /@site\.logo/);
+    assert.match(logoHbs, /@custom\.dark_logo/);
+    assert.match(logoHbs, /logo--light/);
+    assert.match(logoHbs, /logo--dark/);
     assert.match(logoHbs, /<img\b[^>]*class="logo logo--img/);
-    assert.match(logoHbs, /src="\{\{@site\.logo\}\}"/);
     assert.match(logoHbs, /<span\b[^>]*class="logo logo--wordmark[^>]*>\{\{@site\.title\}\}<\/span>/);
     assert.equal(/<svg\b/i.test(logoHbs), false, 'default logo.hbs must not hardcode an inline SVG');
 
     const endMarkHbs = readFileSync(path.join(themeDir, 'partials/post/end-mark.hbs'), 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/g, '');
-    assert.equal(endMarkHbs.trim(), '<span class="end-mark__glyph" aria-hidden="true">∗</span>');
+    assert.match(endMarkHbs, /@custom\.end_mark/);
+    assert.match(endMarkHbs, /@custom\.dark_end_mark/);
+    assert.match(endMarkHbs, /end-mark__img--light/);
+    assert.match(endMarkHbs, /end-mark__img--dark/);
+    assert.match(endMarkHbs, /<span class="end-mark__glyph[^>]*aria-hidden="true">∗<\/span>/);
     assert.equal(/<svg\b/i.test(endMarkHbs), false, 'default end-mark.hbs must not hardcode an inline SVG');
+
+    const postCss = readFileSync(path.join(themeDir, 'assets/css/layouts/post.css'), 'utf8');
+    assert.match(postCss, /\.end-mark svg\s*\{\s*fill:\s*var\(--color-accent\);\s*\}/, 'keep .end-mark svg fill rule for infra transition');
 
     const postBody = readFileSync(path.join(themeDir, 'partials/post/body.hbs'), 'utf8');
     assert.match(postBody, /<template id="cisma-end-mark">\{\{>\s*"post\/end-mark"\}\}<\/template>/, 'post/body.hbs must emit #cisma-end-mark template');

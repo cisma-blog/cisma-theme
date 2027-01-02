@@ -1,7 +1,6 @@
 <!DOCTYPE html>
-{{!-- Header mode is declared by each template via {{#contentFor "header_mode"}} (default: reading).
-     data-theme-default: initial Admin theme used by prefs.js until the reader picks one. --}}
-<html lang="{{@site.locale}}" data-theme-default="{{> "site/theme-default"}}" data-header="{{#block "header_mode"}}reading{{/block}}">
+{{!-- Header mode is declared by each template via {{#contentFor "header_mode"}} (default: reading). --}}
+<html lang="{{@site.locale}}" data-header="{{#block "header_mode"}}reading{{/block}}">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -43,9 +42,7 @@
 <body class="{{body_class}}">
     <div class="site-wrapper">
         {{!-- Outside #swup: persistent across soft navigations; JS shows only on posts --}}
-        {{#if @custom.reading_progress}}
-            <div class="reading-progress" id="reading-progress" aria-hidden="true" {{^is "post"}}hidden{{/is}}></div>
-        {{/if}}
+        <div class="reading-progress" id="reading-progress" aria-hidden="true" {{^is "post"}}hidden{{/is}}></div>
 
         {{> "site/header"}}
 

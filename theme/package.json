@@ -1,8 +1,7 @@
 {
   "name": "cisma",
   "type": "module",
-  "description": "Editorial Ghost 6 theme for cisma.blog: long-form reading, magazine sections, and Caslon, Source Serif, and Franklin typography.",
-  "demo": "https://cisma.blog",
+  "description": "Editorial Ghost 6 theme for long-form reading, magazine sections, and disciplined typography.",
   "version": "1.5.0",
   "engines": {
     "ghost": ">=6.57.1"
@@ -17,8 +16,8 @@
     "url": "https://github.com/cisma-blog/cisma-theme/issues"
   },
   "author": {
-    "name": "Cisma",
-    "email": "noreply@cisma.blog"
+    "name": "Cisma Theme Contributors",
+    "email": "noreply@example.com"
   },
   "keywords": [
     "ghost",
@@ -50,15 +49,9 @@
       }
     },
     "custom": {
-      "initial_theme": {
-        "type": "select",
-        "options": [
-          "System",
-          "Light",
-          "Dark"
-        ],
-        "default": "Light",
-        "description": "Default theme before the reader chooses one; reader choice wins"
+      "dark_logo": {
+        "type": "image",
+        "description": "Optional logo variant for dark theme; falls back to Publication logo or site title"
       },
       "feed_layout": {
         "type": "select",
@@ -71,26 +64,6 @@
         ],
         "default": "Three columns",
         "description": "Post listing layout on section, author, and archive pages"
-      },
-      "author_photos": {
-        "type": "boolean",
-        "default": true,
-        "description": "Show author photos on author pages and post footers; initials when off"
-      },
-      "signup_heading": {
-        "type": "text",
-        "default": "Receba o Cisma no seu e-mail",
-        "description": "Heading for newsletter signup boxes in post footers and site footer"
-      },
-      "opening_layout": {
-        "type": "select",
-        "options": [
-          "Full screen",
-          "Classic"
-        ],
-        "default": "Full screen",
-        "group": "homepage",
-        "description": "Full screen fills the first viewport; Classic places latest posts beside lead"
       },
       "opening_image_fit": {
         "type": "select",
@@ -114,9 +87,9 @@
       },
       "band_1": {
         "type": "text",
-        "default": "brasil",
+        "default": "",
         "group": "homepage",
-        "description": "Section slug for homepage band 1 (e.g. brasil)"
+        "description": "Tag slug for homepage band 1 (leave empty to hide)"
       },
       "band_1_layout": {
         "type": "select",
@@ -131,9 +104,9 @@
       },
       "band_2": {
         "type": "text",
-        "default": "mundo",
+        "default": "",
         "group": "homepage",
-        "description": "Section slug for homepage band 2 (e.g. mundo)"
+        "description": "Tag slug for homepage band 2 (leave empty to hide)"
       },
       "band_2_layout": {
         "type": "select",
@@ -148,9 +121,9 @@
       },
       "band_3": {
         "type": "text",
-        "default": "esquerda",
+        "default": "",
         "group": "homepage",
-        "description": "Section slug for homepage band 3 (e.g. esquerda)"
+        "description": "Tag slug for homepage band 3 (leave empty to hide)"
       },
       "band_3_layout": {
         "type": "select",
@@ -165,9 +138,9 @@
       },
       "band_4": {
         "type": "text",
-        "default": "teoria-e-historia",
+        "default": "",
         "group": "homepage",
-        "description": "Section slug for homepage band 4 (e.g. teoria-e-historia)"
+        "description": "Tag slug for homepage band 4 (leave empty to hide)"
       },
       "band_4_layout": {
         "type": "select",
@@ -182,9 +155,9 @@
       },
       "band_5": {
         "type": "text",
-        "default": "cultura",
+        "default": "",
         "group": "homepage",
-        "description": "Section slug for homepage band 5 (e.g. cultura)"
+        "description": "Tag slug for homepage band 5 (leave empty to hide)"
       },
       "band_5_layout": {
         "type": "select",
@@ -197,17 +170,15 @@
         "group": "homepage",
         "description": "Layout for homepage band 5"
       },
-      "reading_progress": {
-        "type": "boolean",
-        "default": true,
+      "end_mark": {
+        "type": "image",
         "group": "post",
-        "description": "Thin progress bar at the top showing article reading progress"
+        "description": "Optional end mark image after the final paragraph of posts; falls back to asterisk glyph"
       },
-      "drop_cap": {
-        "type": "boolean",
-        "default": true,
+      "dark_end_mark": {
+        "type": "image",
         "group": "post",
-        "description": "Editorial drop cap on the first paragraph of posts"
+        "description": "Optional dark theme variant of the post end mark; falls back to End mark or asterisk glyph"
       }
     }
   }

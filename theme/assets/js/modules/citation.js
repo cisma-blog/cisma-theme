@@ -113,7 +113,7 @@ function ensureTerminalPeriod(text) {
 export function formatAbntCitation({
     authors,
     title,
-    publication = 'Cisma',
+    publication = '',
     publishedIso,
     url,
     accessedDate,
@@ -207,7 +207,7 @@ export function initCitation(root = document) {
             const citation = formatAbntCitation({
                 authors: ds.citeAuthors,
                 title: ds.citeTitle,
-                publication: ds.citeSite || 'Cisma',
+                publication: ds.citeSite || '',
                 publishedIso: ds.citeDate,
                 url: ds.citeUrl || doc.defaultView?.location?.href || '',
                 originalAuthor: ds.citeOriginal,

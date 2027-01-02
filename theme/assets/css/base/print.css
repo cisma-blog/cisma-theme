@@ -45,6 +45,19 @@
     line-height: 1.5;
   }
 
+  /* Force light-mode brand logo and end mark even when printed from dark theme */
+  .logo--dark,
+  html[data-theme="dark"] .logo--dark,
+  .end-mark__img--dark,
+  html[data-theme="dark"] .end-mark__img--dark {
+    display: none;
+  }
+
+  html[data-theme="dark"] .logo--light { display: block; }
+  html[data-theme="dark"] .logo--wordmark.logo--light { display: inline-flex; }
+  html[data-theme="dark"] .end-mark__img--light { display: block; }
+  html[data-theme="dark"] .end-mark__glyph.end-mark__img--light { display: inline-block; }
+
   /* --- Hidden chrome & interactive controls --- */
   .hd,
   .skip-link,

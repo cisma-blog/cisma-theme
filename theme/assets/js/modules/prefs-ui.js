@@ -68,10 +68,5 @@ export function initPrefsUI() {
         document.getElementById(id)?.addEventListener('click', onControlClick);
     }
 
-    // OS scheme changes only alter the active theme when Admin defaults to system and the reader has no explicit choice
-    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
-    const onSchemeChange = () => render(store.sync());
-    mq?.addEventListener?.('change', onSchemeChange);
-
     render(store.read());
 }

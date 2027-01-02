@@ -18,7 +18,7 @@
 <article class="article {{post_class}}"{{#> "section/if-section"}} data-section-url="{{primary_tag.url}}"{{/section/if-section}}{{#> "post/if-translation"}} data-translation{{/post/if-translation}}>
     {{> "post/header"}}
 
-    <div class="article-content gh-content{{#if @custom.drop_cap}} has-dropcap{{/if}}">
+    <div class="article-content gh-content has-dropcap">
         {{content}}
     </div>
     <template id="cisma-end-mark">{{> "post/end-mark"}}</template>

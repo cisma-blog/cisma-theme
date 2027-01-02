@@ -3,12 +3,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { applyPrefs, createPrefs } from '../../theme/assets/js/modules/prefs-core.js';
 
-function createMemoryAdapter({ cookie = null, storage = null, themeDefault = 'light', dark = false, failCookieWrite = false } = {}) {
+function createMemoryAdapter({ cookie = null, storage = null, failCookieWrite = false } = {}) {
     const state = {
         cookie,
         storage,
-        themeDefault,
-        dark,
         applied: null,
         writes: 0,
     };
@@ -22,18 +20,17 @@ function createMemoryAdapter({ cookie = null, storage = null, themeDefault = 'li
             state.writes++;
         },
         writeStorage: (_key, value) => { state.storage = value; },
-        getThemeDefault: () => state.themeDefault,
-        prefersDark: () => state.dark,
         apply: (theme, vars) => { state.applied = { theme, vars }; },
     };
     return adapter;
 }
 
-test('applyPrefs migrates legacy v0 string and v1 numeric margins cookies to inverted width', () => {
+test('applyPrefs always defaults to light when no explicit reader theme is stored and migrates legacy cookies', () => {
+    const empty = applyPrefs(createMemoryAdapter());
+    assert.equal(empty.theme, 'light');
+
     const v0Wide = applyPrefs(createMemoryAdapter({
         cookie: JSON.stringify({ margins: 'wide', spacing: 'tight', theme: 'system' }),
-        themeDefault: 'light',
-        dark: true,
     }));
     assert.equal(v0Wide.theme, 'light');
     assert.equal(v0Wide.vars['--space-scale'], '0.85');
@@ -89,11 +86,11 @@ test('applyPrefs resists prototype keys and malformed cookies by falling back to
 });
 
 test('createPrefs steps width up to widen column, clamps without redundant writes, and resets without clobbering theme', () => {
-    const adapter = createMemoryAdapter({ themeDefault: 'dark' });
+    const adapter = createMemoryAdapter();
     const prefs = createPrefs(adapter);
 
     let view = prefs.read();
-    assert.equal(view.theme, 'dark');
+    assert.equal(view.theme, 'light');
     assert.equal(view.controls.scale.label, '100%');
     assert.equal(view.controls.width.label, '100%');
 
@@ -112,34 +109,39 @@ test('createPrefs steps width up to widen column, clamps without redundant write
     for (let i = 0; i < 4; i++) view = prefs.step('scale', 1);
     assert.equal(view.controls.scale.label, '150%');
     assert.equal(view.controls.scale.atMax, true);
-    // Stepping does not persist implicit Admin default theme as a reader choice
+    // Stepping does not persist an implicit default theme as a reader choice
     assert.equal(JSON.parse(adapter.state.cookie).theme, undefined);
 
     const writesAtMax = adapter.state.writes;
     view = prefs.step('scale', 1); // clamped no-op
     assert.equal(adapter.state.writes, writesAtMax);
 
-    // Explicitly pick light theme, then reset reading adjustments → theme stays light
-    view = prefs.setTheme('light');
-    assert.equal(view.theme, 'light');
+    // Explicitly pick dark theme, then reset reading adjustments → theme stays dark
+    view = prefs.setTheme('dark');
+    assert.equal(view.theme, 'dark');
+    assert.equal(JSON.parse(adapter.state.cookie).theme, 'dark');
     view = prefs.reset();
-    assert.equal(view.theme, 'light');
+    assert.equal(view.theme, 'dark');
     assert.equal(view.controls.scale.label, '100%');
     assert.equal(view.controls.width.label, '100%');
     assert.equal(view.controls.spacing.label, '100%');
+
+    // Explicitly pick light theme and confirm it persists across sync and read
+    view = prefs.setTheme('light');
+    assert.equal(view.theme, 'light');
+    assert.equal(JSON.parse(adapter.state.cookie).theme, 'light');
+    assert.equal(prefs.sync().theme, 'light');
 });
 
-test('sync follows OS dark mode changes when themeDefault is system and reader has not chosen a theme', () => {
-    const adapter = createMemoryAdapter({ themeDefault: 'system', dark: false });
+test('sync always resolves to light without reader choice and respects explicit dark/light choices', () => {
+    const adapter = createMemoryAdapter();
     const prefs = createPrefs(adapter);
     assert.equal(prefs.sync().theme, 'light');
 
-    adapter.state.dark = true;
+    prefs.setTheme('dark');
     assert.equal(prefs.sync().theme, 'dark');
 
-    // Once reader explicitly picks light, OS changes do not override it
     prefs.setTheme('light');
-    adapter.state.dark = true;
     assert.equal(prefs.sync().theme, 'light');
 });
 
@@ -199,9 +201,9 @@ test('createPrefs caps cookie/storage length at 512 chars, treats null width as 
     assert.equal(dirPrefs.step('scale', -1).controls.scale.value, 1);
 });
 
-test('createPrefs handles QuotaExceededError, enforces min clamps without redundant writes, and falls back on invalid themeDefault', () => {
+test('createPrefs handles QuotaExceededError and enforces min clamps without redundant writes', () => {
     const quotaAdapter = {
-        ...createMemoryAdapter({ themeDefault: 'sepia' }),
+        ...createMemoryAdapter(),
         writeStorage: () => {
             const err = new Error('Quota exceeded');
             err.name = 'QuotaExceededError';
@@ -214,11 +216,6 @@ test('createPrefs handles QuotaExceededError, enforces min clamps without redund
     assert.equal(themed.theme, 'dark');
     assert.equal(quotaAdapter.state.applied.theme, 'dark');
     assert.equal(JSON.parse(quotaAdapter.state.cookie).theme, 'dark');
-
-    for (const invalidDefault of ['sepia', '', null, undefined, 'system']) {
-        const res = applyPrefs(createMemoryAdapter({ themeDefault: invalidDefault, dark: false }));
-        assert.equal(res.theme, 'light', String(invalidDefault));
-    }
 
     const minAdapter = createMemoryAdapter({ cookie: JSON.stringify({ scale: 0.75, width: 50, spacing: 0.85 }) });
     const minPrefs = createPrefs(minAdapter);

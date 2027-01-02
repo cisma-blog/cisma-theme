@@ -1,11 +1,17 @@
 {{!--
     Brand extension point: logo for Header, Footer, and standalone error page.
-    Defaults to @site.logo <img> when configured, else @site.title typographic wordmark.
-    Override at build time with an inline SVG using .logo, .logo__ink (currentColor), and
-    .logo__cut (var(--color-accent)) without editing CSS or JS. Decorative inside labeled <a>.
-    Usage: {{> "site/logo" class="hd__mark"}}
+    Supports native Ghost Light/Dark settings (@site.logo and @custom.dark_logo),
+    falling back to @site.title typographic wordmark for any unset variant.
+    Pure CSS toggles .logo--light/.logo--dark via html[data-theme="dark"] (only emitted
+    when @custom.dark_logo is set). Inline SVG overrides using .logo, .logo__ink
+    (currentColor), and .logo__cut (var(--color-accent)) remain supported.
+    Decorative inside labeled <a>. Usage: {{> "site/logo" class="hd__mark"}}
 --}}
-{{#if @site.logo}}
+{{#if @custom.dark_logo}}{{#if @site.logo}}
+    <img class="logo logo--img logo--light{{#if class}} {{class}}{{/if}}" src="{{@site.logo}}" alt="" aria-hidden="true" />{{else}}
+    <span class="logo logo--wordmark logo--light{{#if class}} {{class}}{{/if}}" aria-hidden="true">{{@site.title}}</span>{{/if}}
+    <img class="logo logo--img logo--dark{{#if class}} {{class}}{{/if}}" src="{{@custom.dark_logo}}" alt="" aria-hidden="true" />
+{{else if @site.logo}}
     <img class="logo logo--img{{#if class}} {{class}}{{/if}}" src="{{@site.logo}}" alt="" aria-hidden="true" />
 {{else}}
     <span class="logo logo--wordmark{{#if class}} {{class}}{{/if}}" aria-hidden="true">{{@site.title}}</span>

@@ -1,9 +1,9 @@
 /* Homepage: Opening (lead + "Latest") and Archive link; Archive headers live on /textos/ and /page/2+.
    Section bands live in components/band.css. */
-/* --- Opening: shared by both modes ---
+/* --- Opening ---
    Homepage <main> spans full container width (100% excludes scrollbars, unlike 100vw) so sections
    choose their own centered width: Opening uses --opening-w; "Latest", Bands, and "All articles"
-   use --page-w. Admin opening layout selects .home-top--fullscreen or .home-top--classic. */
+   use --page-w. */
 .main-content:has(> .home-top) {
   max-width: none;
   padding-inline: 0;
@@ -33,9 +33,6 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
-
-/* Tight media spacing matching the --lead-c height budget */
-.home-top--classic .card--lead .card__media { margin-bottom: var(--space-3); }
 
 .home-recent {
   display: grid;
@@ -131,45 +128,6 @@
 }
 
 .home-top--fullscreen .home-recent .card__title { font-size: var(--fs-home-recent); }
-
-/* --- Classic: 3:2 image and headline on the left, "Latest" column on the right --- */
-.home-top--classic {
-  --room: calc(100svh - var(--mast-h) - var(--sections-h) - var(--space-8)); /* viewport below Masthead and .main-content top padding */
-  --lead-c: 4.5rem;
-  display: grid;
-  grid-template-columns:
-    clamp(
-      min(45%, 18rem),
-      (var(--room) - var(--space-8) - var(--lead-c) - 4 * 1.05 * var(--fs-home-lead-max)) * 1.5,
-      62%
-    )
-    1fr;
-  align-content: center;
-  align-items: start;
-  gap: var(--gap-home);
-  min-height: var(--room);
-  /* First viewport keeps only --space-8 bottom pad; remaining gap matches Full screen above Band 1 */
-  margin-bottom: var(--space-4);
-  padding-bottom: var(--space-8);
-}
-
-/* Dek: 2 lines up to 1.3rem (line-height 1.5) plus margin */
-.home-top--classic:has(.card__dek) { --lead-c: 9rem; }
-
-.home-top--classic .card--lead { container-type: inline-size; }
-
-.home-top--classic .home-recent {
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--col-min-narrow)), 1fr));
-  padding-left: var(--gap-home);
-  border-left: var(--rule);
-}
-
-.home-top--classic .home-recent .card {
-  padding: var(--space-4) 0;
-  border-top: var(--rule);
-}
-
-.home-top--classic .home-recent .card__title { font-size: var(--fs-home-list); }
 
 /* --- Full image fit (Admin opening_image_fit: Full image), uncropped over soft surface --- */
 .home-top--contain .card--lead .card__media { background: var(--color-surface-soft); }

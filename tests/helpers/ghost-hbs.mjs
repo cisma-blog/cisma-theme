@@ -26,7 +26,6 @@ const REAL_PARTIALS = [
     'site/newsletter-box',
     'site/reading-tools',
     'site/theme-choice',
-    'site/theme-default',
     'site/header',
     'site/drawer',
     'site/footer',
@@ -343,19 +342,16 @@ export function renderPartial(rel, {
 }
 
 /** Render partials/site/newsletter-box.hbs using real Handlebars and locale strings. */
-export function renderNewsletterBox({ lang = 'pt-BR', heading = null } = {}) {
-    return renderPartial('site/newsletter-box.hbs', {
-        lang,
-        custom: heading ? { signup_heading: heading } : {},
-    });
+export function renderNewsletterBox({ lang = 'pt-BR' } = {}) {
+    return renderPartial('site/newsletter-box.hbs', { lang });
 }
 
-/** Render standalone theme/error.hbs via real Handlebars (theme-default, logo, and analytics partials). */
+/** Render standalone theme/error.hbs via real Handlebars (logo and analytics partials). */
 export function renderErrorHtml({
-    initialTheme = null,
     statusCode = 500,
     siteTitle = 'Cisma',
     siteLogo = null,
+    darkLogo = null,
     siteUrl = 'https://cisma.test',
     lang = 'pt-BR',
 } = {}) {
@@ -367,7 +363,7 @@ export function renderErrorHtml({
             locale: lang,
             ...(siteLogo ? { logo: siteLogo } : {}),
         },
-        custom: initialTheme ? { initial_theme: initialTheme } : {},
+        custom: darkLogo ? { dark_logo: darkLogo } : {},
         data: { statusCode },
     });
 }

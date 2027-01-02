@@ -6,7 +6,7 @@ import { JS, mountSyntheticPage } from './render.js';
 /* --- Analytics and Swup navigation --- */
 test('Swup page:view calls window.goatcounter.count({ path }) on soft navigation only and no-ops cleanly when absent', async ({ page }) => {
     const htmlFor = (pathname, heading) => `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<html lang="pt-BR" data-header="reading">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -64,7 +64,7 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
     const cardsSri = sri(cardsBody);
     const requested = [];
     const htmlPageA = `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<html lang="pt-BR" data-header="reading">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -87,7 +87,7 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
 </body></html>`;
 
     const htmlPageB = `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<html lang="pt-BR" data-header="reading">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -207,7 +207,7 @@ test('Swup rerunScripts skips inline/svg/upload scripts, allowlists attributes, 
 test('Swup reinitGhostCards recovers reinitInFlight after 15s stalled script load', async ({ page }) => {
     await page.clock.install();
     const pageHtml = (heading, nextHref, withCard = true) => `<!DOCTYPE html>
-<html lang="pt-BR" data-header="reading" data-theme-default="light">
+<html lang="pt-BR" data-header="reading">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />

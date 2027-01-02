@@ -47,19 +47,19 @@ test('switching Light and Dark themes syncs meta[name="theme-color"]', async ({ 
     await expect(meta).toHaveAttribute('content', '#171311');
 });
 
-test('error.hbs is standalone, carries data-theme-default safely without @custom, and syncs theme-color', async ({ page }) => {
+test('error.hbs is standalone, omits data-theme-default, defaults to light, and syncs theme-color', async ({ page }) => {
     const raw = readFileSync(ERROR_HBS, 'utf8').replace(/\{\{!--[\s\S]*?--\}\}/g, '');
     expect(raw).not.toContain('{{!< default}}');
     expect(raw).not.toContain('{{#get');
-    expect(raw).toContain('data-theme-default=');
+    expect(raw).not.toContain('data-theme-default=');
     expect(raw).toContain('name="theme-color"');
 
     await mountSyntheticPage(page, {
         url: 'https://cisma.test/500/',
-        routeHtml: renderErrorHtml({ initialTheme: null, statusCode: 500, siteUrl: 'http://localhost:2368' }),
+        routeHtml: renderErrorHtml({ statusCode: 500, siteUrl: 'http://localhost:2368' }),
     });
 
-    await expect(page.locator('html')).toHaveAttribute('data-theme-default', 'light');
+    await expect(page.locator('html')).not.toHaveAttribute('data-theme-default');
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#faf6f1');
     await expect(page.locator('.error-page__code')).toHaveText('500');
@@ -617,6 +617,90 @@ test('brand extension point: site/logo.hbs defaults to wordmark, uses @site.logo
     });
     expect(svgColors.ink).toBe(svgColors.textMain);
     expect(svgColors.cut).toBe(svgColors.accent);
+});
+
+test('native Light/Dark logo and end mark toggle via CSS and force light variants under @media print', async ({ page }) => {
+    const lightLogo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#111"/></svg>');
+    const darkLogo = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="40"><rect width="120" height="40" fill="#eee"/></svg>');
+    const lightMark = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#864343"/></svg>');
+    const darkMark = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#e29a9a"/></svg>');
+
+    const logoBoth = renderGhostTemplate('partials/site/logo.hbs', { site: { title: 'Gazeta', logo: lightLogo }, custom: { dark_logo: darkLogo }, data: { class: 'hd__mark' } });
+    const logoLightOnly = renderGhostTemplate('partials/site/logo.hbs', { site: { title: 'Gazeta', logo: lightLogo }, data: { class: 'hd__mark' } });
+    const logoDarkOnly = renderGhostTemplate('partials/site/logo.hbs', { site: { title: 'Gazeta' }, custom: { dark_logo: darkLogo }, data: { class: 'hd__mark' } });
+    const markBoth = renderGhostTemplate('partials/post/end-mark.hbs', { custom: { end_mark: lightMark, dark_end_mark: darkMark } });
+    const markLightOnly = renderGhostTemplate('partials/post/end-mark.hbs', { custom: { end_mark: lightMark } });
+    const markDarkOnly = renderGhostTemplate('partials/post/end-mark.hbs', { custom: { dark_end_mark: darkMark } });
+
+    await mountSyntheticPage(page, {
+        theme: 'light',
+        withMainJs: false,
+        mainHtml: `
+            <div id="logo-both">${logoBoth}</div>
+            <div id="logo-light-only">${logoLightOnly}</div>
+            <div id="logo-dark-only">${logoDarkOnly}</div>
+            <span class="end-mark" id="mark-both">${markBoth}</span>
+            <span class="end-mark" id="mark-light-only">${markLightOnly}</span>
+            <span class="end-mark" id="mark-dark-only">${markDarkOnly}</span>`,
+    });
+
+    const readDisplays = () => page.evaluate(() => {
+        const d = (sel) => getComputedStyle(document.querySelector(sel)).display;
+        return {
+            logoBothLight: d('#logo-both .logo--light'),
+            logoBothDark: d('#logo-both .logo--dark'),
+            logoLightOnly: d('#logo-light-only .logo--img'),
+            logoDarkOnlyWordmark: d('#logo-dark-only .logo--wordmark.logo--light'),
+            logoDarkOnlyImg: d('#logo-dark-only .logo--img.logo--dark'),
+            markBothLight: d('#mark-both .end-mark__img--light'),
+            markBothDark: d('#mark-both .end-mark__img--dark'),
+            markLightOnly: d('#mark-light-only .end-mark__img'),
+            markDarkOnlyGlyph: d('#mark-dark-only .end-mark__glyph.end-mark__img--light'),
+            markDarkOnlyImg: d('#mark-dark-only .end-mark__img.end-mark__img--dark'),
+        };
+    });
+
+    expect(await readDisplays()).toEqual({
+        logoBothLight: 'block',
+        logoBothDark: 'none',
+        logoLightOnly: 'block',
+        logoDarkOnlyWordmark: 'inline-flex',
+        logoDarkOnlyImg: 'none',
+        markBothLight: 'block',
+        markBothDark: 'none',
+        markLightOnly: 'block',
+        markDarkOnlyGlyph: 'inline-block',
+        markDarkOnlyImg: 'none',
+    });
+
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
+    expect(await readDisplays()).toEqual({
+        logoBothLight: 'none',
+        logoBothDark: 'block',
+        logoLightOnly: 'block',
+        logoDarkOnlyWordmark: 'none',
+        logoDarkOnlyImg: 'block',
+        markBothLight: 'none',
+        markBothDark: 'block',
+        markLightOnly: 'block',
+        markDarkOnlyGlyph: 'none',
+        markDarkOnlyImg: 'block',
+    });
+
+    // @media print while in dark mode must force light logos and light end marks (including wordmark/glyph displays).
+    await page.emulateMedia({ media: 'print' });
+    expect(await readDisplays()).toEqual({
+        logoBothLight: 'block',
+        logoBothDark: 'none',
+        logoLightOnly: 'block',
+        logoDarkOnlyWordmark: 'inline-flex',
+        logoDarkOnlyImg: 'none',
+        markBothLight: 'block',
+        markBothDark: 'none',
+        markLightOnly: 'block',
+        markDarkOnlyGlyph: 'inline-block',
+        markDarkOnlyImg: 'none',
+    });
 });
 
 test('ergonomics: footnote gap, article-tags control border, cite status height, author meta underline, footer touch target, justification cutoff, and fullscreen lead definite height', async ({ page }) => {

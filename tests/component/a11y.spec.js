@@ -119,7 +119,6 @@ const loadHome = async (page, { theme }) => {
     const homeMain = renderGhostTemplate('partials/home/opening.hbs', {
         site: SITE,
         custom: {
-            opening_layout: 'Fullscreen',
             opening_image_fit: 'Crop',
             band_1: 'brasil',
             band_1_layout: 'Lead with list',
@@ -318,10 +317,14 @@ for (const theme of ['light', 'dark']) {
         });
 
         test('standalone error.hbs has zero violations', async ({ page, makeAxeBuilder }) => {
-            const initialTheme = theme === 'dark' ? 'Dark' : 'Light';
+            await page.context().addCookies([{
+                name: 'cisma_leitura',
+                value: encodeURIComponent(JSON.stringify({ theme })),
+                url: 'https://cisma.test/',
+            }]);
             await mountSyntheticPage(page, {
                 url: 'https://cisma.test/500/',
-                routeHtml: renderErrorHtml({ initialTheme, statusCode: 500, siteUrl: 'http://localhost:2368' }),
+                routeHtml: renderErrorHtml({ statusCode: 500, siteUrl: 'http://localhost:2368' }),
                 settle: true,
             });
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

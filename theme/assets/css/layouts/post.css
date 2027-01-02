@@ -230,7 +230,7 @@
 }
 
 /* --- Drop cap & end mark --- */
-/* Drop cap (Admin drop_cap setting): sized in em so it scales with the reader's text size */
+/* Drop cap: sized in em so it scales with the reader's text size */
 .has-dropcap > p:first-of-type { display: flow-root; }
 
 .has-dropcap > p:first-of-type::first-letter {
@@ -259,12 +259,18 @@
   color: var(--color-accent);
 }
 
-.end-mark svg {
+.end-mark svg,
+.end-mark__img {
   display: block;
   width: auto;
   height: 0.7em;
-  fill: var(--color-accent);
 }
+
+.end-mark svg { fill: var(--color-accent); }
+
+.end-mark__img--dark { display: none; }
+html[data-theme="dark"] .end-mark__img--light { display: none; }
+html[data-theme="dark"] .end-mark__img--dark { display: block; }
 
 /* --- Post footer & signup --- */
 /* Hairline rule separates prose and notes from tags, author, and citation control */
