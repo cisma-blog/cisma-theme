@@ -37,6 +37,9 @@ jobs:
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Run repository lint
+        run: npm run lint
+
       - name: Run unit and AA contrast tests
         run: npm run test:unit && npm run test:contrast
 

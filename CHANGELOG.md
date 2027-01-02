@@ -14,8 +14,12 @@ This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) an
 - Deterministic offline Playwright visual regression suite (`playwright.visual.config.js`,
   `tests/visual/visual.spec.js`, `npm run test:visual`, `npm run test:visual:update`) with 24
   committed PNG baselines covering desktop/mobile views, Light/Dark themes, and brand close-ups.
+- Repository rules and living docs (`AGENTS.md`, `CLAUDE.md`, `docs/architecture.md`), static lint
+  checker (`scripts/lint.mjs`, `npm run lint`, wired into CI and `nix flake check`), test runner
+  (`scripts/test-runner.mjs`, `nix run .#test`), and `nixfmt` flake formatter (`nix fmt`).
 
 ### Changed
+- Renamed `docs/ROADMAP.md` to `docs/roadmap.md` and updated living document links.
 - Generalized `theme/partials/section/if-section.hbs` to match `section_slug` / `primary_tag.slug`
   dynamically against `@custom.band_1`…`@custom.band_5` (strictly newline-free, guarding empty
   slugs); defaulted `band_1`…`band_5` to `""`.

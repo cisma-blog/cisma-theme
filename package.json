@@ -19,6 +19,7 @@
     "build": "node scripts/build.mjs",
     "watch": "node scripts/build.mjs --watch",
     "zip": "node scripts/build.mjs --zip",
+    "lint": "node scripts/lint.mjs",
     "test:unit": "node --test \"scripts/*.test.mjs\" \"tests/unit/*.test.mjs\"",
     "test:contrast": "node scripts/contrast.mjs",
     "test:component": "playwright test -c playwright.component.config.js",
