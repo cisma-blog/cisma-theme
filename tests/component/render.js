@@ -111,7 +111,7 @@ export async function mountSyntheticPage(page, {
     ${afterArticleHtml}`;
 
     const html = routeHtml ?? `<!DOCTYPE html>
-<html lang="${lang}" data-header="${headerMode}" data-theme-default="${theme}"${withPrefs ? '' : ` data-theme="${theme}"`}${htmlAttrs ? ` ${htmlAttrs}` : ''}>
+<html lang="${lang}" data-header="${headerMode}"${withPrefs ? '' : ` data-theme="${theme}"`}${htmlAttrs ? ` ${htmlAttrs}` : ''}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -133,7 +133,13 @@ export async function mountSyntheticPage(page, {
     await page.route('https://cisma.test/**', (route) => fulfillBuiltAssets(route, { html, modules }));
     await page.goto(url);
     if (!routeHtml) {
-        if (withPrefs) await page.addScriptTag({ path: PREFS });
+        if (withPrefs) {
+            await page.evaluate((t) => {
+                if (t === 'dark') localStorage.setItem('cisma_leitura', JSON.stringify({ theme: 'dark' }));
+                else localStorage.removeItem('cisma_leitura');
+            }, theme);
+            await page.addScriptTag({ path: PREFS });
+        }
         await page.addStyleTag({ path: CSS });
         if (beforeMainJs) await beforeMainJs(page);
         if (withMainJs) await page.addScriptTag({ path: JS });

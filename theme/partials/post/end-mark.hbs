@@ -1,7 +1,9 @@
 {{!--
     Brand extension point: decorative end mark appended after the final body paragraph of posts.
     Rendered inside <template id="cisma-end-mark"> so post-parser.js clones it without innerHTML.
-    Override this partial at build time (e.g. inline SVG) to supply a custom mark; .end-mark svg
-    inherits fill: var(--color-accent).
+    Supports native Ghost Light/Dark settings (@custom.end_mark and @custom.dark_end_mark),
+    falling back to the asterisk glyph for any unset variant. Pure CSS toggles
+    .end-mark__img--light/.end-mark__img--dark via html[data-theme="dark"] (only emitted when
+    @custom.dark_end_mark is set). Transitional inline SVG overrides still inherit fill: var(--color-accent).
 --}}
-<span class="end-mark__glyph" aria-hidden="true">∗</span>
+{{~#if @custom.dark_end_mark}}{{#if @custom.end_mark}}<img class="end-mark__img end-mark__img--light" src="{{@custom.end_mark}}" alt="" aria-hidden="true" />{{else}}<span class="end-mark__glyph end-mark__img--light" aria-hidden="true">∗</span>{{/if}}<img class="end-mark__img end-mark__img--dark" src="{{@custom.dark_end_mark}}" alt="" aria-hidden="true" />{{else if @custom.end_mark}}<img class="end-mark__img" src="{{@custom.end_mark}}" alt="" aria-hidden="true" />{{else}}<span class="end-mark__glyph" aria-hidden="true">∗</span>{{/if~}}

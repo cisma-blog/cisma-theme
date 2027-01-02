@@ -6,25 +6,20 @@
 {{/inline}}
 
 {{#*inline "lead_card"}}
-    {{#match @custom.opening_layout "=" "Classic"}}
-        {{> "media/preload" sizes="(max-width: 768px) 100vw, 45rem" include_small=true}}
-        {{> lead sizes="(max-width: 768px) 100vw, 45rem"}}
+    {{> "media/preload" sizes="(max-width: 768px) 100vw, 58vw" include_small=true}}
+    {{#match title.length "<=" 60}}
+        {{> lead modifier="title-60" sizes="(max-width: 768px) 100vw, 58vw"}}
+    {{else match title.length "<=" 90}}
+        {{> lead modifier="title-90" sizes="(max-width: 768px) 100vw, 58vw"}}
+    {{else match title.length "<=" 120}}
+        {{> lead modifier="title-120" sizes="(max-width: 768px) 100vw, 58vw"}}
     {{else}}
-        {{> "media/preload" sizes="(max-width: 768px) 100vw, 58vw" include_small=true}}
-        {{#match title.length "<=" 60}}
-            {{> lead modifier="title-60" sizes="(max-width: 768px) 100vw, 58vw"}}
-        {{else match title.length "<=" 90}}
-            {{> lead modifier="title-90" sizes="(max-width: 768px) 100vw, 58vw"}}
-        {{else match title.length "<=" 120}}
-            {{> lead modifier="title-120" sizes="(max-width: 768px) 100vw, 58vw"}}
-        {{else}}
-            {{> lead sizes="(max-width: 768px) 100vw, 58vw"}}
-        {{/match}}
+        {{> lead sizes="(max-width: 768px) 100vw, 58vw"}}
     {{/match}}
 {{/inline}}
 
 {{#*inline "opening_grid"}}
-    <div class="home-top {{#match @custom.opening_layout "=" "Classic"}}home-top--classic{{else}}home-top--fullscreen{{/match}}{{#match @custom.opening_image_fit "=" "Full image"}} home-top--contain{{/match}}">
+    <div class="home-top home-top--fullscreen{{#match @custom.opening_image_fit "=" "Full image"}} home-top--contain{{/match}}">
         {{#foreach lead_src limit="1"}}{{> lead_card}}{{/foreach}}
 
         {{#if has_recent}}

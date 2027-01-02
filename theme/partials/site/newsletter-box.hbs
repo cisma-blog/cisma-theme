@@ -1,6 +1,6 @@
-{{!-- Newsletter signup box (Ghost Members). Heading comes from Admin signup_heading (with i18n fallback). --}}
+{{!-- Newsletter signup box (Ghost Members). --}}
 <div class="newsletter-box">
-    <h2 class="newsletter-box__title">{{#if @custom.signup_heading}}{{@custom.signup_heading}}{{else}}{{t "Get Cisma in your inbox"}}{{/if}}</h2>
+    <h2 class="newsletter-box__title">{{t "Subscribe by email"}}</h2>
     <p class="newsletter-box__text">{{t "Subscribe to receive new articles in your inbox."}}</p>
 
     <form data-members-form="subscribe" method="post" class="newsletter-form" data-offline-msg="{{t "Could not connect right now. Please try again shortly."}}">

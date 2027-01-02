@@ -92,7 +92,7 @@ for (const view of MOBILE_VIEWS) {
 }
 
 for (const theme of ['light', 'dark']) {
-    test(`brand close-up overlay (${theme})`, async ({ page }) => {
+    test(`brand close-up native (${theme})`, async ({ page }) => {
         await mountVisualPage(page, { ...PAGES.post, theme, viewport: DESKTOP });
         const strip = await captureBrandStrip(page, theme);
         expect(strip).toMatchSnapshot(`brand-post-${theme}.png`, { maxDiffPixelRatio: 0 });

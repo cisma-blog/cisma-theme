@@ -31,9 +31,9 @@ Backwards-compatible milestones on `release/1.6`:
 
 Internal milestones on `release/2.0` (coordinated breaking changes):
 
-#### `2.0.1` — English Default URLs (`301` Redirects) & Multi-Site Portability
+#### `2.0.1` — English Default URLs (`301` Redirects) & Archive Path Parameterization
 *   Standardize Ghost routes to English (`/tag/{slug}/`, `/author/{slug}/`, `/archive/` or `/posts/`, `/about/`) matching Ghost core's fixed `/page/` and `/rss/` segments, paired with permanent `301` redirects from `/categoria/`, `/autor/`, `/textos/`, and `/sobre/`.
-*   Use `config.custom` slot #20 for archive path parameterization and decouple section identity from hardcoded slugs in `theme/partials/section/if-section.hbs`.
+*   Parameterize the archive link path using available `config.custom` capacity (4 slots remain after moving to 16/20; dynamic `if-section.hbs` and genericized locales shipped in `[Unreleased]`).
 *   Evaluate replacing `custom-masthead.hbs` with `page-about.hbs` (removing Masthead from Post/Page pickers) and revisit [ADR 0001](./adr/0001-explicit-partial-seams.md).
 
 #### `2.0.2` — Breaking Code Cleanups & Semantic CSS Seam

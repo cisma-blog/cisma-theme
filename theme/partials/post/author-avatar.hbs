@@ -1,7 +1,7 @@
-{{!-- Deep author avatar partial: renders author photo when enabled in Admin, falling back to two-letter initials.
+{{!-- Deep author avatar partial: renders author photo when present, falling back to two-letter initials.
       Params: initials_class (required), size (optional, default 72), sizes (optional srcset sizes), eager (optional). --}}
 {{#*inline "initials"}}<span class="{{initials_class}}" aria-hidden="true">{{#split name separator=" " as |words|}}{{#foreach words}}{{#if @first}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{else if @last}}{{#split this separator=""}}{{#foreach this limit="1"}}{{this}}{{/foreach}}{{/split}}{{/if}}{{/foreach}}{{/split}}</span>{{/inline}}
-{{#if profile_image}}{{#if @custom.author_photos}}
+{{#if profile_image}}
     <img
         src="{{img_url profile_image size="s"}}"
         {{#if sizes}}srcset="{{img_url profile_image size="s"}} 300w, {{img_url profile_image size="m"}} 600w" sizes="{{sizes}}"{{/if}}
@@ -10,4 +10,4 @@
         alt=""
         {{#if eager}}loading="eager" fetchpriority="high"{{else}}loading="lazy" decoding="async"{{/if}}
     />
-{{else}}{{> initials}}{{/if}}{{else}}{{> initials}}{{/if}}
+{{else}}{{> initials}}{{/if}}

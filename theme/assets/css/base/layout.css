@@ -92,6 +92,10 @@ html[data-header="masthead"] .site-wrapper { padding-top: calc(var(--mast-h) + v
   color: currentColor;
 }
 
+.logo--dark { display: none; }
+html[data-theme="dark"] .logo--light { display: none; }
+html[data-theme="dark"] .logo--dark { display: block; }
+
 :is(.footer-logo, .error-page__brand) { --logo-h: var(--logo-footer-h); }
 
 /* --- Ghost apps (Search, Portal) ---

@@ -58,7 +58,7 @@ function normalizePrefs(raw) {
         spacing: pick('spacing', p.spacing, OLD_SPACINGS),
         width: resolveWidth(p),
     };
-    // Omit theme unless explicitly chosen by the reader so Admin default remains effective
+    // Omit theme unless explicitly chosen by the reader
     if (THEMES.includes(p.theme)) out.theme = p.theme;
     return out;
 }
@@ -70,11 +70,8 @@ function readStored(adapter) {
     try { return parseJson(adapter.readStorage(KEY)) || {}; } catch { return {}; }
 }
 
-function resolveTheme(prefs, adapter) {
-    if (prefs.theme) return prefs.theme;
-    const fallback = adapter.getThemeDefault();
-    if (THEMES.includes(fallback)) return fallback;
-    return fallback === 'system' && adapter.prefersDark() ? 'dark' : 'light';
+function resolveTheme(prefs) {
+    return prefs.theme || 'light';
 }
 
 function computeVars(prefs) {
@@ -116,12 +113,6 @@ function createBrowserHeadAdapter() {
         readStorage(key) {
             return localStorage.getItem(key);
         },
-        getThemeDefault() {
-            return document.documentElement.dataset.themeDefault;
-        },
-        prefersDark() {
-            return window.matchMedia('(prefers-color-scheme: dark)').matches;
-        },
         apply(theme, vars) {
             const root = document.documentElement;
             root.dataset.theme = theme;
@@ -151,7 +142,7 @@ function createBrowserPrefsAdapter() {
 /** Blocking <head> entry point: reads saved preferences and applies theme + CSS custom properties. */
 export function applyPrefs(adapter = createBrowserHeadAdapter()) {
     const prefs = normalizePrefs(readStored(adapter));
-    const theme = resolveTheme(prefs, adapter);
+    const theme = resolveTheme(prefs);
     const vars = computeVars(prefs);
     adapter.apply(theme, vars);
     return { theme, vars };
@@ -167,19 +158,19 @@ export function createPrefs(adapter = createBrowserPrefsAdapter()) {
             try { adapter.writeCookie?.(KEY, serialized); } catch { /* cookie write blocked */ }
             try { adapter.writeStorage?.(KEY, serialized); } catch { /* private browsing */ }
         }
-        const theme = resolveTheme(prefs, adapter);
+        const theme = resolveTheme(prefs);
         adapter.apply(theme, computeVars(prefs));
         return buildView(prefs, theme);
     }
 
     function read() {
         const prefs = load();
-        return buildView(prefs, resolveTheme(prefs, adapter));
+        return buildView(prefs, resolveTheme(prefs));
     }
 
     function sync() {
         const prefs = load();
-        const theme = resolveTheme(prefs, adapter);
+        const theme = resolveTheme(prefs);
         adapter.apply(theme, computeVars(prefs));
         return buildView(prefs, theme);
     }
@@ -187,16 +178,16 @@ export function createPrefs(adapter = createBrowserPrefsAdapter()) {
     function step(kind, dir) {
         const steps = Object.hasOwn(STEPS, kind) ? STEPS[kind] : null;
         const prefs = load();
-        if (!steps || (dir !== -1 && dir !== 1)) return buildView(prefs, resolveTheme(prefs, adapter));
+        if (!steps || (dir !== -1 && dir !== 1)) return buildView(prefs, resolveTheme(prefs));
         const currentIndex = steps.indexOf(prefs[kind]);
         const nextIndex = Math.max(0, Math.min(steps.length - 1, currentIndex + dir));
-        if (nextIndex === currentIndex) return buildView(prefs, resolveTheme(prefs, adapter));
+        if (nextIndex === currentIndex) return buildView(prefs, resolveTheme(prefs));
         return persistAndApply({ ...prefs, [kind]: steps[nextIndex] });
     }
 
     function setTheme(theme) {
         const prefs = load();
-        if (!THEMES.includes(theme)) return buildView(prefs, resolveTheme(prefs, adapter));
+        if (!THEMES.includes(theme)) return buildView(prefs, resolveTheme(prefs));
         return persistAndApply({ ...prefs, theme });
     }
 

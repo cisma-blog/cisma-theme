@@ -1,7 +1,7 @@
 # Cisma
 
-Editorial [Ghost](https://ghost.org) 6 theme for [cisma.blog](https://cisma.blog): long-form
-reading, disciplined typography, and reload-free navigation.
+Editorial [Ghost](https://ghost.org) 6 theme for long-form reading, magazine sections, and
+disciplined typography with reload-free navigation.
 
 **Ghost:** 6.x (`>= 6.57.1`) · **License:** [MIT](LICENSE)
 
@@ -19,9 +19,9 @@ reading, disciplined typography, and reload-free navigation.
 
 ## Features
 - **Magazine, not blog.** Homepage as a table of contents: an **Opening** with the lead post and
-  "Mais recentes", followed by one **Band** per **Section** (`brasil`, `mundo`, `esquerda`,
-  `teoria-e-historia`, `cultura`), with no repeated posts. **Section** pages live at
-  `/categoria/<slug>/` and the chronological **Archive** lives at `/textos/`.
+  "Mais recentes", followed by one **Band** per configured **Section** (`band_1`…`band_5`), with no
+  repeated posts. **Section** pages live at `/categoria/<slug>/` and the chronological **Archive**
+  lives at `/textos/`.
 - **Magazine typography.** Libre Caslon Display for headings, Source Serif 4 for body copy, Libre
   Franklin for UI labels. The full design system is documented in [DESIGN.md](DESIGN.md).
 - **Single Header** that transitions from the **Masthead** (large logo, tagline, and date) to the
@@ -40,13 +40,13 @@ reading, disciplined typography, and reload-free navigation.
 - **Reading Panel ("Aa").** Available on posts and pages: adjusts article font scale, width
   (`"Largura"`, migrating legacy `margins` cookies), and line spacing across the entire article
   before first paint.
-- **Light and Dark themes**, defaulting to Light (configurable in Admin); the reader's choice
-  always wins.
+- **Light and Dark themes**, defaulting to Light; the reader's choice always wins.
 - **Reload-free navigation** ([Swup](https://swup.js.org)), with `<head>` and `<body>` classes kept
   in sync. Open tabs automatically reload when a deploy updates the theme bundle version.
-- **Admin-controlled.** 19 `config.custom` settings: homepage **Opening**, **Section** slug and
-  layout for each **Band**, listing layout, initial theme, newsletter signup heading, drop cap, and
-  reading progress bar.
+- **Admin-controlled.** 16 `config.custom` settings (plus native `@site.logo`): dark-mode logo,
+  light/dark post end marks, homepage **Opening** image fit and lead post selector, **Section**
+  slug and layout for each **Band**, and listing layout. Reading progress bar, drop cap, author
+  photos, and full-screen opening are always enabled.
 - **Accessibility.** AA contrast in both themes (verified by test, plus dynamic
   `contrast_text_color` on Admin accent buttons), visible focus rings, SC 1.4.1 active-link
   underlines, `@media (forced-colors: active)` and short-viewport / 400% zoom header reflow, 40 px
@@ -92,6 +92,8 @@ Shared domain vocabulary and design tokens live in [GLOSSARY.md](GLOSSARY.md) an
 | `npm run test:unit` | `node --test` on `scripts/*.test.mjs` and `tests/unit/*.test.mjs`: build, contrast, overlay state machine, Swup/link sync, preferences, SSR templates, and theme manifest/locale/CSS contracts |
 | `npm run test:contrast` | AA contrast (4.5:1 text) and UI control border contrast (3:1) in both themes; `-- --accent=#864343` tests the Admin accent |
 | `npm run test:component` | Playwright synthetic browser component suite incl. automated `@axe-core/playwright` WCAG 2.2 AA scans (runs in CI without local Ghost) |
+| `npm run test:visual` | Deterministic offline Playwright visual regression suite (24 desktop/mobile/theme/brand snapshots against committed baselines) |
+| `npm run test:visual:update` | Regenerate visual baseline PNGs in `tests/visual/visual.spec.js-snapshots/` |
 | `npm run test:theme` | [gscan](https://github.com/TryGhost/gscan), the official Ghost theme validator (`--v6`) on `theme/` |
 | `npm run test:zip` | [gscan](https://github.com/TryGhost/gscan) (`--zip --v6`) on the packaged `dist/cisma.zip` |
 
@@ -141,8 +143,10 @@ npx gscan result --v6
 - **Build stamp:** `flake.nix` sets `CISMA_BUILD_SHA` from `self.rev` (falling back to
   `self.dirtyRev` or `"0000000-dirty"`), stamping `assets/built/{screen.css,main.js,prefs.js}` with
   `/*! cisma-build <sha> */`.
-- **Brand extension overrides:** consumer flakes can replace `theme/partials/site/logo.hbs` and
-  `theme/partials/post/end-mark.hbs` via `overrideAttrs` before `buildPhase`:
+- **Brand settings & transitional overrides:** configure brand marks natively via Ghost Admin
+  (`@site.logo`, `@custom.dark_logo`, `@custom.end_mark`, `@custom.dark_end_mark`). The partial
+  paths `theme/partials/site/logo.hbs` and `theme/partials/post/end-mark.hbs` remain intact so
+  consumer flakes using `overrideAttrs` continue working during platform transition:
 
 ```nix
 cisma-theme.packages.${system}.default.overrideAttrs (old: {
@@ -158,31 +162,30 @@ copier (`copyThemeFiles`) used by `npm run zip` and the Nix `installPhase`; it r
 and refuses `/`, the repository root, `theme/`, or any ancestor directory.
 
 ## Ghost Admin configuration
-Configured in *Settings → Design & branding → Customize*. The accent color lives in
-*Settings → Brand → Accent color*; all other colors are theme tokens (Light and Dark), with no
-Admin overrides.
+Configured in *Settings → Design & branding → Customize*. Light logo lives in *Settings → Brand →
+Publication logo* (`@site.logo`) and accent color lives in *Settings → Brand → Accent color*; all
+other colors are theme tokens (Light and Dark), with no Admin overrides.
 
 | Group | Key (`Label`) | What it controls |
 |---|---|---|
-| Site | `initial_theme` (*Initial theme*) | `"Light"` (default), `"Dark"`, or `"System"` for first-time readers; reader choice wins |
+| Site | `dark_logo` (*Dark logo*) | Optional logo variant for dark theme; falls back to `@site.logo` or site title |
 | Site | `feed_layout` (*Feed layout*) | Card layout on **Section**, author, and **Archive** (`/textos/`) pages |
-| Site | `author_photos` (*Author photos*) | Author avatars on author pages and post footers (off shows initials) |
-| Site | `signup_heading` (*Signup heading*) | Heading for newsletter boxes (post footers and site footer; default `"Receba o Cisma no seu e-mail"`) |
-| Homepage | `opening_layout` (*Opening layout*) | `"Full screen"` or `"Classic"` |
 | Homepage | `opening_image_fit` (*Opening image fit*) | `"Fill"` (cropped) or `"Full image"` (uncropped) |
 | Homepage | `lead_post` (*Lead post*) | `"Latest"` or `"Featured"` (newest featured post; falls back to latest) |
-| Homepage | `band_1` … `band_5` (*Band 1* … *Band 5*) | **Section** slug for each **Band**, in display order (each **Band** must use a distinct slug) |
+| Homepage | `band_1` … `band_5` (*Band 1* … *Band 5*) | **Section** slug for each **Band**, default empty `""` (leave empty to hide; recognized dynamically by `partials/section/if-section.hbs`) |
 | Homepage | `band_1_layout` … `band_5_layout` (*Band N layout*) | `"Lead with list"`, `"Three with image"`, or `"Titles only"` |
-| Post | `reading_progress`, `drop_cap` | Top reading progress bar and first-paragraph drop cap |
+| Post | `end_mark` (*End mark*) | Optional end mark image after the final paragraph of posts; falls back to asterisk glyph |
+| Post | `dark_end_mark` (*Dark end mark*) | Optional dark theme variant of the post end mark; falls back to `end_mark` or asterisk glyph |
 
 No post appears twice on the homepage under any combination of modes. Full descriptions of all
-19 settings are in [docs/MODES.md](docs/MODES.md).
+16 settings are in [docs/MODES.md](docs/MODES.md).
 
 ### Navigation and Sections
-In *Settings → Navigation*: Primary navigation holds the five **Sections** with URLs
-`/categoria/brasil/`, `/categoria/mundo/`, `/categoria/esquerda/`, `/categoria/teoria-e-historia/`,
-and `/categoria/cultura/`; Secondary navigation holds About (`/sobre/`). A post's **Section** is
-always its **first tag**; additional tags follow it and appear only at the end of the post.
+In *Settings → Navigation*: Primary navigation holds the publication's **Sections** (matching the
+slugs configured in `band_1`…`band_5`); Secondary navigation holds institutional links such as
+About (`/sobre/`). To give a static page the **Masthead** header, select the built-in *Masthead*
+(`custom-masthead.hbs`) template in Ghost Admin. A post's **Section** is always its **first tag**;
+additional tags follow it and appear only at the end of the post.
 
 ### Marking a Translation
 1. **Ghost post author = the translator.** That links the **Translation** to the translator's author page.
@@ -222,7 +225,7 @@ cisma/
 │   ├── locales/                   # Ghost 6 i18n strings (pt-BR.json, pt.json, en.json)
 │   ├── partials/
 │   │   ├── font-preload.hbs       # Build-generated preload links
-│   │   ├── site/                  # analytics, drawer, footer, header, logo, mastodon-link, nav-links, newsletter-box, reading-tools, theme-choice, theme-default, website-link
+│   │   ├── site/                  # analytics, drawer, footer, header, logo, mastodon-link, nav-links, newsletter-box, reading-tools, theme-choice, website-link
 │   │   ├── guard/                 # safe-url
 │   │   ├── home/                  # opening, band
 │   │   ├── media/                 # preload
@@ -234,14 +237,15 @@ cisma/
 │   ├── assets/css/                # base/ (tokens, fonts, layout, typography, animations, print) · components/ · layouts/ · screen.css (entry)
 │   ├── assets/js/                 # main.js · prefs.js · modules/
 │   ├── assets/built/              # Build output (gitignored)
-│   └── package.json               # Theme manifest (Ghost >=6.57.1, 19 config.custom keys, image_sizes)
+│   └── package.json               # Theme manifest (Ghost >=6.57.1, 16 config.custom keys, image_sizes)
 ├── scripts/
 │   ├── build.mjs                  # Build (esbuild), watch, deterministic zip, and --install
 │   └── contrast.mjs               # WCAG AA contrast checker (Light & Dark themes)
 ├── tests/
 │   ├── helpers/                   # Shared Ghost Handlebars test harness (ghost-hbs.mjs)
 │   ├── unit/                      # Pure module, SSR template, and static contract tests (node:test)
-│   └── component/                 # Domain Playwright component tests (layout/overlays, members/citation, SSR metadata/provenance, Swup/security, post-parser, a11y)
+│   ├── component/                 # Domain Playwright component tests (layout/overlays, members/citation, SSR metadata/provenance, Swup/security, post-parser, a11y)
+│   └── visual/                    # Deterministic offline Playwright visual regression suite and committed PNG baselines
 ├── docs/                          # ROADMAP, MODES, adr/
 ├── flake.nix                      # Reproducible Nix package exposing the unpacked built theme
 ├── routes.example.yaml            # Example Ghost routes contract for archive/tag/author templates
@@ -270,7 +274,7 @@ cisma/
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | `OFL-1.1` font licenses and bundled JS package notices |
 | [routes.example.yaml](routes.example.yaml) | Example Ghost routes, collection, and taxonomy configuration |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Version history and next steps |
-| [docs/MODES.md](docs/MODES.md) | Homepage modes (**Opening** and **Bands**) and all 19 Admin settings |
+| [docs/MODES.md](docs/MODES.md) | Homepage modes (**Opening** and **Bands**) and all 16 Admin settings |
 | [docs/adr/0001-explicit-partial-seams.md](docs/adr/0001-explicit-partial-seams.md) | Architecture Decision Record for explicit navigation/pagination partial seams |
 
 ## License

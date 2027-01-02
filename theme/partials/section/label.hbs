@@ -1,2 +1,2 @@
-{{!-- Section label: renders primary_tag only when it is one of the 5 editorial Sections. Param: class (optional). --}}
+{{!-- Section label: renders primary_tag only when it matches one of @custom.band_1..5. Param: class (optional). --}}
 {{#> "section/if-section"}}<a class="{{#if class}}{{class}}{{else}}card__label{{/if}}" href="{{primary_tag.url}}">{{primary_tag.name}}</a>{{/section/if-section}}

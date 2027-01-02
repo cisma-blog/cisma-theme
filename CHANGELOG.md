@@ -4,6 +4,38 @@ All notable changes to the Cisma Ghost theme are documented in this file.
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Native Ghost Light/Dark brand settings in `theme/package.json` (`dark_logo`, `end_mark`,
+  `dark_end_mark`), bringing `config.custom` to 16/20 slots with pure CSS Light/Dark switching in
+  `partials/site/logo.hbs` and `partials/post/end-mark.hbs` (plus light-forced `@media print` rules)
+  and keeping both partial paths intact for transitional overrides.
+- Deterministic offline Playwright visual regression suite (`playwright.visual.config.js`,
+  `tests/visual/visual.spec.js`, `npm run test:visual`, `npm run test:visual:update`) with 24
+  committed PNG baselines covering desktop/mobile views, Light/Dark themes, and brand close-ups.
+
+### Changed
+- Generalized `theme/partials/section/if-section.hbs` to match `section_slug` / `primary_tag.slug`
+  dynamically against `@custom.band_1`…`@custom.band_5` (strictly newline-free, guarding empty
+  slugs); defaulted `band_1`…`band_5` to `""`.
+- Genericized `theme/locales/{en,pt,pt-BR}.json`, `partials/site/footer.hbs`, and
+  `partials/site/newsletter-box.hbs`: replaced `"About Cisma"` with `"About"` (`pt`/`pt-BR`:
+  `"Sobre"`) and `"Get Cisma in your inbox"` with `"Subscribe by email"` (`en`:
+  `"Get new articles in your inbox"`, `pt`/`pt-BR`: `"Receba novos textos por e-mail"`).
+- Removed site-specific metadata (`"for cisma.blog"`, `demo` URL, site author email) from
+  `theme/package.json` (`noreply@example.com`), removed hardcoded `slug="sobre"` Masthead override
+  from `theme/page.hbs`, and removed the `'Cisma'` fallback from `citation.js`.
+- Verified overlay→native visual parity with 0 px diff on all 4 brand close-ups and standalone
+  `error.hbs`, updating only the 18 footer/newsletter PNG baselines for the 2 genericized labels.
+
+### Removed
+- Retired 6 `config.custom` settings and their dead template/CSS/JS branches, hard-wiring proven
+  defaults: `initial_theme` (deleted `partials/site/theme-default.hbs`, always Light),
+  `author_photos` (always on), `signup_heading` (always `{{t "Subscribe by email"}}`),
+  `opening_layout` (always full-screen, removed `.home-top--classic`), `reading_progress` (always
+  on), and `drop_cap` (always active).
+
 ## [1.5.0] — 2027-01-01
 
 ### Added

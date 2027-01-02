@@ -8,8 +8,8 @@ terminology in [GLOSSARY.md](GLOSSARY.md); Admin settings in
 
 ## Direction
 
-cisma.blog's product is its writing. The theme exists to make visitors want to read, with the calm
-authority of a serious print magazine and strong editorial typography.
+The publication's product is its writing. The theme exists to make visitors want to read, with the
+calm authority of a serious print magazine and strong editorial typography.
 
 - **References:** *The New Yorker*, *New Left Review*, *piauí*, *Granta*, *Dissent*, *Jacobin*,
   *Spectre*, and *Revista Retomada* (for editorial **Section** structure).
@@ -113,7 +113,7 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   (text-only) variants. Accent-red Franklin **Section** label, Caslon title, italic excerpt, and
   byline with reading time. Hover scales the image `1.02` inside its frame. `list` cards use a
   compact srcset (`300w`/`600w` via `compact_srcset=true` in homepage **Bands**). `.card__label` is
-  hidden inside homepage **Bands** (`.band .card__label`) and fixed **Section** archive pages
+  hidden inside homepage **Bands** (`.band .card__label`) and configured **Section** archive pages
   (`.tag-page--section .card__label`), and remains visible in the **Opening**/`"Mais recentes"`,
   **Archive** (`/textos/`), author pages, secondary tag pages, and `"Leia também"`.
 - **Band** (`partials/home/band.hbs`, `band.css`): one homepage strip per **Section** with a
@@ -122,7 +122,8 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   so repeated Admin slugs cannot collide. Posts shown in the **Opening** are excluded from all
   **Bands** so no post repeats on the homepage.
 - **Opening** (`partials/home/opening.hbs`, `home.css`): lead post title is the homepage `<h1>`.
-  `Full screen` and `Classic` modes are documented in [docs/MODES.md](docs/MODES.md).
+  Always renders in full-screen layout with configurable image fit (`Fill` or `Full image`) and lead
+  post selection (`Latest` or `Featured`), documented in [docs/MODES.md](docs/MODES.md).
 - **Post** (`post.hbs`, `partials/post/body.hbs`, `partials/post/header.hbs`, `post.css`,
   `post-parser.js`): `post.hbs` and the `{{#post}}` branch of `custom-masthead.hbs` both delegate
   to `partials/post/body.hbs` for full feature parity. Centered header (**Section**, Caslon title,
@@ -131,7 +132,7 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   `" | "`/`"|"` descriptions render `<aside class="article-provenance">` with label, publication,
   guarded title link, original date, and permission note; legacy plain descriptions stay
   `<p class="article-source">`); `3:2` feature image wider than the prose column with credit
-  underneath; optional Caslon red drop cap; pull quote (`kg-blockquote-alt`) in Caslon between rules;
+  underneath; Caslon red drop cap; pull quote (`kg-blockquote-alt`) in Caslon between rules;
   `hr` styled as red `"∗ ∗ ∗"`; end mark (default `"∗"` from `partials/post/end-mark.hbs`, cloned
   from `<template id="cisma-end-mark">`) appended after the final word; popover-only interactive
   bidirectional footnotes (no wide-screen sidenotes; popover managed via `overlay.js`); centered
@@ -155,20 +156,22 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
   - `partials/site/analytics.hbs`: first-party cookie-free GoatCounter loader omitted on loopback
     hosts (`localhost`, `127.0.0.1`, `[::1]`) using host-boundary checks; Swup page views strip
     query strings other than numeric `?page=N`.
-- **Footer** (`partials/site/footer.hbs`, `footer.css`): newsletter box (`"Receba o Cisma no seu
-  e-mail"`, or the Admin `signup_heading`), logo and tagline, **Sections**, institutional links
-  (including the plain-text RSS link), and `"© {year} Cisma"`. Post pages
-  hide the footer newsletter box because the post footer already has one.
+- **Footer** (`partials/site/footer.hbs`, `footer.css`): newsletter box (`{{t "Subscribe by email"}}`
+  — `"Receba novos textos por e-mail"` in Portuguese), logo and tagline, **Sections**, institutional
+  links (`{{t "About"}}` — `"Sobre"` in Portuguese, including the plain-text RSS link), and
+  `"© {year} {@site.title}"`. Post pages hide the footer newsletter box because the post footer
+  already has one.
 
 ## Brand Extension Points
 
-Two partials act as declared brand extension points so publications can substitute custom inline
-SVGs at build time (e.g., during a Nix derivation overlay) with zero CSS or JavaScript edits:
+Two partials support native Ghost Light/Dark brand image settings (with automatic fallback to
+typographic wordmark / asterisk glyph) while keeping their paths intact for transitional inline SVG
+overrides during platform migration:
 
-| Extension point | Default output | Override contract |
+| Extension point | Default output (native Ghost settings) | Transitional override contract |
 |---|---|---|
-| `theme/partials/site/logo.hbs` (optional `class` param) | `<img class="logo logo--img{{#if class}} {{class}}{{/if}}" src="{{@site.logo}}" alt="" aria-hidden="true" />` when `@site.logo` is set, else `<span class="logo logo--wordmark{{#if class}} {{class}}{{/if}}" aria-hidden="true">{{@site.title}}</span>` | Rendered inside labeled `<a>` wrappers in Header (`.hd__logo`), Footer (`.footer-logo`), and standalone `error.hbs` (`.error-page__brand`). Mark custom SVGs `aria-hidden="true" focusable="false"` without internal IDs. Style with `.logo`, `.logo__ink` (`fill: currentColor` inheriting `--color-text-main`), and `.logo__cut` (`fill: var(--color-accent)`). Height follows `--logo-h` (compact bar, scaled by `--logo-scale` in Masthead) and `--logo-footer-h` (footer and error page). |
-| `theme/partials/post/end-mark.hbs` | `<span class="end-mark__glyph" aria-hidden="true">∗</span>` | Emitted inside `<template id="cisma-end-mark">{{> "post/end-mark"}}</template>` in `theme/partials/post/body.hbs` (used by `post.hbs` and the `{{#post}}` branch of `custom-masthead.hbs`). `post-parser.js` clones `template.content.cloneNode(true)` into `<span class="end-mark" aria-hidden="true">` with no HTML string parsing (falls back to `.end-mark__glyph` `"∗"` when the template is absent; omits `.end-mark` if overridden to empty). Custom SVGs automatically inherit `.end-mark svg { display: block; width: auto; height: 0.7em; fill: var(--color-accent); }`. |
+| `theme/partials/site/logo.hbs` (optional `class` param) | Uses `@site.logo` (light) and `@custom.dark_logo` (dark), emitting `<img class="logo logo--img logo--light">` + `<img class="logo logo--img logo--dark">` when both are set, falling back to `<span class="logo logo--wordmark">{{@site.title}}</span>` for any unset variant. Pure CSS toggles `.logo--light`/`.logo--dark` via `html[data-theme="dark"]` (and forces light in `@media print`). | Rendered inside labeled `<a>` wrappers in Header (`.hd__logo`), Footer (`.footer-logo`), and standalone `error.hbs` (`.error-page__brand`). Mark custom SVGs `aria-hidden="true" focusable="false"` without internal IDs. Style with `.logo`, `.logo__ink` (`fill: currentColor` inheriting `--color-text-main`), and `.logo__cut` (`fill: var(--color-accent)`). Height follows `--logo-h` (compact bar, scaled by `--logo-scale` in Masthead) and `--logo-footer-h` (footer and error page). |
+| `theme/partials/post/end-mark.hbs` | Uses `@custom.end_mark` (light) and `@custom.dark_end_mark` (dark), mirroring the 4-case Light/Dark CSS toggle and falling back to `<span class="end-mark__glyph" aria-hidden="true">∗</span>` for any unset variant (light forced in `@media print`). | Emitted inside `<template id="cisma-end-mark">{{> "post/end-mark"}}</template>` in `theme/partials/post/body.hbs` (used by `post.hbs` and the `{{#post}}` branch of `custom-masthead.hbs`). `post-parser.js` clones `template.content.cloneNode(true)` into `<span class="end-mark" aria-hidden="true">` with no HTML string parsing (falls back to `.end-mark__glyph` `"∗"` when the template is absent; omits `.end-mark` if overridden to empty). Custom SVGs continue inheriting `.end-mark svg { display: block; width: auto; height: 0.7em; fill: var(--color-accent); }`. |
 
 `apple-touch-icon` in `theme/default.hbs` is already derived from Ghost Admin's `@site.icon`
 (`size="icon"`, 180×180).
@@ -197,9 +200,10 @@ SVGs at build time (e.g., during a Nix derivation overlay) with zero CSS or Java
 
 ## Sections and Tags
 
-- **Section:** one per post, always its **first (primary) tag**. There are five fixed **Sections**:
-  `brasil` (Brasil), `mundo` (Mundo), `esquerda` (Esquerda), `teoria-e-historia` (Teoria e
-  história), and `cultura` (Cultura). Used in the **Header**, card labels, and **Bands**.
+- **Section:** one per post, always its **first (primary) tag**. Recognized dynamically via
+  `partials/section/if-section.hbs` whenever `section_slug` or `primary_tag.slug` matches one of
+  `@custom.band_1`…`@custom.band_5`. Used in the **Header**, card labels, related posts, and
+  **Bands**.
 - **Routes:** `/categoria/{slug}/` for tags, `/autor/{slug}/` for authors, and `/textos/` for the
   chronological **Archive** in [`routes.example.yaml`](routes.example.yaml) (uploaded via
   *Labs → Routes*). Site-specific redirects can be uploaded alongside it in Ghost Admin.
@@ -227,12 +231,11 @@ General web interface guidelines serve as defaults; where Cisma diverges, it is 
 ## Known Limits
 
 - **Legacy theme cookie:** returning readers with a `cisma_leitura` cookie from earlier versions
-  keep their stored `"theme"` value (usually `"light"`) until they toggle it in the **Drawer**, even
-  if the Admin changes `initial_theme`.
-- **About Masthead matched by slug:** the expanded **Masthead** applies to the page with slug
-  `sobre`; other standard pages open in **Compact Bar** mode unless assigned the selectable
-  `custom-masthead.hbs` (*Masthead*) template in Ghost Admin (which guards both Page and Post
-  contexts since Ghost 6 lists root `custom-*.hbs` files in both template pickers).
+  keep their stored `"theme"` value until they toggle it in the **Drawer** or **Reading Panel**.
+  Without a stored reader choice, the theme always defaults to Light.
+- **Static page Masthead selection:** standard pages open in **Compact Bar** mode unless assigned
+  the selectable `custom-masthead.hbs` (*Masthead*) template in Ghost Admin (which guards both Page
+  and Post contexts since Ghost 6 lists root `custom-*.hbs` files in both template pickers).
 - **Search and Portal rely on jsDelivr:** Ghost core loads `sodo-search` and Portal from the
   jsDelivr CDN. They can be self-hosted via `sodoSearch.url`/`sodoSearch.styles` and `portal.url`
   in Ghost's `config.production.json`.

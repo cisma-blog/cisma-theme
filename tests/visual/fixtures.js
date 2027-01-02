@@ -403,21 +403,16 @@ function createSiteData({ lang, useNativeBrandSettings }) {
 
 function createCustomData({ useNativeBrandSettings }) {
     return {
-        initial_theme: 'Light',
         feed_layout: 'Three columns',
-        author_photos: true,
-        opening_layout: 'Full screen',
         opening_image_fit: 'Fill',
         lead_post: 'Latest',
         band_1: 'brasil',
         band_1_layout: 'Lead with list',
         band_2: 'mundo',
         band_2_layout: 'Three with image',
-        band_3: '',
-        band_4: '',
-        band_5: '',
-        reading_progress: true,
-        drop_cap: true,
+        band_3: 'esquerda',
+        band_4: 'teoria-e-historia',
+        band_5: 'cultura',
         ...(useNativeBrandSettings ? {
             dark_logo: '/fixtures/logo-dark.svg',
             end_mark: '/fixtures/end-mark-light.svg',
@@ -498,8 +493,8 @@ function buildRenderOptions({ useOverlayPartials, useNativeBrandSettings, lang }
  * Render all 8 core Ghost templates using real Handlebars partials and deterministic fixtures.
  */
 export function buildVisualPages({
-    useOverlayPartials = true,
-    useNativeBrandSettings = false,
+    useOverlayPartials = false,
+    useNativeBrandSettings = true,
     lang = 'pt-BR',
 } = {}) {
     const base = buildRenderOptions({ useOverlayPartials, useNativeBrandSettings, lang });
@@ -594,7 +589,7 @@ export function buildVisualPages({
 }
 
 /**
- * Render the post template with unmodified v1.5.0 fallback brand partials (wordmark + asterisk glyph).
+ * Render the post template with fallback brand partials (wordmark + asterisk glyph).
  */
 export function buildFallbackBrandPage({ lang = 'pt-BR' } = {}) {
     return buildVisualPages({ useOverlayPartials: false, useNativeBrandSettings: false, lang }).post;

@@ -1,7 +1,6 @@
 {{!< default}}
-{{!-- Standard static page; slug "sobre" opens with the Masthead instead of the Compact Bar. --}}
+{{!-- Standard static page; pages needing the Masthead header select the custom-masthead template in Ghost Admin. --}}
 
 {{#page}}
-    {{#match slug "=" "sobre"}}{{#contentFor "header_mode"}}masthead{{/contentFor}}{{/match}}
     {{> "page/body"}}
 {{/page}}
