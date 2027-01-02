@@ -22,6 +22,8 @@
     "test:unit": "node --test \"scripts/*.test.mjs\" \"tests/unit/*.test.mjs\"",
     "test:contrast": "node scripts/contrast.mjs",
     "test:component": "playwright test -c playwright.component.config.js",
+    "test:visual": "playwright test -c playwright.visual.config.js",
+    "test:visual:update": "playwright test -c playwright.visual.config.js --update-snapshots",
     "test:theme": "gscan theme --v6",
     "test:zip": "gscan dist/cisma.zip --zip --v6",
     "test": "npm run test:unit && npm run test:contrast && npm run build && npm run test:theme && npm run test:component"
