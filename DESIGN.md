@@ -1,10 +1,10 @@
 # DESIGN.md: Cisma Theme Design System
 
-What the theme looks like and why. Usage and setup live in [README.md](README.md); canonical domain
-terminology in [GLOSSARY.md](GLOSSARY.md); Admin settings in
-[docs/MODES.md](docs/MODES.md); customizable logo and end-mark contracts in
-[Brand Extension Points](#brand-extension-points). The values cited here live in
-`theme/assets/css/base/variables.css`, which is the source of truth.
+What the theme looks like and why. Usage and setup live in [README.md](README.md); architectural
+overview in [docs/architecture.md](docs/architecture.md); canonical domain terminology in
+[GLOSSARY.md](GLOSSARY.md); Admin settings in [docs/MODES.md](docs/MODES.md); customizable logo
+and end-mark contracts in [Brand Extension Points](#brand-extension-points). The values cited here
+live in `theme/assets/css/base/variables.css`, which is the source of truth.
 
 ## Direction
 
@@ -159,7 +159,7 @@ fonts arrive. Uppercase labels use `--tracking-caps` and `--tracking-label`.
 - **Footer** (`partials/site/footer.hbs`, `footer.css`): newsletter box (`{{t "Subscribe by email"}}`
   — `"Receba novos textos por e-mail"` in Portuguese), logo and tagline, **Sections**, institutional
   links (`{{t "About"}}` — `"Sobre"` in Portuguese, including the plain-text RSS link), and
-  `"© {year} {@site.title}"`. Post pages hide the footer newsletter box because the post footer
+  `"© {year} {{@site.title}}"`. Post pages hide the footer newsletter box because the post footer
   already has one.
 
 ## Brand Extension Points

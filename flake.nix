@@ -93,6 +93,34 @@
         }
       );
 
+      formatter = forAllSystems (system: nixpkgs.legacyPackages.${system}.nixfmt);
+
+      apps = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          testRunner = pkgs.writeShellApplication {
+            name = "cisma-theme-test";
+            runtimeInputs = [
+              pkgs.nodejs_22
+              pkgs.git
+              pkgs.zip
+              pkgs.unzip
+            ];
+            text = ''
+              exec node "${./scripts/test-runner.mjs}" "$@"
+            '';
+          };
+        in
+        {
+          test = {
+            type = "app";
+            program = "${testRunner}/bin/cisma-theme-test";
+            meta.description = "Run checks affected by git diff (--all for full suite, --list to preview)";
+          };
+        }
+      );
+
       checks = forAllSystems (
         system:
         let
@@ -109,11 +137,21 @@
                 root = ./.;
                 fileset = lib.fileset.unions [
                   (mkCleanThemeFileset lib)
+                  ./AGENTS.md
+                  ./CLAUDE.md
+                  ./README.md
+                  ./DESIGN.md
+                  ./GLOSSARY.md
+                  ./SECURITY.md
+                  ./CHANGELOG.md
+                  ./docs
+                  ./routes.example.yaml
                   ./scripts
                   ./tests/helpers
                   ./tests/unit
                   ./.github
                   ./.npmrc
+                  ./.nvmrc
                   ./package.json
                   ./package-lock.json
                   ./LICENSE
@@ -130,6 +168,7 @@
               doCheck = true;
               checkPhase = ''
                 runHook preCheck
+                npm run lint
                 npm run test:unit
                 npm run test:contrast
                 npm run test:theme

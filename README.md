@@ -89,7 +89,8 @@ Shared domain vocabulary and design tokens live in [GLOSSARY.md](GLOSSARY.md) an
 ## Testing
 | Command | Coverage |
 |---|---|
-| `npm run test:unit` | `node --test` on `scripts/*.test.mjs` and `tests/unit/*.test.mjs`: build, contrast, overlay state machine, Swup/link sync, preferences, SSR templates, and theme manifest/locale/CSS contracts |
+| `npm run lint` | File headers, living-doc relative links, and English-only developer surface (`scripts/lint.mjs`) |
+| `npm run test:unit` | `node --test` on `scripts/*.test.mjs` and `tests/unit/*.test.mjs`: build, contrast, lint, overlay state machine, Swup/link sync, preferences, SSR templates, and theme manifest/locale/CSS contracts |
 | `npm run test:contrast` | AA contrast (4.5:1 text) and UI control border contrast (3:1) in both themes; `-- --accent=#864343` tests the Admin accent |
 | `npm run test:component` | Playwright synthetic browser component suite incl. automated `@axe-core/playwright` WCAG 2.2 AA scans (runs in CI without local Ghost) |
 | `npm run test:visual` | Deterministic offline Playwright visual regression suite (24 desktop/mobile/theme/brand snapshots against committed baselines) |
@@ -104,9 +105,9 @@ branch → PR ──► CI: unit + contrast + build + zip + gscan (theme & zip) 
 ```
 
 - **CI** ([`ci.yml`](.github/workflows/ci.yml)): runs on every PR (`npm ci --ignore-scripts`,
-  matching `.npmrc`; `npm audit --omit=dev --audit-level=high`; unit tests, contrast, build + zip,
-  `gscan --v6` on `theme/` and `dist/cisma.zip`, and Playwright component tests) and blocks themes
-  that fail validation.
+  matching `.npmrc`; `npm audit --omit=dev --audit-level=high`; repository lint, unit tests,
+  contrast, build + zip, `gscan --v6` on `theme/` and `dist/cisma.zip`, and Playwright component and
+  visual tests) and blocks themes that fail validation.
 - **Release** ([`release.yml`](.github/workflows/release.yml)): only `minor` (`1.x.0`) and `major`
   (`x.0.0`) versions are published as releases; patches, hardening, and hygiene accumulate on the
   active release branch. On push to `main`, when `version` in
@@ -115,7 +116,7 @@ branch → PR ──► CI: unit + contrast + build + zip + gscan (theme & zip) 
   creates `vX.Y.Z` (marked `--prerelease` for pre-release versions) with `cisma.zip` and
   `cisma.zip.sha256` attached (with zero external deploy secrets). Verify attestations with
   `gh attestation verify cisma.zip --repo cisma-blog/cisma-theme` (see [SECURITY.md](SECURITY.md)).
-  Changes are recorded in [CHANGELOG.md](CHANGELOG.md) and [docs/ROADMAP.md](docs/ROADMAP.md).
+  Changes are recorded in [CHANGELOG.md](CHANGELOG.md) and [docs/roadmap.md](docs/roadmap.md).
 - **Renamed settings:** when `config.custom` keys change, Ghost discards values saved under the old
   keys. After upgrading, review *Design & branding → Customize* to re-apply any non-default
   settings.
@@ -126,17 +127,19 @@ branch → PR ──► CI: unit + contrast + build + zip + gscan (theme & zip) 
   (adapted to your site) in *Settings → Advanced → Labs → Routes*.
 
 ## Nix Flake
-`flake.nix` exposes `packages.<system>.default`, `checks.<system>.default`, and
-`devShells.<system>.default` for `x86_64-linux`, `aarch64-linux`, and `aarch64-darwin`
-(`x86_64-darwin` was dropped upstream in Nixpkgs 26.11). The package output is the **unpacked**
-built Ghost theme directory (same allowlist as `dist/cisma.zip`, including `LICENSE` and
-`THIRD_PARTY_NOTICES.md`, with no `node_modules`, source `assets/css` or `assets/js`, or `.map`
+`flake.nix` exposes `packages.<system>.default`, `checks.<system>.default`, `apps.<system>.test`,
+`formatter.<system>`, and `devShells.<system>.default` for `x86_64-linux`, `aarch64-linux`, and
+`aarch64-darwin` (`x86_64-darwin` was dropped upstream in Nixpkgs 26.11). The package output is the
+**unpacked** built Ghost theme directory (same allowlist as `dist/cisma.zip`, including `LICENSE`
+and `THIRD_PARTY_NOTICES.md`, with no `node_modules`, source `assets/css` or `assets/js`, or `.map`
 files).
 
 ```bash
-nix build            # outputs unpacked theme directory to ./result
-nix flake check      # offline unit, contrast, and gscan --v6 checks
-nix develop          # dev shell with Node.js 22 and zip
+nix build               # outputs unpacked theme directory to ./result
+nix flake check         # offline lint, unit, contrast, and gscan --v6 checks
+nix fmt -- --check flake.nix  # verify .nix formatting via nixfmt
+nix run .#test -- --all # full suite (runs Playwright when Chromium cache exists)
+nix develop             # dev shell with Node.js 22 and zip
 npx gscan result --v6
 ```
 
@@ -240,14 +243,17 @@ cisma/
 │   └── package.json               # Theme manifest (Ghost >=6.57.1, 16 config.custom keys, image_sizes)
 ├── scripts/
 │   ├── build.mjs                  # Build (esbuild), watch, deterministic zip, and --install
-│   └── contrast.mjs               # WCAG AA contrast checker (Light & Dark themes)
+│   ├── contrast.mjs               # WCAG AA contrast checker (Light & Dark themes)
+│   ├── lint.mjs                   # Header, living-doc link, and English-surface checker
+│   └── test-runner.mjs            # Affected/full test runner backing `nix run .#test`
 ├── tests/
 │   ├── helpers/                   # Shared Ghost Handlebars test harness (ghost-hbs.mjs)
 │   ├── unit/                      # Pure module, SSR template, and static contract tests (node:test)
 │   ├── component/                 # Domain Playwright component tests (layout/overlays, members/citation, SSR metadata/provenance, Swup/security, post-parser, a11y)
 │   └── visual/                    # Deterministic offline Playwright visual regression suite and committed PNG baselines
-├── docs/                          # ROADMAP, MODES, adr/
-├── flake.nix                      # Reproducible Nix package exposing the unpacked built theme
+├── docs/                          # architecture, roadmap, MODES, adr/
+├── AGENTS.md, CLAUDE.md           # Repository rules and pointer file
+├── flake.nix                      # Reproducible Nix package, check, formatter, dev shell, and test app
 ├── routes.example.yaml            # Example Ghost routes contract for archive/tag/author templates
 ├── GLOSSARY.md                    # Canonical English domain terms
 ├── DESIGN.md                      # Design system: direction, tokens, components, extension points
@@ -267,13 +273,15 @@ cisma/
 ## Documentation
 | Document | Contents |
 |---|---|
+| [AGENTS.md](AGENTS.md) | Repository rules, map, commands, conventions, and safety guardrails |
+| [docs/architecture.md](docs/architecture.md) | Layers, template seams, build pipeline, and verification pyramid |
 | [GLOSSARY.md](GLOSSARY.md) | Canonical domain terminology (`Section`, `Masthead`, `Opening`, `Band`, etc.) |
 | [DESIGN.md](DESIGN.md) | Direction, tokens, components, brand extension points, motion, sections, known limits |
 | [CHANGELOG.md](CHANGELOG.md) | Summary of changes across releases |
 | [SECURITY.md](SECURITY.md) | Supported versions and private vulnerability reporting |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | `OFL-1.1` font licenses and bundled JS package notices |
 | [routes.example.yaml](routes.example.yaml) | Example Ghost routes, collection, and taxonomy configuration |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Version history and next steps |
+| [docs/roadmap.md](docs/roadmap.md) | Version history and next steps |
 | [docs/MODES.md](docs/MODES.md) | Homepage modes (**Opening** and **Bands**) and all 16 Admin settings |
 | [docs/adr/0001-explicit-partial-seams.md](docs/adr/0001-explicit-partial-seams.md) | Architecture Decision Record for explicit navigation/pagination partial seams |
 
