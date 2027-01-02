@@ -147,8 +147,13 @@
                   ./docs
                   ./routes.example.yaml
                   ./scripts
+                  ./playwright.component.config.js
+                  ./playwright.visual.config.js
                   ./tests/helpers
                   ./tests/unit
+                  ./tests/component
+                  ./tests/visual/fixtures.js
+                  ./tests/visual/visual.spec.js
                   ./.github
                   ./.npmrc
                   ./.nvmrc

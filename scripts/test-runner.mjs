@@ -136,7 +136,7 @@ function selectStepIds({ all, changedFiles }) {
             for (const id of ALL_IDS) selected.add(id);
             continue;
         }
-        return OFFLINE_IDS;
+        for (const id of OFFLINE_IDS) selected.add(id);
     }
 
     return STEPS.map((s) => s.id).filter((id) => selected.has(id));

@@ -7,12 +7,13 @@ import path from 'node:path';
 
 /* --- Constants & allowlists --- */
 const HEADER_EXTENSIONS = new Set(['.js', '.mjs', '.css', '.hbs']);
-const ENGLISH_EXTENSIONS = new Set(['.js', '.mjs', '.css', '.hbs', '.nix', '.yml', '.yaml']);
+const ENGLISH_EXTENSIONS = new Set(['.js', '.mjs', '.css', '.hbs', '.json', '.nix', '.yml', '.yaml']);
 const GENERATED_PREFIXES = ['theme/assets/built/', 'theme/assets/built.next/'];
 const GENERATED_FILES = new Set(['theme/partials/font-preload.hbs']);
 const SKIP_DIRS = new Set(['.git', 'node_modules', 'dist', 'result']);
-const SKIP_DOC_PREFIXES = ['docs/superpowers/', 'docs/adr/'];
+const SKIP_DOC_PREFIXES = ['docs/adr/'];
 const SKIP_DOC_FILES = new Set(['CHANGELOG.md']);
+const SKIP_ENGLISH_FILES = new Set(['package-lock.json', 'flake.lock']);
 const RUNTIME_I18N_FILES = new Set([
     'theme/assets/js/modules/citation.js',
     'theme/assets/js/modules/footnotes-ui.js',
@@ -20,7 +21,12 @@ const RUNTIME_I18N_FILES = new Set([
     'theme/assets/js/modules/header.js',
     'theme/assets/css/components/footnotes.css',
 ]);
+const DETECTOR_FILES = new Set([
+    'scripts/lint.mjs',
+]);
 const FIXTURE_FILES = new Set([
+    'scripts/lint.test.mjs',
+    'tests/helpers/ghost-hbs.mjs',
     'tests/visual/fixtures.js',
     'tests/unit/citation.test.mjs',
     'tests/unit/post-parser.test.mjs',
@@ -52,8 +58,10 @@ function isLivingDoc(rel) {
 }
 
 function isEnglishAllowlisted(rel) {
+    if (SKIP_ENGLISH_FILES.has(rel)) return true;
     if (/^theme\/locales\/pt(?:-[A-Za-z]+)?\.json$/.test(rel)) return true;
     if (RUNTIME_I18N_FILES.has(rel)) return true;
+    if (DETECTOR_FILES.has(rel)) return true;
     if (FIXTURE_FILES.has(rel)) return true;
     if (rel.startsWith('tests/component/')) return true;
     return false;
@@ -138,7 +146,6 @@ export function checkEnglishSurface(filePath, content) {
     const rel = toPosix(filePath);
     const ext = path.extname(rel);
     if (!ENGLISH_EXTENSIONS.has(ext) || isGenerated(rel) || isEnglishAllowlisted(rel)) return [];
-    if (rel.startsWith('docs/superpowers/')) return [];
 
     const errors = [];
     const lines = String(content ?? '').split(/\r?\n/);
@@ -191,9 +198,10 @@ export function lintRepo({ rootDir = path.resolve(path.dirname(fileURLToPath(imp
         const full = path.join(rootDir, rel);
         if (!existsSync(full)) continue;
 
-        const checkHeader = HEADER_EXTENSIONS.has(path.extname(rel));
+        const ext = path.extname(rel);
+        const checkHeader = HEADER_EXTENSIONS.has(ext);
         const checkLinks = isLivingDoc(rel);
-        const checkEnglish = ENGLISH_EXTENSIONS.has(rel);
+        const checkEnglish = ENGLISH_EXTENSIONS.has(ext);
         if (!checkHeader && !checkLinks && !checkEnglish) continue;
 
         const content = readFileSync(full, 'utf8');

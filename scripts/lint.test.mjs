@@ -90,6 +90,9 @@ test('checkEnglishSurface flags Portuguese text outside allowlists and passes cl
     );
     assert.deepEqual(checkEnglishSurface('theme/locales/pt-BR.json', '{"About": "Sobre"}\n'), []);
     assert.deepEqual(checkEnglishSurface('theme/locales/pt.json', '{"About": "Sobre"}\n'), []);
+    assert.deepEqual(checkEnglishSurface('package-lock.json', '{"name": "configura\u00e7\u00e3o"}\n'), []);
+    assert.ok(checkEnglishSurface('theme/locales/en.json', '{"About": "Sobre"}\n').length > 0);
+    assert.ok(checkEnglishSurface('theme/package.json', '{"description": "Configura\u00e7\u00e3o"}\n').length > 0);
     assert.deepEqual(checkEnglishSurface('theme/assets/js/modules/citation.js', '// ABNT\nconst x = "Tradu\u00e7\u00e3o de";\n'), []);
     assert.deepEqual(checkEnglishSurface('theme/assets/js/modules/post-parser.js', 'const h = "refer\u00eancias";\n'), []);
     assert.deepEqual(checkEnglishSurface('theme/assets/js/modules/header.js', 'const lang = "pt-BR";\n'), []);
