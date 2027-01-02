@@ -103,6 +103,7 @@ for (const theme of ['light', 'dark']) {
     test(`brand close-up fallback (${theme})`, async ({ page }) => {
         await mountVisualPage(page, { ...FALLBACK_POST, theme, viewport: DESKTOP });
         const strip = await captureBrandStrip(page, theme);
-        expect(strip).toMatchSnapshot(`brand-fallback-${theme}.png`, { maxDiffPixelRatio: 0 });
+        // U+2217 (∗) falls outside the self-hosted Latin subset and uses the host OS serif fallback (~49 px delta across Linux distros)
+        expect(strip).toMatchSnapshot(`brand-fallback-${theme}.png`, { maxDiffPixels: 64 });
     });
 }
